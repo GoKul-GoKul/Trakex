@@ -29,8 +29,8 @@
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="./styles/theme.css?v=2" />
-    <link rel="stylesheet" href="./styles/app.css?v=2" />
+    <link rel="stylesheet" href="./styles/theme.css?v=3" />
+    <link rel="stylesheet" href="./styles/app.css?v=3" />
   </head>
   <body>
     <main class="app-stage">
@@ -199,9 +199,9 @@
             <form id="auth-form" class="auth-form" novalidate>
               <div id="auth-notice" class="notice" role="status" aria-live="polite"></div>
 
-              <!-- Username (Sign up only) -->
-              <div id="field-username" class="field" hidden>
-                <label class="field__label" for="input-username">Username</label>
+              <!-- Username (Sign in & Sign up) -->
+              <div id="field-username" class="field">
+                <label id="label-username" class="field__label" for="input-username">Username</label>
                 <div class="field__control">
                   <svg
                     class="field__icon"
@@ -222,16 +222,17 @@
                     class="field__input"
                     type="text"
                     name="username"
-                    placeholder="Choose a username"
+                    placeholder="Enter your username"
                     autocomplete="username"
                     minlength="2"
                     maxlength="30"
+                    required
                   />
                 </div>
               </div>
 
-              <!-- Email -->
-              <div id="field-email" class="field">
+              <!-- Email (Sign up only) -->
+              <div id="field-email" class="field" hidden>
                 <label class="field__label" for="input-email">Email</label>
                 <div class="field__control">
                   <svg
@@ -255,7 +256,6 @@
                     name="email"
                     placeholder="you@email.com"
                     autocomplete="email"
-                    required
                   />
                 </div>
               </div>
@@ -432,14 +432,6 @@
       </div>
     </main>
 
-    <!-- Local Supabase config (gitignored — see config.example.js) -->
-    <script>
-      window.TRAKEX_CONFIG = window.TRAKEX_CONFIG || {
-        supabaseUrl: "",
-        supabaseAnonKey: ""
-      };
-    </script>
-    <script src="./config.js?v=2"></script>
-    <script type="module" src="./js/app.js?v=2"></script>
+    <script type="module" src="./js/app.js?v=3"></script>
   </body>
 </html>

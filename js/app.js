@@ -6,7 +6,7 @@ import {
   onAuthChange,
   sendPasswordReset,
   setRememberedUser,
-  signInWithEmail,
+  signInWithIdentifier,
   signOutUser,
   signUpWithUsername
 } from "./auth.js";
@@ -28,10 +28,11 @@ const authNotice = document.getElementById("auth-notice");
 const greetingCard = document.getElementById("greeting-card");
 const greetingAvatar = document.getElementById("greeting-avatar");
 const greetingHello = document.getElementById("greeting-hello");
-const greetingEmail = document.getElementById("greeting-email");
+const greetingSub = document.getElementById("greeting-email");
 const btnSwitchAccount = document.getElementById("btn-switch-account");
 
 const fieldUsername = document.getElementById("field-username");
+const labelUsername = document.getElementById("label-username");
 const inputUsername = document.getElementById("input-username");
 const fieldEmail = document.getElementById("field-email");
 const inputEmail = document.getElementById("input-email");
@@ -50,13 +51,13 @@ const userDisplayPill = document.getElementById("user-display-pill");
 const themeSwatches = document.querySelectorAll("[data-set-theme]");
 
 let authMode = "signin"; // "signin" | "signup" | "forgot"
-let rememberedUser = null; // { username, email } when active on Sign in
+let rememberedUser = null;
 let useRememberedSignIn = false;
 
 const { isConfigured } = getConfig();
 
 /* --------------------------------------------------------------------------
-   Dynamic Theme Helper (exposed globally as window.TrakexTheme)
+   Dynamic Theme Helper
    -------------------------------------------------------------------------- */
 function applyTheme(themeName) {
   const next = VALID_THEMES.includes(themeName) ? themeName : DEFAULT_THEME;
@@ -105,15 +106,6 @@ function showNotice(message, type = "info") {
   authNotice.className = `notice is-visible notice--${type}`;
 }
 
-function showConfigWarningIfNeeded() {
-  if (!isConfigured) {
-    showNotice(
-      "Database isn't connected yet. Add your Supabase Project URL and publishable key in config.js.",
-      "error"
-    );
-  }
-}
-
 function updateRememberedGreetingUI() {
   const showGreeting = authMode === "signin" && useRememberedSignIn && Boolean(rememberedUser);
   greetingCard.hidden = !showGreeting;
@@ -122,13 +114,13 @@ function updateRememberedGreetingUI() {
     const name = rememberedUser.username || rememberedUser.email.split("@")[0];
     greetingAvatar.textContent = name.charAt(0).toUpperCase() || "U";
     greetingHello.textContent = `Welcome back, ${name}`;
-    greetingEmail.textContent = rememberedUser.email;
-    fieldEmail.hidden = true;
-    inputEmail.required = false;
-    inputEmail.value = rememberedUser.email;
-  } else if (authMode !== "forgot") {
-    fieldEmail.hidden = false;
-    inputEmail.required = true;
+    greetingSub.textContent = "Enter your password to continue";
+    fieldUsername.hidden = true;
+    inputUsername.required = false;
+    inputUsername.value = name;
+  } else if (authMode === "signin") {
+    fieldUsername.hidden = false;
+    inputUsername.required = true;
   }
 }
 
@@ -139,15 +131,16 @@ function setAuthMode(mode, { keepNotice = false } = {}) {
 
   if (!keepNotice) {
     showNotice("");
-    showConfigWarningIfNeeded();
   }
 
   if (mode === "signin") {
     authHeading.textContent = "Sign in";
-    fieldUsername.hidden = true;
-    inputUsername.required = false;
-    fieldEmail.hidden = false;
-    inputEmail.required = true;
+    labelUsername.textContent = "Username";
+    inputUsername.placeholder = "Enter your username";
+    fieldUsername.hidden = false;
+    inputUsername.required = true;
+    fieldEmail.hidden = true;
+    inputEmail.required = false;
     fieldPassword.hidden = false;
     inputPassword.required = true;
     inputPassword.autocomplete = "current-password";
@@ -162,6 +155,8 @@ function setAuthMode(mode, { keepNotice = false } = {}) {
   } else if (mode === "signup") {
     authHeading.textContent = "Sign up";
     greetingCard.hidden = true;
+    labelUsername.textContent = "Username";
+    inputUsername.placeholder = "Choose a username";
     fieldUsername.hidden = false;
     inputUsername.required = true;
     fieldEmail.hidden = false;
@@ -179,13 +174,12 @@ function setAuthMode(mode, { keepNotice = false } = {}) {
   } else {
     authHeading.textContent = "Reset password";
     greetingCard.hidden = true;
-    fieldUsername.hidden = true;
-    inputUsername.required = false;
-    fieldEmail.hidden = false;
-    inputEmail.required = true;
-    if (rememberedUser?.email && !inputEmail.value) {
-      inputEmail.value = rememberedUser.email;
-    }
+    labelUsername.textContent = "Username or Email";
+    inputUsername.placeholder = "Enter your username or email";
+    fieldUsername.hidden = false;
+    inputUsername.required = true;
+    fieldEmail.hidden = true;
+    inputEmail.required = false;
     fieldPassword.hidden = true;
     inputPassword.required = false;
     fieldConfirm.hidden = true;
@@ -205,10 +199,8 @@ function enterHomeScreen(displayLabel) {
 function focusFirstAuthField() {
   if (authMode === "signin" && useRememberedSignIn) {
     inputPassword.focus();
-  } else if (authMode === "signup") {
-    inputUsername.focus();
   } else {
-    inputEmail.focus();
+    inputUsername.focus();
   }
 }
 
@@ -230,27 +222,23 @@ document.getElementById("btn-back-welcome").addEventListener("click", () => {
 });
 
 btnSwitchMode.addEventListener("click", () => {
-  if (authMode === "signin") {
-    setAuthMode("signup");
-  } else {
-    setAuthMode("signin");
-  }
+  setAuthMode(authMode === "signin" ? "signup" : "signin");
   focusFirstAuthField();
 });
 
 btnForgot.addEventListener("click", () => {
   setAuthMode("forgot");
-  inputEmail.focus();
+  inputUsername.focus();
 });
 
 btnSwitchAccount.addEventListener("click", () => {
   setRememberedUser(null, false);
   rememberedUser = null;
   useRememberedSignIn = false;
-  inputEmail.value = "";
+  inputUsername.value = "";
   inputPassword.value = "";
   updateRememberedGreetingUI();
-  inputEmail.focus();
+  inputUsername.focus();
 });
 
 document.querySelectorAll("[data-toggle-password]").forEach((btn) => {
@@ -268,18 +256,22 @@ authForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   showNotice("");
 
-  const username = inputUsername.value.trim();
-  const email = (useRememberedSignIn && rememberedUser ? rememberedUser.email : inputEmail.value).trim();
+  const username = (
+    authMode === "signin" && useRememberedSignIn && rememberedUser
+      ? rememberedUser.username
+      : inputUsername.value
+  ).trim();
+  const email = inputEmail.value.trim();
   const password = inputPassword.value;
   const confirmPassword = inputConfirm.value;
 
-  if (authMode === "signup" && username.length < 2) {
-    showNotice("Please enter a username (at least 2 characters).", "error");
+  if (username.length < 2) {
+    showNotice("Please enter your username (at least 2 characters).", "error");
     inputUsername.focus();
     return;
   }
 
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (authMode === "signup" && (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
     showNotice("Please enter a valid email address.", "error");
     inputEmail.focus();
     return;
@@ -298,26 +290,28 @@ authForm.addEventListener("submit", async (event) => {
   }
 
   if (!isConfigured) {
-    showNotice(
-      "Cannot save account: Supabase is not connected yet. Check config.js.",
-      "error"
-    );
+    showNotice("Unable to connect to Supabase.", "error");
     return;
   }
 
   btnSubmit.disabled = true;
   const originalLabel = btnSubmit.textContent;
-  btnSubmit.textContent = "Saving...";
+  btnSubmit.textContent = authMode === "signup" ? "Saving..." : "Signing in...";
 
   try {
     if (authMode === "signin") {
-      const result = await signInWithEmail(email, password);
-      setRememberedUser({ email, username: result.username }, inputRemember.checked);
+      const identifier =
+        useRememberedSignIn && rememberedUser ? rememberedUser.email : username;
+      const result = await signInWithIdentifier(identifier, password);
+      setRememberedUser(
+        { email: result.email, username: result.username },
+        inputRemember.checked
+      );
       inputPassword.value = "";
       enterHomeScreen(result.username);
     } else if (authMode === "signup") {
       const result = await signUpWithUsername(username, email, password);
-      setRememberedUser({ email, username: result.username }, true);
+      setRememberedUser({ email: result.email, username: result.username }, true);
       inputPassword.value = "";
       inputConfirm.value = "";
 
@@ -326,14 +320,14 @@ authForm.addEventListener("submit", async (event) => {
       } else {
         setAuthMode("signin", { keepNotice: true });
         showNotice(
-          "Account saved in Supabase! Confirm the link sent to your email, then sign in with your password.",
-          "success"
+          "Account saved in Supabase! Turn off 'Confirm email' in Supabase Dashboard → Authentication → Providers → Email to sign in immediately without confirmation email.",
+          "info"
         );
       }
     } else {
-      await sendPasswordReset(email);
+      await sendPasswordReset(username);
       showNotice(
-        "Password reset link sent. Check your inbox (and spam folder).",
+        "Password reset link sent to your account's email address.",
         "success"
       );
     }
@@ -341,7 +335,7 @@ authForm.addEventListener("submit", async (event) => {
     const msg = err?.message || "Something went wrong. Please try again.";
     if (/email not confirmed/i.test(msg)) {
       showNotice(
-        "Please confirm your email address first (or disable 'Confirm email' in Supabase Auth settings).",
+        "Your account is saved, but Supabase still requires email confirmation. Turn off 'Confirm email' in Supabase Dashboard → Authentication → Providers → Email.",
         "info"
       );
     } else {
@@ -370,7 +364,6 @@ document.getElementById("btn-signout").addEventListener("click", async () => {
    Boot
    -------------------------------------------------------------------------- */
 async function init() {
-  // Restore saved theme (only if it is one of the 3 current palettes)
   let savedTheme = DEFAULT_THEME;
   try {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
@@ -380,12 +373,10 @@ async function init() {
   }
   applyTheme(savedTheme);
 
-  // Register service worker (network-first for code so updates load right away)
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js?v=2").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=3").catch(() => {});
   }
 
-  // Restore active Supabase session (real database login ONLY — no preview bypass)
   if (isConfigured) {
     try {
       const session = await getCurrentSession();
@@ -416,8 +407,6 @@ async function init() {
     } catch {
       // Stay on Welcome screen safely
     }
-  } else {
-    showConfigWarningIfNeeded();
   }
 }
 

@@ -8,8 +8,10 @@
 --
 -- Security notes:
 --   - Raw passwords are NEVER stored in public.user_accounts or GitHub.
---   - Helper trigger functions live in the non-exposed `private` schema.
+--   - Trigger functions live in the non-exposed `private` schema.
 --   - RLS restricts every authenticated user to reading/updating ONLY their own row.
+--   - public.resolve_login_email() performs a single exact-match lookup so users
+--     can sign in using their username + password.
 -- ============================================================================
 
 create schema if not exists private;
@@ -91,6 +93,36 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function private.handle_new_user();
+
+-- Exact-match username → email lookup for Username + Password sign-in
+create or replace function public.resolve_login_email(p_username text)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_clean text;
+  v_email text;
+begin
+  v_clean := pg_catalog.btrim(coalesce(p_username, ''));
+  if pg_catalog.length(v_clean) < 2 or pg_catalog.length(v_clean) > 30 then
+    return null;
+  end if;
+
+  select ua.email
+    into v_email
+    from public.user_accounts ua
+   where lower(ua.username) = lower(v_clean)
+   limit 1;
+
+  return v_email;
+end;
+$$;
+
+revoke all on function public.resolve_login_email(text) from public;
+grant execute on function public.resolve_login_email(text) to anon, authenticated;
 
 insert into public.user_accounts (id, email)
 select id, email from auth.users

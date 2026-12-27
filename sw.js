@@ -1,7 +1,7 @@
-// Trakex Service Worker v2
+// Trakex Service Worker v3
 // Uses network-first for HTML/CSS/JS so updates appear immediately,
 // and cache-first for static image/icon assets.
-const CACHE_NAME = "trakex-shell-v2";
+const CACHE_NAME = "trakex-shell-v3";
 const STATIC_ASSETS = ["./assets/icon.svg", "./assets/hero-coins.jpg"];
 
 self.addEventListener("install", (event) => {
