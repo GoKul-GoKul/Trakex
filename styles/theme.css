@@ -1,0 +1,114 @@
+/* ==========================================================================
+   Trakex Dynamic Theme Tokens
+   Change any color below (or switch data-theme on <html>) to restyle the app.
+   Default theme: Deep Emerald Green & Gold
+   Available presets: "emerald-gold" (default), "navy-gold", "teal-amber"
+   ========================================================================== */
+
+:root,
+[data-theme="emerald-gold"] {
+  /* Brand Primary — Deep Emerald Green */
+  --color-primary: #065f46;
+  --color-primary-dark: #022c22;
+  --color-primary-mid: #047857;
+  --color-primary-light: #10b981;
+  --color-primary-soft: rgba(6, 95, 70, 0.12);
+
+  /* Brand Accent — Metallic Gold */
+  --color-accent: #d4af37;
+  --color-accent-dark: #b8860b;
+  --color-accent-light: #f5d77f;
+  --color-accent-soft: rgba(212, 175, 55, 0.16);
+
+  /* Hero Overlay Gradient (blends smoothly with assets/hero-coins.png) */
+  --hero-gradient: linear-gradient(
+    160deg,
+    rgba(2, 44, 34, 0.58) 0%,
+    rgba(6, 95, 70, 0.32) 55%,
+    rgba(2, 44, 34, 0.65) 100%
+  );
+  --hero-fallback-bg: #033d2e;
+
+  /* Surfaces & Text */
+  --color-page-bg: #03221a;
+  --color-page-glow: radial-gradient(circle at 20% 15%, rgba(212, 175, 55, 0.14), transparent 45%),
+                     radial-gradient(circle at 82% 85%, rgba(16, 185, 129, 0.16), transparent 48%);
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f4f7f5;
+  --color-text: #0f241d;
+  --color-text-muted: #5b6d66;
+  --color-text-on-primary: #ffffff;
+  --color-text-on-hero: #fef9e7;
+  --color-border: #d5e0db;
+  --color-border-focus: #065f46;
+
+  /* Semantic Feedback */
+  --color-success: #047857;
+  --color-success-bg: #ecfdf5;
+  --color-error: #b91c1c;
+  --color-error-bg: #fef2f2;
+  --color-warning: #92400e;
+  --color-warning-bg: #fffbeb;
+  --color-warning-border: #fcd34d;
+
+  /* Typography */
+  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-tamil: "Noto Sans Tamil", "Latha", "Nirmala UI", "Tamil Sangam MN", sans-serif;
+
+  /* Radius & Elevation */
+  --radius-card: 28px;
+  --radius-btn: 14px;
+  --radius-pill: 999px;
+  --shadow-card: 0 28px 70px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(212, 175, 55, 0.18);
+  --shadow-btn: 0 10px 24px rgba(6, 95, 70, 0.28);
+  --shadow-btn-hover: 0 14px 28px rgba(6, 95, 70, 0.36);
+
+  /* Motion */
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 180ms;
+  --duration-med: 320ms;
+}
+
+/* Alternate Preset 1: Midnight Navy & Gold */
+[data-theme="navy-gold"] {
+  --color-primary: #142b52;
+  --color-primary-dark: #0a162c;
+  --color-primary-mid: #1e3f78;
+  --color-primary-light: #3b6fd4;
+  --color-primary-soft: rgba(20, 43, 82, 0.12);
+  --color-accent: #e0b341;
+  --color-accent-dark: #b3861e;
+  --color-accent-light: #f6dc8d;
+  --color-accent-soft: rgba(224, 179, 65, 0.16);
+  --hero-gradient: linear-gradient(160deg, rgba(10, 22, 44, 0.72) 0%, rgba(20, 43, 82, 0.48) 55%, rgba(10, 22, 44, 0.75) 100%);
+  --hero-fallback-bg: #0f2140;
+  --color-page-bg: #081223;
+  --color-text: #0f1c33;
+  --color-text-muted: #5a667c;
+  --color-border: #d4dbe8;
+  --color-border-focus: #1e3f78;
+  --shadow-btn: 0 10px 24px rgba(20, 43, 82, 0.32);
+  --shadow-btn-hover: 0 14px 28px rgba(20, 43, 82, 0.4);
+}
+
+/* Alternate Preset 2: Rich Teal & Amber */
+[data-theme="teal-amber"] {
+  --color-primary: #0f5c63;
+  --color-primary-dark: #072f34;
+  --color-primary-mid: #137880;
+  --color-primary-light: #1ca6b0;
+  --color-primary-soft: rgba(15, 92, 99, 0.12);
+  --color-accent: #e59a24;
+  --color-accent-dark: #b7740f;
+  --color-accent-light: #f9cf7e;
+  --color-accent-soft: rgba(229, 154, 36, 0.16);
+  --hero-gradient: linear-gradient(160deg, rgba(7, 47, 52, 0.68) 0%, rgba(15, 92, 99, 0.42) 55%, rgba(7, 47, 52, 0.7) 100%);
+  --hero-fallback-bg: #0b464c;
+  --color-page-bg: #062124;
+  --color-text: #102a2e;
+  --color-text-muted: #586f73;
+  --color-border: #cfe0e2;
+  --color-border-focus: #0f5c63;
+  --shadow-btn: 0 10px 24px rgba(15, 92, 99, 0.28);
+  --shadow-btn-hover: 0 14px 28px rgba(15, 92, 99, 0.36);
+}

@@ -1,0 +1,15 @@
+# Local secrets & Supabase configuration (never commit real keys)
+config.js
+.env
+.env.*
+!.env.example
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Dependencies & build output (if added later)
+node_modules/
+dist/
