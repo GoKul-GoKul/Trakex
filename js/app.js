@@ -93,6 +93,7 @@ let currentUser = null;
 let currentDisplayName = "Signed in";
 let cachedAdminUsers = [];
 let targetUserForAction = null;
+let isLoadingAdmin = false;
 
 const { isConfigured } = getConfig();
 
@@ -352,7 +353,14 @@ function renderAdminUsers() {
           </td>
           <td data-label="Password">
             <div class="pass-cell">
-              <span class="pill pill--user" title="One-way bcrypt hash in Supabase Auth">Encrypted</span>
+              <button
+                type="button"
+                class="pill pill--user pill--btn"
+                data-explain-encrypted="${escapeHtml(u.username)}"
+                title="One-way bcrypt hash — click for details"
+              >
+                Encrypted
+              </button>
               <button type="button" class="btn-xs" data-reset-user="${escapeHtml(u.id)}">Reset</button>
             </div>
           </td>
@@ -377,13 +385,17 @@ function renderAdminUsers() {
 }
 
 async function loadAdminDashboard({ quietSuccess = false, showRefreshed = false } = {}) {
+  if (isLoadingAdmin) return;
+  isLoadingAdmin = true;
+
   if (!quietSuccess) {
     showAdminNotice("");
   }
   btnAdminRefresh.disabled = true;
-  const prevRefreshText = btnAdminRefresh.textContent;
   btnAdminRefresh.textContent = "Refreshing...";
-  adminUsersTbody.innerHTML = `<tr><td colspan="7" class="users-empty">Loading accounts...</td></tr>`;
+  if (cachedAdminUsers.length === 0) {
+    adminUsersTbody.innerHTML = `<tr><td colspan="7" class="users-empty">Loading accounts...</td></tr>`;
+  }
   try {
     const data = await adminListUsers();
     cachedAdminUsers = data.users || [];
@@ -403,10 +415,13 @@ async function loadAdminDashboard({ quietSuccess = false, showRefreshed = false 
       return;
     }
     showAdminNotice(err?.message || "Failed to load accounts.", "error");
-    adminUsersTbody.innerHTML = `<tr><td colspan="7" class="users-empty">Unable to load accounts.</td></tr>`;
+    if (cachedAdminUsers.length === 0) {
+      adminUsersTbody.innerHTML = `<tr><td colspan="7" class="users-empty">Unable to load accounts.</td></tr>`;
+    }
   } finally {
+    isLoadingAdmin = false;
     btnAdminRefresh.disabled = false;
-    btnAdminRefresh.textContent = prevRefreshText;
+    btnAdminRefresh.textContent = "Refresh";
   }
 }
 
@@ -647,8 +662,18 @@ formAddUser.addEventListener("submit", async (e) => {
   }
 });
 
-// Table row delegated actions (copy ID, confirm, reset password, delete)
+// Table row delegated actions (copy ID, explain encryption, confirm, reset password, delete)
 adminUsersTbody.addEventListener("click", async (e) => {
+  const explainBtn = e.target.closest("[data-explain-encrypted]");
+  if (explainBtn) {
+    const uname = explainBtn.dataset.explainEncrypted;
+    showAdminNotice(
+      `"${uname}"'s password is stored as a one-way bcrypt hash in Supabase Auth — it cannot be decrypted or viewed by anyone. Click "Reset" to set a new password.`,
+      "info"
+    );
+    return;
+  }
+
   const copyBtn = e.target.closest("[data-copy-id]");
   if (copyBtn) {
     const fullId = copyBtn.dataset.copyId;
@@ -751,7 +776,7 @@ async function init() {
   applyTheme(savedTheme);
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js?v=5").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=6").catch(() => {});
   }
 
   if (isConfigured) {
