@@ -264,17 +264,22 @@ export function isAdminUser(user) {
   return user?.app_metadata?.role === "admin";
 }
 
-async function callAdminEndpoint(method, body) {
+async function callAdminEndpoint(method, body, { isRetry = false } = {}) {
   const { url, anonKey } = getConfig();
   const client = await getClient();
   if (!client) throw new Error("Unable to connect to Supabase.");
 
   const { data: sessionData } = await client.auth.getSession();
-  const accessToken = sessionData?.session?.access_token;
-  if (!accessToken) throw new Error("Your session expired. Please sign in again.");
+  let accessToken = sessionData?.session?.access_token;
+  if (!accessToken) {
+    const err = new Error("Your session expired. Please sign in again.");
+    err.status = 401;
+    throw err;
+  }
 
   const response = await fetch(`${url}/functions/v1/admin-users`, {
     method,
+    cache: "no-store",
     headers: {
       apikey: anonKey,
       Authorization: `Bearer ${accessToken}`,
@@ -283,9 +288,19 @@ async function callAdminEndpoint(method, body) {
     body: body ? JSON.stringify(body) : undefined
   });
 
+  // If the JWT was stale or refreshed, try refreshing once before failing.
+  if (response.status === 401 && !isRetry) {
+    const { data: refreshed, error: refreshErr } = await client.auth.refreshSession();
+    if (!refreshErr && refreshed?.session?.access_token) {
+      return callAdminEndpoint(method, body, { isRetry: true });
+    }
+  }
+
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(payload.error || `Admin request failed (${response.status}).`);
+    const err = new Error(payload.error || `Admin request failed (${response.status}).`);
+    err.status = response.status;
+    throw err;
   }
   return payload;
 }

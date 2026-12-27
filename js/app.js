@@ -54,6 +54,9 @@ const btnSubmit = document.getElementById("btn-submit");
 const authSwitchPrompt = document.getElementById("auth-switch-prompt");
 const btnSwitchMode = document.getElementById("btn-switch-mode");
 const userDisplayPill = document.getElementById("user-display-pill");
+const userDisplayName = document.getElementById("user-display-name");
+const btnGoAdmin = document.getElementById("btn-go-admin");
+const btnAdminRefresh = document.getElementById("btn-admin-refresh");
 const themeSwatches = document.querySelectorAll("[data-set-theme]");
 
 // Admin DOM
@@ -86,6 +89,8 @@ let authMode = "signin"; // "signin" | "signup" | "forgot"
 let rememberedUser = null;
 let useRememberedSignIn = false;
 let currentUserId = null;
+let currentUser = null;
+let currentDisplayName = "Signed in";
 let cachedAdminUsers = [];
 let targetUserForAction = null;
 
@@ -257,13 +262,23 @@ function setAuthMode(mode, { keepNotice = false } = {}) {
   }
 }
 
+function enterHomeScreen() {
+  userDisplayName.textContent = currentDisplayName || "Signed in";
+  btnGoAdmin.hidden = !isAdminUser(currentUser);
+  showScreen("home");
+}
+
 function enterSignedInDestination(user, displayLabel) {
+  currentUser = user || null;
   currentUserId = user?.id || null;
+  currentDisplayName = displayLabel || user?.email?.split("@")[0] || "Signed in";
+  userDisplayName.textContent = currentDisplayName;
+  btnGoAdmin.hidden = !isAdminUser(currentUser);
+
   if (isAdminUser(user)) {
     showScreen("admin");
     loadAdminDashboard();
   } else {
-    userDisplayPill.textContent = displayLabel || "Signed in";
     showScreen("home");
   }
 }
@@ -361,10 +376,13 @@ function renderAdminUsers() {
     .join("");
 }
 
-async function loadAdminDashboard({ quietSuccess = false } = {}) {
+async function loadAdminDashboard({ quietSuccess = false, showRefreshed = false } = {}) {
   if (!quietSuccess) {
     showAdminNotice("");
   }
+  btnAdminRefresh.disabled = true;
+  const prevRefreshText = btnAdminRefresh.textContent;
+  btnAdminRefresh.textContent = "Refreshing...";
   adminUsersTbody.innerHTML = `<tr><td colspan="7" class="users-empty">Loading accounts...</td></tr>`;
   try {
     const data = await adminListUsers();
@@ -373,9 +391,22 @@ async function loadAdminDashboard({ quietSuccess = false } = {}) {
     statActiveUsers.textContent = String(data.summary?.activeLast7Days ?? 0);
     statConfirmedUsers.textContent = String(data.summary?.confirmedUsers ?? 0);
     renderAdminUsers();
+    if (showRefreshed) {
+      showAdminNotice(`Refreshed — ${cachedAdminUsers.length} account(s) loaded.`, "success");
+    }
   } catch (err) {
+    if (err?.status === 401) {
+      await handleSignOut({
+        notice: "Your admin session expired (for example after a password reset). Please sign in again.",
+        noticeType: "info"
+      });
+      return;
+    }
     showAdminNotice(err?.message || "Failed to load accounts.", "error");
     adminUsersTbody.innerHTML = `<tr><td colspan="7" class="users-empty">Unable to load accounts.</td></tr>`;
+  } finally {
+    btnAdminRefresh.disabled = false;
+    btnAdminRefresh.textContent = prevRefreshText;
   }
 }
 
@@ -519,24 +550,49 @@ authForm.addEventListener("submit", async (event) => {
   }
 });
 
-async function handleSignOut() {
+async function handleSignOut({ notice = "", noticeType = "info" } = {}) {
   try {
     await signOutUser();
   } catch {
     // Still return user to sign-in screen
   }
+  currentUser = null;
   currentUserId = null;
+  currentDisplayName = "Signed in";
   cachedAdminUsers = [];
+  btnGoAdmin.hidden = true;
   inputPassword.value = "";
   inputConfirm.value = "";
-  setAuthMode("signin");
+  setAuthMode("signin", { keepNotice: Boolean(notice) });
+  if (notice) showNotice(notice, noticeType);
   showScreen("auth");
   focusFirstAuthField();
 }
 
-document.getElementById("btn-signout").addEventListener("click", handleSignOut);
-document.getElementById("btn-admin-signout").addEventListener("click", handleSignOut);
-document.getElementById("btn-admin-refresh").addEventListener("click", () => loadAdminDashboard());
+// Clicking any "Trakex" brand button returns to Home (if signed in) or Welcome (if signed out)
+document.querySelectorAll("[data-go-home]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (currentUserId) {
+      enterHomeScreen();
+    } else {
+      showScreen("welcome");
+    }
+  });
+});
+
+// Clicking the user ID pill on Home signs out the current account
+userDisplayPill.addEventListener("click", () => handleSignOut());
+
+// Admin can jump back to Admin Dashboard from Home
+btnGoAdmin.addEventListener("click", () => {
+  if (isAdminUser(currentUser)) {
+    showScreen("admin");
+    loadAdminDashboard();
+  }
+});
+
+document.getElementById("btn-admin-signout").addEventListener("click", () => handleSignOut());
+btnAdminRefresh.addEventListener("click", () => loadAdminDashboard({ showRefreshed: true }));
 adminSearch.addEventListener("input", renderAdminUsers);
 
 // Admin Modals close buttons & Escape key
@@ -695,7 +751,7 @@ async function init() {
   applyTheme(savedTheme);
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js?v=4").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=5").catch(() => {});
   }
 
   if (isConfigured) {

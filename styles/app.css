@@ -765,8 +765,30 @@ button {
   gap: 8px;
 }
 
+.hero__brand--btn {
+  text-decoration: none;
+  transition: transform var(--duration-fast) var(--ease-smooth), background var(--duration-fast);
+}
+
+.hero__brand--btn:hover {
+  transform: translateY(-1px);
+  background: rgba(0, 0, 0, 0.52);
+}
+
+.home-brand--btn {
+  border: none;
+  background: transparent;
+  padding: 4px 8px 4px 4px;
+  border-radius: 10px;
+  transition: background var(--duration-fast), color var(--duration-fast);
+}
+
+.home-brand--btn:hover {
+  background: var(--color-primary-soft);
+}
+
 .user-pill {
-  max-width: 140px;
+  max-width: 170px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -774,8 +796,27 @@ button {
   font-weight: 700;
   color: var(--color-primary);
   background: var(--color-primary-soft);
-  padding: 5px 10px;
+  padding: 6px 11px;
   border-radius: var(--radius-pill);
+}
+
+.user-pill--btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  transition: background var(--duration-fast), color var(--duration-fast), border-color var(--duration-fast);
+}
+
+.user-pill--btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-pill--btn:hover {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  border-color: rgba(185, 28, 28, 0.25);
 }
 
 .btn-outline {

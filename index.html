@@ -29,8 +29,8 @@
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="./styles/theme.css?v=4" />
-    <link rel="stylesheet" href="./styles/app.css?v=4" />
+    <link rel="stylesheet" href="./styles/theme.css?v=5" />
+    <link rel="stylesheet" href="./styles/app.css?v=5" />
   </head>
   <body>
     <main class="app-stage">
@@ -79,10 +79,10 @@
             />
             <div class="hero__overlay" aria-hidden="true"></div>
 
-            <div class="hero__brand">
+            <button type="button" class="hero__brand hero__brand--btn" data-go-home aria-label="Trakex Home">
               <span class="brand-mark" aria-hidden="true">T.</span>
               <span class="hero__brand-name">Trakex</span>
-            </div>
+            </button>
 
             <svg
               class="hero__wave"
@@ -140,10 +140,10 @@
             />
             <div class="hero__overlay" aria-hidden="true"></div>
 
-            <div class="hero__brand">
+            <button type="button" class="hero__brand hero__brand--btn" data-go-home aria-label="Trakex Home">
               <span class="brand-mark" aria-hidden="true">T.</span>
               <span class="hero__brand-name">Trakex</span>
-            </div>
+            </button>
 
             <svg
               class="hero__wave"
@@ -394,14 +394,43 @@
         <section id="screen-home" class="screen" aria-label="Trakex Home">
           <div class="home-screen">
             <header class="home-topbar">
-              <div class="home-brand">
+              <button type="button" class="home-brand home-brand--btn" data-go-home title="Go to Home">
                 <span class="brand-mark brand-mark--lg" aria-hidden="true">T.</span>
                 <span>Trakex</span>
-              </div>
+              </button>
               <div class="home-actions">
-                <span id="user-display-pill" class="user-pill">Signed in</span>
-                <button type="button" id="btn-signout" class="btn-outline">
-                  Sign out
+                <button
+                  type="button"
+                  id="btn-go-admin"
+                  class="btn-outline"
+                  hidden
+                  title="Open Admin Dashboard"
+                >
+                  Admin
+                </button>
+                <button
+                  type="button"
+                  id="user-display-pill"
+                  class="user-pill user-pill--btn"
+                  title="Click to sign out"
+                  aria-label="Sign out"
+                >
+                  <span id="user-display-name">Signed in</span>
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <path d="m16 17 5-5-5-5" />
+                    <path d="M21 12H9" />
+                  </svg>
                 </button>
               </div>
             </header>
@@ -437,8 +466,10 @@
           <div class="admin-screen">
             <header class="admin-topbar">
               <div class="home-brand">
-                <span class="brand-mark brand-mark--lg" aria-hidden="true">T.</span>
-                <span>Trakex</span>
+                <button type="button" class="home-brand home-brand--btn" data-go-home title="Go to Home">
+                  <span class="brand-mark brand-mark--lg" aria-hidden="true">T.</span>
+                  <span>Trakex</span>
+                </button>
                 <span class="admin-badge">Admin</span>
               </div>
               <div class="home-actions">
@@ -609,6 +640,6 @@
       </div>
     </div>
 
-    <script type="module" src="./js/app.js?v=4"></script>
+    <script type="module" src="./js/app.js?v=5"></script>
   </body>
 </html>
