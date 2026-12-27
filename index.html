@@ -29,37 +29,40 @@
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="./styles/theme.css?v=6" />
-    <link rel="stylesheet" href="./styles/app.css?v=6" />
+    <link rel="stylesheet" href="./styles/theme.css?v=7" />
+    <link rel="stylesheet" href="./styles/app.css?v=7" />
   </head>
   <body>
-    <main class="app-stage">
+    <main class="app-stage" data-screen="welcome">
       <!-- Dynamic color theme switcher (3 distinctive palettes) -->
       <div class="theme-dock" role="group" aria-label="Color theme">
-        <button
-          type="button"
-          class="theme-swatch"
-          data-set-theme="teal-amber"
-          aria-label="Teal and Amber theme (default)"
-          aria-pressed="true"
-          title="Teal &amp; Amber"
-        ></button>
-        <button
-          type="button"
-          class="theme-swatch"
-          data-set-theme="royal-violet"
-          aria-label="Royal Violet and Rose Gold theme"
-          aria-pressed="false"
-          title="Royal Violet &amp; Rose Gold"
-        ></button>
-        <button
-          type="button"
-          class="theme-swatch"
-          data-set-theme="terracotta-slate"
-          aria-label="Terracotta and Honey Gold theme"
-          aria-pressed="false"
-          title="Terracotta &amp; Gold"
-        ></button>
+        <span class="theme-dock__label">Theme</span>
+        <div class="theme-dock__swatches">
+          <button
+            type="button"
+            class="theme-swatch"
+            data-set-theme="teal-amber"
+            aria-label="Teal and Amber theme (default)"
+            aria-pressed="true"
+            title="Teal &amp; Amber"
+          ></button>
+          <button
+            type="button"
+            class="theme-swatch"
+            data-set-theme="royal-violet"
+            aria-label="Royal Violet and Rose Gold theme"
+            aria-pressed="false"
+            title="Royal Violet &amp; Rose Gold"
+          ></button>
+          <button
+            type="button"
+            class="theme-swatch"
+            data-set-theme="terracotta-slate"
+            aria-label="Terracotta and Honey Gold theme"
+            aria-pressed="false"
+            title="Terracotta &amp; Gold"
+          ></button>
+        </div>
       </div>
 
       <div class="app-card">
@@ -80,7 +83,14 @@
             <div class="hero__overlay" aria-hidden="true"></div>
 
             <button type="button" class="hero__brand hero__brand--btn" data-go-home aria-label="Trakex Home">
-              <span class="brand-mark" aria-hidden="true">T.</span>
+              <span class="brand-logo brand-logo--hero" aria-hidden="true">
+                <svg viewBox="0 0 64 64" class="brand-svg">
+                  <polygon class="logo-primary" points="8,28 18,15 37,15 27,28" />
+                  <polygon class="logo-primary" points="26,33 36,24 36,48 26,57" />
+                  <polygon class="logo-shadow" points="26,33 36,24 36,31 26,40" />
+                  <path class="logo-accent" d="M26,45 C26,34.5 27.2,30.5 32.5,25.2 L42,15.7 L37,10.7 L56,7.5 L52.8,26.5 L47.8,21.5 L36.8,32.5 C31.8,37.5 28.4,40.2 26,45 Z" />
+                </svg>
+              </span>
               <span class="hero__brand-name">Trakex</span>
             </button>
 
@@ -141,7 +151,14 @@
             <div class="hero__overlay" aria-hidden="true"></div>
 
             <button type="button" class="hero__brand hero__brand--btn" data-go-home aria-label="Trakex Home">
-              <span class="brand-mark" aria-hidden="true">T.</span>
+              <span class="brand-logo brand-logo--hero" aria-hidden="true">
+                <svg viewBox="0 0 64 64" class="brand-svg">
+                  <polygon class="logo-primary" points="8,28 18,15 37,15 27,28" />
+                  <polygon class="logo-primary" points="26,33 36,24 36,48 26,57" />
+                  <polygon class="logo-shadow" points="26,33 36,24 36,31 26,40" />
+                  <path class="logo-accent" d="M26,45 C26,34.5 27.2,30.5 32.5,25.2 L42,15.7 L37,10.7 L56,7.5 L52.8,26.5 L47.8,21.5 L36.8,32.5 C31.8,37.5 28.4,40.2 26,45 Z" />
+                </svg>
+              </span>
               <span class="hero__brand-name">Trakex</span>
             </button>
 
@@ -395,7 +412,14 @@
           <div class="home-screen">
             <header class="home-topbar">
               <button type="button" class="home-brand home-brand--btn" data-go-home title="Go to Home">
-                <span class="brand-mark brand-mark--lg" aria-hidden="true">T.</span>
+                <span class="brand-logo brand-logo--lg" aria-hidden="true">
+                  <svg viewBox="0 0 64 64" class="brand-svg">
+                    <polygon class="logo-primary" points="8,28 18,15 37,15 27,28" />
+                    <polygon class="logo-primary" points="26,33 36,24 36,48 26,57" />
+                    <polygon class="logo-shadow" points="26,33 36,24 36,31 26,40" />
+                    <path class="logo-accent" d="M26,45 C26,34.5 27.2,30.5 32.5,25.2 L42,15.7 L37,10.7 L56,7.5 L52.8,26.5 L47.8,21.5 L36.8,32.5 C31.8,37.5 28.4,40.2 26,45 Z" />
+                  </svg>
+                </span>
                 <span>Trakex</span>
               </button>
               <div class="home-actions">
@@ -467,7 +491,14 @@
             <header class="admin-topbar">
               <div class="home-brand">
                 <button type="button" class="home-brand home-brand--btn" data-go-home title="Go to Home">
-                  <span class="brand-mark brand-mark--lg" aria-hidden="true">T.</span>
+                  <span class="brand-logo brand-logo--lg" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" class="brand-svg">
+                      <polygon class="logo-primary" points="8,28 18,15 37,15 27,28" />
+                      <polygon class="logo-primary" points="26,33 36,24 36,48 26,57" />
+                      <polygon class="logo-shadow" points="26,33 36,24 36,31 26,40" />
+                      <path class="logo-accent" d="M26,45 C26,34.5 27.2,30.5 32.5,25.2 L42,15.7 L37,10.7 L56,7.5 L52.8,26.5 L47.8,21.5 L36.8,32.5 C31.8,37.5 28.4,40.2 26,45 Z" />
+                    </svg>
+                  </span>
                   <span>Trakex</span>
                 </button>
                 <span class="admin-badge">Admin</span>
@@ -492,7 +523,7 @@
 
               <div class="admin-stats">
                 <div class="stat-card">
-                  <p class="stat-card__label">Total Users</p>
+                  <p class="stat-card__label">Total</p>
                   <p id="stat-total-users" class="stat-card__value">—</p>
                 </div>
                 <div class="stat-card">
@@ -510,7 +541,7 @@
                   id="admin-search"
                   class="admin-search"
                   type="search"
-                  placeholder="Search by username, email, or user ID..."
+                  placeholder="Search users..."
                   autocomplete="off"
                 />
                 <button
@@ -640,6 +671,6 @@
       </div>
     </div>
 
-    <script type="module" src="./js/app.js?v=6"></script>
+    <script type="module" src="./js/app.js?v=7"></script>
   </body>
 </html>

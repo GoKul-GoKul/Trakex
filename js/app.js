@@ -21,6 +21,7 @@ const THEME_STORAGE_KEY = "trakex_theme";
 const VALID_THEMES = ["teal-amber", "royal-violet", "terracotta-slate"];
 const DEFAULT_THEME = "teal-amber";
 
+const appStage = document.querySelector(".app-stage");
 const appCard = document.querySelector(".app-card");
 const screens = {
   welcome: document.getElementById("screen-welcome"),
@@ -135,6 +136,7 @@ function showScreen(name) {
   Object.entries(screens).forEach(([key, el]) => {
     el.classList.toggle("is-active", key === name);
   });
+  appStage.dataset.screen = name;
   appCard.classList.toggle("is-wide", name === "admin");
 }
 
@@ -776,7 +778,7 @@ async function init() {
   applyTheme(savedTheme);
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js?v=6").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=7").catch(() => {});
   }
 
   if (isConfigured) {

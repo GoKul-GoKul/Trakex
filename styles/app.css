@@ -61,13 +61,75 @@ button {
   z-index: 40;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   padding: 6px 8px;
   border-radius: var(--radius-pill);
   background: rgba(0, 0, 0, 0.36);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.theme-dock__label {
+  display: none;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.theme-dock__swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* On mobile Home & Admin screens, dock theme bar cleanly ABOVE the header (zero overlap!) */
+@media (max-width: 639px) {
+  .app-stage[data-screen="home"] .theme-dock,
+  .app-stage[data-screen="admin"] .theme-dock {
+    position: static;
+    width: 100%;
+    flex-shrink: 0;
+    justify-content: space-between;
+    border-radius: 0;
+    padding: max(8px, env(safe-area-inset-top)) 16px 8px;
+    background: var(--color-surface-subtle);
+    border: none;
+    border-bottom: 1px solid var(--color-border);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .app-stage[data-screen="home"] .theme-dock__label,
+  .app-stage[data-screen="admin"] .theme-dock__label {
+    display: inline-block;
+  }
+
+  .app-stage[data-screen="home"] .theme-swatch,
+  .app-stage[data-screen="admin"] .theme-swatch {
+    border-color: rgba(0, 0, 0, 0.16);
+  }
+
+  .app-stage[data-screen="home"] .theme-swatch[aria-pressed="true"],
+  .app-stage[data-screen="admin"] .theme-swatch[aria-pressed="true"] {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 2px var(--color-accent-soft);
+  }
+
+  .app-stage[data-screen="home"] .app-card,
+  .app-stage[data-screen="admin"] .app-card {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .app-stage[data-screen="home"] .home-topbar,
+  .app-stage[data-screen="admin"] .admin-topbar {
+    padding-top: 12px;
+  }
 }
 
 .theme-swatch {
@@ -226,27 +288,48 @@ button {
   border: 1px solid rgba(255, 255, 255, 0.24);
 }
 
-.brand-mark {
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
-  display: grid;
+/* Theme-aware Tracking Arrow Logo */
+.brand-logo {
+  display: inline-grid;
   place-items: center;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
-  color: var(--color-accent-light);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  font-size: 0.78rem;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.02em;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
   flex-shrink: 0;
+  overflow: hidden;
 }
 
-.brand-mark--lg {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  font-size: 0.86rem;
+.brand-logo--hero {
+  background: rgba(255, 255, 255, 0.94);
+  padding: 2px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.brand-logo--lg {
+  width: 30px;
+  height: 30px;
+}
+
+.brand-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.brand-svg .logo-primary {
+  fill: var(--color-primary);
+  transition: fill var(--duration-med) var(--ease-smooth);
+}
+
+.brand-svg .logo-shadow {
+  fill: var(--color-primary-dark);
+  opacity: 0.34;
+  transition: fill var(--duration-med) var(--ease-smooth);
+}
+
+.brand-svg .logo-accent {
+  fill: var(--color-accent);
+  transition: fill var(--duration-med) var(--ease-smooth);
 }
 
 .hero__brand-name {
@@ -948,11 +1031,27 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: max(14px, env(safe-area-inset-top)) 20px 14px;
+  gap: 8px;
+  padding: max(14px, env(safe-area-inset-top)) 16px 12px;
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
   flex-shrink: 0;
+}
+
+.admin-topbar .home-brand {
+  gap: 6px;
+  min-width: 0;
+}
+
+.admin-topbar .home-actions {
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.admin-topbar .btn-outline {
+  white-space: nowrap;
+  padding: 5px 10px;
+  font-size: 0.78rem;
 }
 
 .admin-badge {
@@ -993,24 +1092,29 @@ button {
 }
 
 .stat-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 16px;
-  padding: 12px 14px;
+  border-radius: 14px;
+  padding: 11px 12px;
 }
 
 .stat-card__label {
   margin: 0;
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-size: 0.67rem;
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: var(--color-text-muted);
+  white-space: nowrap;
 }
 
 .stat-card__value {
-  margin: 4px 0 0;
-  font-size: clamp(1.3rem, 4vw, 1.7rem);
+  margin: 0;
+  font-size: clamp(1.35rem, 4.5vw, 1.7rem);
   font-weight: 800;
   color: var(--color-primary);
   line-height: 1.1;
@@ -1019,19 +1123,18 @@ button {
 .admin-toolbar {
   flex-shrink: 0;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .admin-search {
-  flex: 1 1 200px;
+  flex: 1 1 0;
   min-width: 0;
-  padding: 10px 14px;
+  padding: 10px 12px;
   border-radius: 12px;
   border: 1.5px solid var(--color-border);
   background: var(--color-surface);
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   color: var(--color-text);
   outline: none;
   transition: border-color var(--duration-fast);
@@ -1332,9 +1435,11 @@ button {
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 4px 0;
+    padding: 5px 0;
     border: none;
     text-align: right;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .users-table td::before {
