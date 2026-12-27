@@ -1,17 +1,19 @@
 import {
+  fetchUserAccount,
   getConfig,
   getCurrentSession,
-  getRememberedEmail,
+  getRememberedUser,
   onAuthChange,
   sendPasswordReset,
-  setRememberedEmail,
+  setRememberedUser,
   signInWithEmail,
   signOutUser,
-  signUpWithEmail
+  signUpWithUsername
 } from "./auth.js";
 
 const THEME_STORAGE_KEY = "trakex_theme";
-const DEFAULT_THEME = "emerald-gold";
+const VALID_THEMES = ["teal-amber", "royal-violet", "terracotta-slate"];
+const DEFAULT_THEME = "teal-amber";
 
 const screens = {
   welcome: document.getElementById("screen-welcome"),
@@ -22,23 +24,34 @@ const screens = {
 const authHeading = document.getElementById("auth-heading");
 const authForm = document.getElementById("auth-form");
 const authNotice = document.getElementById("auth-notice");
+
+const greetingCard = document.getElementById("greeting-card");
+const greetingAvatar = document.getElementById("greeting-avatar");
+const greetingHello = document.getElementById("greeting-hello");
+const greetingEmail = document.getElementById("greeting-email");
+const btnSwitchAccount = document.getElementById("btn-switch-account");
+
+const fieldUsername = document.getElementById("field-username");
+const inputUsername = document.getElementById("input-username");
+const fieldEmail = document.getElementById("field-email");
 const inputEmail = document.getElementById("input-email");
 const fieldPassword = document.getElementById("field-password");
 const inputPassword = document.getElementById("input-password");
 const fieldConfirm = document.getElementById("field-confirm");
 const inputConfirm = document.getElementById("input-confirm");
+
 const formMeta = document.getElementById("form-meta");
 const inputRemember = document.getElementById("input-remember");
 const btnForgot = document.getElementById("btn-forgot");
 const btnSubmit = document.getElementById("btn-submit");
-const btnPreviewHome = document.getElementById("btn-preview-home");
 const authSwitchPrompt = document.getElementById("auth-switch-prompt");
 const btnSwitchMode = document.getElementById("btn-switch-mode");
-const userEmailPill = document.getElementById("user-email-pill");
+const userDisplayPill = document.getElementById("user-display-pill");
 const themeSwatches = document.querySelectorAll("[data-set-theme]");
 
 let authMode = "signin"; // "signin" | "signup" | "forgot"
-let isPreviewSession = false;
+let rememberedUser = null; // { username, email } when active on Sign in
+let useRememberedSignIn = false;
 
 const { isConfigured } = getConfig();
 
@@ -46,11 +59,9 @@ const { isConfigured } = getConfig();
    Dynamic Theme Helper (exposed globally as window.TrakexTheme)
    -------------------------------------------------------------------------- */
 function applyTheme(themeName) {
-  const valid = ["emerald-gold", "navy-gold", "teal-amber"];
-  const next = valid.includes(themeName) ? themeName : DEFAULT_THEME;
+  const next = VALID_THEMES.includes(themeName) ? themeName : DEFAULT_THEME;
   document.documentElement.setAttribute("data-theme", next);
 
-  // Keep mobile browser address bar synced with primary color
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
     const primary = getComputedStyle(document.documentElement)
@@ -94,27 +105,49 @@ function showNotice(message, type = "info") {
   authNotice.className = `notice is-visible notice--${type}`;
 }
 
-function showUnconfiguredNoticeIfNeeded() {
+function showConfigWarningIfNeeded() {
   if (!isConfigured) {
     showNotice(
-      "Supabase isn't connected yet. Copy config.example.js to config.js and add your Project URL & anon key to save accounts securely.",
-      "info"
+      "Database isn't connected yet. Add your Supabase Project URL and publishable key in config.js.",
+      "error"
     );
-    btnPreviewHome.classList.add("is-visible");
-  } else {
-    btnPreviewHome.classList.remove("is-visible");
+  }
+}
+
+function updateRememberedGreetingUI() {
+  const showGreeting = authMode === "signin" && useRememberedSignIn && Boolean(rememberedUser);
+  greetingCard.hidden = !showGreeting;
+
+  if (showGreeting) {
+    const name = rememberedUser.username || rememberedUser.email.split("@")[0];
+    greetingAvatar.textContent = name.charAt(0).toUpperCase() || "U";
+    greetingHello.textContent = `Welcome back, ${name}`;
+    greetingEmail.textContent = rememberedUser.email;
+    fieldEmail.hidden = true;
+    inputEmail.required = false;
+    inputEmail.value = rememberedUser.email;
+  } else if (authMode !== "forgot") {
+    fieldEmail.hidden = false;
+    inputEmail.required = true;
   }
 }
 
 function setAuthMode(mode, { keepNotice = false } = {}) {
   authMode = mode;
+  rememberedUser = getRememberedUser();
+  useRememberedSignIn = mode === "signin" && Boolean(rememberedUser);
+
   if (!keepNotice) {
     showNotice("");
-    showUnconfiguredNoticeIfNeeded();
+    showConfigWarningIfNeeded();
   }
 
   if (mode === "signin") {
     authHeading.textContent = "Sign in";
+    fieldUsername.hidden = true;
+    inputUsername.required = false;
+    fieldEmail.hidden = false;
+    inputEmail.required = true;
     fieldPassword.hidden = false;
     inputPassword.required = true;
     inputPassword.autocomplete = "current-password";
@@ -125,8 +158,14 @@ function setAuthMode(mode, { keepNotice = false } = {}) {
     btnSubmit.textContent = "Sign in";
     authSwitchPrompt.textContent = "Don't have an Account?";
     btnSwitchMode.textContent = "Sign up";
+    updateRememberedGreetingUI();
   } else if (mode === "signup") {
     authHeading.textContent = "Sign up";
+    greetingCard.hidden = true;
+    fieldUsername.hidden = false;
+    inputUsername.required = true;
+    fieldEmail.hidden = false;
+    inputEmail.required = true;
     fieldPassword.hidden = false;
     inputPassword.required = true;
     inputPassword.autocomplete = "new-password";
@@ -139,6 +178,14 @@ function setAuthMode(mode, { keepNotice = false } = {}) {
     btnSwitchMode.textContent = "Sign in";
   } else {
     authHeading.textContent = "Reset password";
+    greetingCard.hidden = true;
+    fieldUsername.hidden = true;
+    inputUsername.required = false;
+    fieldEmail.hidden = false;
+    inputEmail.required = true;
+    if (rememberedUser?.email && !inputEmail.value) {
+      inputEmail.value = rememberedUser.email;
+    }
     fieldPassword.hidden = true;
     inputPassword.required = false;
     fieldConfirm.hidden = true;
@@ -150,9 +197,19 @@ function setAuthMode(mode, { keepNotice = false } = {}) {
   }
 }
 
-function enterHomeScreen(emailLabel) {
-  userEmailPill.textContent = emailLabel || "Signed in";
+function enterHomeScreen(displayLabel) {
+  userDisplayPill.textContent = displayLabel || "Signed in";
   showScreen("home");
+}
+
+function focusFirstAuthField() {
+  if (authMode === "signin" && useRememberedSignIn) {
+    inputPassword.focus();
+  } else if (authMode === "signup") {
+    inputUsername.focus();
+  } else {
+    inputEmail.focus();
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -165,7 +222,7 @@ themeSwatches.forEach((btn) => {
 document.getElementById("btn-continue").addEventListener("click", () => {
   setAuthMode("signin");
   showScreen("auth");
-  inputEmail.focus();
+  focusFirstAuthField();
 });
 
 document.getElementById("btn-back-welcome").addEventListener("click", () => {
@@ -178,15 +235,22 @@ btnSwitchMode.addEventListener("click", () => {
   } else {
     setAuthMode("signin");
   }
+  focusFirstAuthField();
 });
 
 btnForgot.addEventListener("click", () => {
   setAuthMode("forgot");
+  inputEmail.focus();
 });
 
-btnPreviewHome.addEventListener("click", () => {
-  isPreviewSession = true;
-  enterHomeScreen("Preview mode");
+btnSwitchAccount.addEventListener("click", () => {
+  setRememberedUser(null, false);
+  rememberedUser = null;
+  useRememberedSignIn = false;
+  inputEmail.value = "";
+  inputPassword.value = "";
+  updateRememberedGreetingUI();
+  inputEmail.focus();
 });
 
 document.querySelectorAll("[data-toggle-password]").forEach((btn) => {
@@ -204,9 +268,16 @@ authForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   showNotice("");
 
-  const email = inputEmail.value.trim();
+  const username = inputUsername.value.trim();
+  const email = (useRememberedSignIn && rememberedUser ? rememberedUser.email : inputEmail.value).trim();
   const password = inputPassword.value;
   const confirmPassword = inputConfirm.value;
+
+  if (authMode === "signup" && username.length < 2) {
+    showNotice("Please enter a username (at least 2 characters).", "error");
+    inputUsername.focus();
+    return;
+  }
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     showNotice("Please enter a valid email address.", "error");
@@ -228,32 +299,34 @@ authForm.addEventListener("submit", async (event) => {
 
   if (!isConfigured) {
     showNotice(
-      "Cannot reach Supabase yet. Copy config.example.js to config.js with your Project URL & anon key, or click 'Preview blank home page'.",
-      "info"
+      "Cannot save account: Supabase is not connected yet. Check config.js.",
+      "error"
     );
     return;
   }
 
   btnSubmit.disabled = true;
   const originalLabel = btnSubmit.textContent;
-  btnSubmit.textContent = "Please wait...";
+  btnSubmit.textContent = "Saving...";
 
   try {
     if (authMode === "signin") {
-      const { user } = await signInWithEmail(email, password);
-      setRememberedEmail(email, inputRemember.checked);
-      isPreviewSession = false;
-      enterHomeScreen(user?.email || email);
+      const result = await signInWithEmail(email, password);
+      setRememberedUser({ email, username: result.username }, inputRemember.checked);
+      inputPassword.value = "";
+      enterHomeScreen(result.username);
     } else if (authMode === "signup") {
-      const { session, user } = await signUpWithEmail(email, password);
-      setRememberedEmail(email, true);
-      if (session) {
-        isPreviewSession = false;
-        enterHomeScreen(user?.email || email);
+      const result = await signUpWithUsername(username, email, password);
+      setRememberedUser({ email, username: result.username }, true);
+      inputPassword.value = "";
+      inputConfirm.value = "";
+
+      if (result.session) {
+        enterHomeScreen(result.username);
       } else {
         setAuthMode("signin", { keepNotice: true });
         showNotice(
-          "Account created! Check your email to confirm your address, then sign in.",
+          "Account saved in Supabase! Confirm the link sent to your email, then sign in with your password.",
           "success"
         );
       }
@@ -265,7 +338,15 @@ authForm.addEventListener("submit", async (event) => {
       );
     }
   } catch (err) {
-    showNotice(err?.message || "Something went wrong. Please try again.", "error");
+    const msg = err?.message || "Something went wrong. Please try again.";
+    if (/email not confirmed/i.test(msg)) {
+      showNotice(
+        "Please confirm your email address first (or disable 'Confirm email' in Supabase Auth settings).",
+        "info"
+      );
+    } else {
+      showNotice(msg, "error");
+    }
   } finally {
     btnSubmit.disabled = false;
     btnSubmit.textContent = originalLabel;
@@ -273,12 +354,6 @@ authForm.addEventListener("submit", async (event) => {
 });
 
 document.getElementById("btn-signout").addEventListener("click", async () => {
-  if (isPreviewSession) {
-    isPreviewSession = false;
-    setAuthMode("signin");
-    showScreen("auth");
-    return;
-  }
   try {
     await signOutUser();
   } catch {
@@ -288,50 +363,61 @@ document.getElementById("btn-signout").addEventListener("click", async () => {
   inputConfirm.value = "";
   setAuthMode("signin");
   showScreen("auth");
+  focusFirstAuthField();
 });
 
 /* --------------------------------------------------------------------------
    Boot
    -------------------------------------------------------------------------- */
 async function init() {
-  // Restore saved theme
+  // Restore saved theme (only if it is one of the 3 current palettes)
   let savedTheme = DEFAULT_THEME;
   try {
-    savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || DEFAULT_THEME;
+    const stored = localStorage.getItem(THEME_STORAGE_KEY);
+    if (VALID_THEMES.includes(stored)) savedTheme = stored;
   } catch {
     // Ignore storage errors
   }
   applyTheme(savedTheme);
 
-  // Restore remembered email
-  const remembered = getRememberedEmail();
-  if (remembered) {
-    inputEmail.value = remembered;
-    inputRemember.checked = true;
-  }
-
-  // Register service worker for PWA installation on phone/tablet/desktop
+  // Register service worker (network-first for code so updates load right away)
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=2").catch(() => {});
   }
 
-  // Check existing Supabase session (if configured)
+  // Restore active Supabase session (real database login ONLY — no preview bypass)
   if (isConfigured) {
     try {
       const session = await getCurrentSession();
       if (session?.user) {
-        enterHomeScreen(session.user.email);
+        let displayName =
+          session.user.user_metadata?.username ||
+          session.user.email?.split("@")[0] ||
+          "Signed in";
+        try {
+          const account = await fetchUserAccount(session.user);
+          if (account?.username) displayName = account.username;
+        } catch {
+          // Keep metadata fallback
+        }
+        setRememberedUser({ email: session.user.email, username: displayName }, true);
+        enterHomeScreen(displayName);
       }
-      await onAuthChange((nextSession) => {
-        if (nextSession?.user && !isPreviewSession) {
-          enterHomeScreen(nextSession.user.email);
+
+      await onAuthChange(async (nextSession) => {
+        if (nextSession?.user && !screens.home.classList.contains("is-active")) {
+          const displayName =
+            nextSession.user.user_metadata?.username ||
+            nextSession.user.email?.split("@")[0] ||
+            "Signed in";
+          enterHomeScreen(displayName);
         }
       });
     } catch {
-      // Fall back to welcome screen gracefully
+      // Stay on Welcome screen safely
     }
   } else {
-    showUnconfiguredNoticeIfNeeded();
+    showConfigWarningIfNeeded();
   }
 }
 

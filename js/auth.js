@@ -1,9 +1,9 @@
-// Trakex Supabase Auth module
-// Handles Sign in, Sign up, Password Reset, Remember Me, and Session state.
-// Passwords are NEVER stored in plaintext or in GitHub — Supabase Auth hashes
-// them securely with bcrypt inside the database's built-in auth.users table.
+// Trakex Supabase Auth & Account module
+// - Passwords are NEVER stored in plaintext or GitHub: Supabase Auth bcrypt-hashes
+//   them in auth.users.
+// - Usernames & emails are synced into public.user_accounts (protected by RLS).
 
-const REMEMBER_EMAIL_KEY = "trakex_remembered_email";
+const REMEMBER_USER_KEY = "trakex_remembered_user";
 
 let supabaseClientPromise = null;
 
@@ -19,12 +19,20 @@ export function getConfig() {
   return { url, anonKey, isConfigured };
 }
 
+async function loadSupabaseModule() {
+  try {
+    return await import("https://esm.sh/@supabase/supabase-js@2");
+  } catch {
+    return await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+  }
+}
+
 async function getClient() {
   const { url, anonKey, isConfigured } = getConfig();
   if (!isConfigured) return null;
 
   if (!supabaseClientPromise) {
-    supabaseClientPromise = import("https://esm.sh/@supabase/supabase-js@2")
+    supabaseClientPromise = loadSupabaseModule()
       .then(({ createClient }) =>
         createClient(url, anonKey, {
           auth: {
@@ -42,26 +50,78 @@ async function getClient() {
   return supabaseClientPromise;
 }
 
-export function getRememberedEmail() {
+/* --------------------------------------------------------------------------
+   Remembered User ({ username, email }) for password-only returning sign-in
+   -------------------------------------------------------------------------- */
+export function getRememberedUser() {
   try {
-    return localStorage.getItem(REMEMBER_EMAIL_KEY) || "";
+    const raw = localStorage.getItem(REMEMBER_USER_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.email) {
+      return {
+        email: String(parsed.email),
+        username: String(parsed.username || parsed.email.split("@")[0])
+      };
+    }
+    return null;
   } catch {
-    return "";
+    return null;
   }
 }
 
-export function setRememberedEmail(email, remember) {
+export function setRememberedUser(user, remember) {
   try {
-    if (remember && email) {
-      localStorage.setItem(REMEMBER_EMAIL_KEY, email);
+    if (remember && user?.email) {
+      const username = (user.username || user.email.split("@")[0]).trim();
+      localStorage.setItem(
+        REMEMBER_USER_KEY,
+        JSON.stringify({ email: user.email, username })
+      );
     } else {
-      localStorage.removeItem(REMEMBER_EMAIL_KEY);
+      localStorage.removeItem(REMEMBER_USER_KEY);
     }
   } catch {
-    // Ignore storage quota / privacy mode errors
+    // Ignore storage errors
   }
 }
 
+/* --------------------------------------------------------------------------
+   Account Profile Sync (public.user_accounts)
+   -------------------------------------------------------------------------- */
+export async function fetchUserAccount(user) {
+  if (!user?.id) return null;
+  const client = await getClient();
+  if (!client) return null;
+
+  const { data, error } = await client
+    .from("user_accounts")
+    .select("id, email, username, display_name")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data;
+}
+
+async function ensureUsernameSaved(user, username) {
+  const client = await getClient();
+  if (!client || !user?.id || !username) return null;
+
+  const { data, error } = await client
+    .from("user_accounts")
+    .update({ username, display_name: username })
+    .eq("id", user.id)
+    .select("id, email, username, display_name")
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+/* --------------------------------------------------------------------------
+   Auth Actions
+   -------------------------------------------------------------------------- */
 export async function getCurrentSession() {
   const client = await getClient();
   if (!client) return null;
@@ -82,27 +142,67 @@ export async function onAuthChange(callback) {
 export async function signInWithEmail(email, password) {
   const client = await getClient();
   if (!client) {
-    throw new Error("Supabase is not configured yet. Add your URL and anon key to config.js.");
+    throw new Error("Supabase is not configured. Check config.js.");
   }
   const { data, error } = await client.auth.signInWithPassword({ email, password });
   if (error) throw error;
-  return data;
+
+  let account = null;
+  try {
+    account = await fetchUserAccount(data.user);
+  } catch {
+    // Non-fatal; fallback to auth metadata
+  }
+
+  const username =
+    account?.username ||
+    account?.display_name ||
+    data.user?.user_metadata?.username ||
+    email.split("@")[0];
+
+  return { session: data.session, user: data.user, username, account };
 }
 
-export async function signUpWithEmail(email, password) {
+export async function signUpWithUsername(username, email, password) {
   const client = await getClient();
   if (!client) {
-    throw new Error("Supabase is not configured yet. Add your URL and anon key to config.js.");
+    throw new Error("Supabase is not configured. Check config.js.");
   }
-  const { data, error } = await client.auth.signUp({ email, password });
+
+  const cleanUsername = username.trim();
+  const { data, error } = await client.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { username: cleanUsername }
+    }
+  });
   if (error) throw error;
-  return data;
+
+  // When email confirmation is off, Supabase returns an active session immediately.
+  // Confirm the profile row in public.user_accounts is saved with the chosen username.
+  let account = null;
+  if (data.session && data.user) {
+    try {
+      account = await ensureUsernameSaved(data.user, cleanUsername);
+    } catch {
+      // Trigger already creates the row with username from raw_user_meta_data
+      account = await fetchUserAccount(data.user).catch(() => null);
+    }
+  }
+
+  return {
+    session: data.session,
+    user: data.user,
+    username: account?.username || cleanUsername,
+    account
+  };
 }
 
 export async function sendPasswordReset(email) {
   const client = await getClient();
   if (!client) {
-    throw new Error("Supabase is not configured yet. Add your URL and anon key to config.js.");
+    throw new Error("Supabase is not configured. Check config.js.");
   }
   const redirectTo = `${window.location.origin}${window.location.pathname}`;
   const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });

@@ -1,6 +1,8 @@
 /* ==========================================================================
    Trakex Layout & Components
    Uses dynamic color tokens from styles/theme.css
+   Mobile-first: fits cleanly in one phone screen without long scrolling.
+   Desktop/tablet: sleek centered card layout.
    ========================================================================== */
 
 *,
@@ -13,8 +15,8 @@ html,
 body {
   margin: 0;
   padding: 0;
+  height: 100%;
   min-height: 100%;
-  min-height: 100dvh;
 }
 
 body {
@@ -25,6 +27,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+  transition: background-color var(--duration-med) var(--ease-smooth);
 }
 
 button,
@@ -37,71 +40,76 @@ button {
   cursor: pointer;
 }
 
-/* App Shell — Full-bleed on phones, sleek centered card on tablet/desktop */
+/* App Shell */
 .app-stage {
   position: relative;
-  min-height: 100dvh;
   width: 100%;
+  height: 100svh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
 }
 
-/* Subtle dynamic theme switcher pill (desktop/tablet top-right, compact on mobile) */
+/* Dynamic Theme Switcher Pill */
 .theme-dock {
   position: fixed;
-  top: max(14px, env(safe-area-inset-top));
-  right: max(14px, env(safe-area-inset-right));
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
   z-index: 40;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   padding: 6px 8px;
   border-radius: var(--radius-pill);
-  background: rgba(2, 28, 22, 0.56);
+  background: rgba(0, 0, 0, 0.36);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.22);
 }
 
 .theme-swatch {
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.45);
+  border: 2px solid rgba(255, 255, 255, 0.52);
   padding: 0;
   transition: transform var(--duration-fast) var(--ease-smooth),
-              border-color var(--duration-fast) var(--ease-smooth);
+              border-color var(--duration-fast) var(--ease-smooth),
+              box-shadow var(--duration-fast) var(--ease-smooth);
 }
 
 .theme-swatch:hover {
-  transform: scale(1.12);
+  transform: scale(1.14);
 }
 
 .theme-swatch[aria-pressed="true"] {
   border-color: #ffffff;
-  box-shadow: 0 0 0 2px var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-accent-light);
   transform: scale(1.1);
-}
-
-.theme-swatch[data-set-theme="emerald-gold"] {
-  background: linear-gradient(135deg, #065f46 50%, #d4af37 50%);
-}
-
-.theme-swatch[data-set-theme="navy-gold"] {
-  background: linear-gradient(135deg, #142b52 50%, #e0b341 50%);
 }
 
 .theme-swatch[data-set-theme="teal-amber"] {
   background: linear-gradient(135deg, #0f5c63 50%, #e59a24 50%);
 }
 
-/* Main Card Frame */
+.theme-swatch[data-set-theme="royal-violet"] {
+  background: linear-gradient(135deg, #6d28d9 50%, #f472b6 50%);
+}
+
+.theme-swatch[data-set-theme="terracotta-slate"] {
+  background: linear-gradient(135deg, #c2410c 50%, #f59e0b 50%);
+}
+
+/* Main Card Frame — Mobile fits strictly within 1 screen */
 .app-card {
   position: relative;
   width: 100%;
-  min-height: 100dvh;
+  height: 100svh;
+  height: 100dvh;
+  max-height: 100dvh;
   background: var(--color-surface);
   overflow: hidden;
   display: flex;
@@ -112,12 +120,16 @@ button {
 @media (min-width: 640px) {
   .app-stage {
     padding: 36px 20px;
+    min-height: 100dvh;
+    height: auto;
+    overflow: visible;
   }
 
   .app-card {
     width: 100%;
     max-width: 440px;
-    min-height: 760px;
+    height: auto;
+    min-height: 740px;
     max-height: 92dvh;
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-card);
@@ -127,10 +139,11 @@ button {
 /* Screens */
 .screen {
   display: none;
-  flex: 1;
+  flex: 1 1 0;
   flex-direction: column;
   width: 100%;
-  min-height: 100%;
+  min-height: 0;
+  overflow: hidden;
   animation: screenFadeIn var(--duration-med) var(--ease-smooth);
 }
 
@@ -141,7 +154,7 @@ button {
 @keyframes screenFadeIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -149,53 +162,51 @@ button {
   }
 }
 
-/* Hero Banner (Deep Emerald & Gold Coins + Organic White Wave) */
+/* Hero Banner */
 .hero {
   position: relative;
   width: 100%;
   flex-shrink: 0;
   background-color: var(--hero-fallback-bg);
   overflow: hidden;
+  transition: background-color var(--duration-med) var(--ease-smooth);
 }
 
+/* Mobile-tuned hero sizing */
 .hero--welcome {
-  flex: 1 1 56%;
-  min-height: 340px;
+  flex: 1 1 0;
+  min-height: 0;
 }
 
 .hero--auth {
   flex: 0 0 auto;
-  height: clamp(238px, 35dvh, 290px);
+  height: clamp(128px, 23dvh, 185px);
 }
 
 .hero__img {
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  top: 26px;
   width: 100%;
-  height: 100%;
+  height: calc(100% - 26px);
   object-fit: cover;
-  object-position: center 22%;
+  object-position: center 20%;
+  filter: var(--hero-filter);
   display: block;
+  transition: filter var(--duration-med) var(--ease-smooth);
 }
 
 .hero--welcome .hero__img {
-  top: 28px;
-  height: calc(100% - 28px);
-  object-fit: cover;
-  object-position: center 14%;
-}
-
-.hero--auth .hero__img {
-  top: 32px;
-  height: calc(100% - 32px);
-  object-fit: cover;
-  object-position: center 20%;
+  object-position: center 16%;
 }
 
 .hero__overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, var(--hero-fallback-bg) 0%, var(--hero-fallback-bg) 11%, transparent 28%), var(--hero-gradient);
+  background:
+    linear-gradient(180deg, var(--hero-fallback-bg) 0%, var(--hero-fallback-bg) 14%, transparent 32%),
+    var(--hero-gradient);
   pointer-events: none;
 }
 
@@ -205,14 +216,14 @@ button {
   z-index: 3;
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  margin: max(16px, env(safe-area-inset-top)) 0 0 20px;
-  padding: 5px 13px 5px 6px;
+  gap: 8px;
+  margin: max(12px, env(safe-area-inset-top)) 0 0 18px;
+  padding: 4px 12px 4px 5px;
   border-radius: var(--radius-pill);
-  background: rgba(2, 32, 24, 0.56);
+  background: rgba(0, 0, 0, 0.38);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(245, 215, 127, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.24);
 }
 
 .brand-mark {
@@ -223,7 +234,7 @@ button {
   place-items: center;
   background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
   color: var(--color-accent-light);
-  border: 1px solid rgba(245, 215, 127, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   font-size: 0.78rem;
   font-weight: 800;
   line-height: 1;
@@ -239,20 +250,20 @@ button {
 }
 
 .hero__brand-name {
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--color-text-on-hero);
 }
 
-/* Organic white wave curve matching the reference screenshot */
+/* Organic white wave curve */
 .hero__wave {
   position: absolute;
   left: 0;
   right: 0;
   bottom: -1px;
   width: 100%;
-  height: clamp(58px, 11vw, 88px);
+  height: clamp(36px, 8vw, 56px);
   display: block;
   z-index: 2;
   pointer-events: none;
@@ -262,54 +273,56 @@ button {
   fill: var(--color-surface);
 }
 
-/* Body Panels */
+/* Body Panels — Compact on mobile */
 .panel {
   position: relative;
   z-index: 3;
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   background: var(--color-surface);
-  padding: 8px 28px max(28px, env(safe-area-inset-bottom));
+  padding: 4px 22px max(16px, env(safe-area-inset-bottom));
 }
 
 .panel--welcome {
   flex: 0 0 auto;
   justify-content: space-between;
-  padding-top: 12px;
-  padding-bottom: max(32px, env(safe-area-inset-bottom));
-  gap: 32px;
+  padding-top: 6px;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+  gap: 18px;
 }
 
 .panel--auth {
   overflow-y: auto;
-  padding-top: 4px;
+  -webkit-overflow-scrolling: touch;
+  padding-top: 2px;
 }
 
-/* Welcome Screen Typography */
+/* Welcome Typography */
 .welcome__title {
   margin: 0;
-  font-size: clamp(2rem, 6.2vw, 2.35rem);
+  font-size: clamp(1.7rem, 7vw, 2.2rem);
   font-weight: 800;
   letter-spacing: -0.025em;
-  line-height: 1.15;
+  line-height: 1.12;
   color: var(--color-text);
 }
 
 .welcome__subtitle {
-  margin: 14px 0 0;
+  margin: 10px 0 0;
   font-family: var(--font-tamil);
-  font-size: clamp(0.96rem, 3.6vw, 1.06rem);
+  font-size: clamp(0.86rem, 3.5vw, 1.02rem);
   font-weight: 500;
-  line-height: 1.72;
+  line-height: 1.58;
   color: var(--color-text-muted);
 }
 
 .welcome__accent-bar {
   display: block;
-  width: 48px;
-  height: 4px;
-  margin-top: 16px;
+  width: 44px;
+  height: 3.5px;
+  margin-top: 10px;
   border-radius: var(--radius-pill);
   background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
 }
@@ -323,11 +336,11 @@ button {
 .continue-btn {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   border: none;
   background: transparent;
-  padding: 6px 4px;
-  font-size: 0.98rem;
+  padding: 4px 2px;
+  font-size: 0.94rem;
   font-weight: 600;
   color: var(--color-text-muted);
   transition: color var(--duration-fast) var(--ease-smooth),
@@ -346,22 +359,22 @@ button {
 }
 
 .continue-btn__circle {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: linear-gradient(135deg, var(--color-primary), var(--color-primary-mid));
   color: var(--color-accent-light);
-  box-shadow: 0 8px 20px rgba(6, 95, 70, 0.28);
+  box-shadow: var(--shadow-btn);
   transition: transform var(--duration-fast) var(--ease-smooth),
               box-shadow var(--duration-fast) var(--ease-smooth);
 }
 
 .continue-btn:hover .continue-btn__circle {
   transform: scale(1.06);
-  box-shadow: 0 12px 24px rgba(6, 95, 70, 0.36);
+  box-shadow: var(--shadow-btn-hover);
 }
 
 /* Auth Screen Header */
@@ -370,12 +383,12 @@ button {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 22px;
+  margin-bottom: 12px;
 }
 
 .auth__title {
   margin: 0;
-  font-size: clamp(1.75rem, 5.2vw, 2.05rem);
+  font-size: clamp(1.45rem, 5.5vw, 1.9rem);
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--color-text);
@@ -384,16 +397,16 @@ button {
 .auth__title::after {
   content: "";
   display: block;
-  width: 64px;
+  width: 54px;
   height: 3.5px;
-  margin-top: 8px;
+  margin-top: 6px;
   border-radius: var(--radius-pill);
   background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
 }
 
 .auth__back-btn {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
   border-radius: 50%;
   border: 1px solid var(--color-border);
@@ -411,21 +424,82 @@ button {
   background: var(--color-primary-soft);
 }
 
-/* Form Controls (Minimal bottom-border style inspired by reference) */
+/* Remembered User Greeting Card */
+.greeting-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 13px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+}
+
+.greeting-card[hidden] {
+  display: none;
+}
+
+.greeting-card__identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.greeting-card__avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-mid));
+  color: var(--color-accent-light);
+  font-size: 0.9rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  text-transform: uppercase;
+}
+
+.greeting-card__text {
+  min-width: 0;
+}
+
+.greeting-card__hello {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.greeting-card__email {
+  margin: 1px 0 0;
+  font-size: 0.74rem;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Form Controls */
 .auth-form {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 11px;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .field__label {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 700;
   color: var(--color-text);
   letter-spacing: 0.01em;
@@ -435,8 +509,8 @@ button {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding-bottom: 10px;
+  gap: 9px;
+  padding-bottom: 7px;
   border-bottom: 1.5px solid var(--color-border);
   transition: border-color var(--duration-fast) var(--ease-smooth);
 }
@@ -446,8 +520,8 @@ button {
 }
 
 .field__icon {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   color: var(--color-text-muted);
   flex-shrink: 0;
   transition: color var(--duration-fast);
@@ -459,7 +533,7 @@ button {
 
 .field__divider {
   width: 1px;
-  height: 16px;
+  height: 15px;
   background: var(--color-border);
   flex-shrink: 0;
 }
@@ -471,18 +545,18 @@ button {
   outline: none;
   background: transparent;
   padding: 2px 0;
-  font-size: 0.96rem;
+  font-size: 0.94rem;
   color: var(--color-text);
 }
 
 .field__input::placeholder {
-  color: #96a59f;
+  color: #98a4a2;
 }
 
 .field__toggle {
   border: none;
   background: transparent;
-  padding: 4px;
+  padding: 3px;
   border-radius: 6px;
   color: var(--color-text-muted);
   display: inline-flex;
@@ -499,14 +573,13 @@ button {
   display: none;
 }
 
-/* Form Row: Remember Me + Forgot Password */
+/* Remember Me + Forgot Password Row */
 .form-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: -2px;
-  font-size: 0.84rem;
+  gap: 10px;
+  font-size: 0.82rem;
 }
 
 .form-meta[hidden] {
@@ -516,7 +589,7 @@ button {
 .checkbox {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   cursor: pointer;
   user-select: none;
   font-weight: 600;
@@ -526,8 +599,8 @@ button {
 .checkbox input {
   appearance: none;
   -webkit-appearance: none;
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
   margin: 0;
   border-radius: 5px;
   border: 1.5px solid var(--color-border);
@@ -544,8 +617,8 @@ button {
 
 .checkbox input:checked::after {
   content: "";
-  width: 5px;
-  height: 9px;
+  width: 4.5px;
+  height: 8px;
   border: solid var(--color-accent-light);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg) translate(-1px, -1px);
@@ -558,6 +631,7 @@ button {
   font-size: inherit;
   font-weight: 700;
   color: var(--color-primary);
+  white-space: nowrap;
   transition: color var(--duration-fast);
 }
 
@@ -567,13 +641,17 @@ button {
   text-underline-offset: 3px;
 }
 
+.text-link--sm {
+  font-size: 0.78rem;
+}
+
 /* Status Banner */
 .notice {
   display: none;
-  padding: 11px 14px;
-  border-radius: 12px;
-  font-size: 0.84rem;
-  line-height: 1.48;
+  padding: 9px 12px;
+  border-radius: 11px;
+  font-size: 0.8rem;
+  line-height: 1.42;
   border: 1px solid transparent;
 }
 
@@ -602,13 +680,13 @@ button {
 /* Primary Action Button */
 .btn-primary {
   width: 100%;
-  margin-top: 6px;
-  padding: 15px 20px;
+  margin-top: 2px;
+  padding: 13px 18px;
   border: none;
   border-radius: var(--radius-btn);
   background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-mid) 100%);
   color: var(--color-text-on-primary);
-  font-size: 1rem;
+  font-size: 0.96rem;
   font-weight: 700;
   letter-spacing: 0.015em;
   box-shadow: var(--shadow-btn);
@@ -627,7 +705,7 @@ button {
   bottom: 0;
   height: 3px;
   background: linear-gradient(90deg, transparent, var(--color-accent-light), transparent);
-  opacity: 0.7;
+  opacity: 0.78;
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -644,85 +722,56 @@ button {
   cursor: wait;
 }
 
-/* Subtle Preview Link (shown ONLY when Supabase isn't configured yet) */
-.preview-btn {
-  display: none;
-  width: 100%;
-  padding: 10px 14px;
-  border-radius: 12px;
-  border: 1px dashed var(--color-border);
-  background: var(--color-surface-subtle);
-  color: var(--color-text-muted);
-  font-size: 0.84rem;
-  font-weight: 600;
-  transition: border-color var(--duration-fast), color var(--duration-fast);
-}
-
-.preview-btn.is-visible {
-  display: block;
-}
-
-.preview-btn:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
-
 /* Auth Switcher Footer */
 .auth__footer {
   margin-top: auto;
-  padding-top: 20px;
+  padding-top: 10px;
   text-align: center;
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   color: var(--color-text-muted);
 }
 
 /* Blank Post-Login Home Screen ("Yet to be seen") */
 .home-screen {
-  flex: 1;
+  flex: 1 1 0;
   display: flex;
   flex-direction: column;
   background: var(--color-surface);
-  min-height: 100%;
+  min-height: 0;
 }
 
 .home-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: max(20px, env(safe-area-inset-top)) 24px 16px;
+  gap: 10px;
+  padding: max(16px, env(safe-area-inset-top)) 20px 14px;
   border-bottom: 1px solid var(--color-border);
 }
 
 .home-brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   font-weight: 800;
-  font-size: 1.05rem;
+  font-size: 1rem;
   letter-spacing: 0.02em;
   color: var(--color-primary-dark);
-}
-
-.home-brand img {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
 }
 
 .home-actions {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .user-pill {
-  max-width: 150px;
+  max-width: 140px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.78rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-primary);
   background: var(--color-primary-soft);
   padding: 5px 10px;
@@ -733,9 +782,9 @@ button {
   border: 1.5px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text);
-  padding: 6px 12px;
+  padding: 5px 11px;
   border-radius: 10px;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
   transition: border-color var(--duration-fast), color var(--duration-fast), background var(--duration-fast);
 }
@@ -747,25 +796,25 @@ button {
 }
 
 .home-empty {
-  flex: 1;
+  flex: 1 1 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 40px 28px;
+  padding: 28px 24px;
 }
 
 .home-empty__dot {
-  width: 56px;
-  height: 56px;
+  width: 54px;
+  height: 54px;
   border-radius: 18px;
   display: grid;
   place-items: center;
   background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
   color: var(--color-accent-light);
-  box-shadow: 0 12px 26px rgba(6, 95, 70, 0.22);
-  margin-bottom: 18px;
+  box-shadow: var(--shadow-btn);
+  margin-bottom: 16px;
 }
 
 .home-empty__title {
@@ -777,10 +826,61 @@ button {
 
 .home-empty__hint {
   margin: 8px 0 0;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   color: var(--color-text-muted);
   max-width: 260px;
   line-height: 1.55;
+}
+
+/* Generous desktop/tablet spacing (unchanged cozy feel on computer) */
+@media (min-width: 640px) {
+  .hero--auth {
+    height: clamp(210px, 31dvh, 255px);
+  }
+
+  .hero__wave {
+    height: clamp(54px, 8vw, 76px);
+  }
+
+  .hero__brand {
+    margin: 18px 0 0 22px;
+    padding: 5px 13px 5px 6px;
+  }
+
+  .panel {
+    padding: 8px 28px 24px;
+  }
+
+  .panel--welcome {
+    padding-top: 12px;
+    padding-bottom: 30px;
+    gap: 28px;
+  }
+
+  .auth__header {
+    margin-bottom: 16px;
+  }
+
+  .auth-form {
+    gap: 15px;
+  }
+
+  .field {
+    gap: 5px;
+  }
+
+  .field__control {
+    padding-bottom: 9px;
+  }
+
+  .btn-primary {
+    padding: 14px 20px;
+    margin-top: 4px;
+  }
+
+  .auth__footer {
+    padding-top: 16px;
+  }
 }
 
 /* Reduced motion support */

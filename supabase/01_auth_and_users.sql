@@ -1,5 +1,5 @@
 -- ============================================================================
--- Trakex Database — Part 1: User IDs & Encrypted Passwords
+-- Trakex Database — Part 1: User IDs, Usernames & Encrypted Passwords
 -- ============================================================================
 -- How your "two separate database files" map to Supabase (PostgreSQL):
 --   1. Accounts / IDs & Passwords  →  auth.users (built-in, bcrypt-hashed passwords!)
@@ -18,10 +18,15 @@ revoke all on schema private from public, anon, authenticated;
 create table if not exists public.user_accounts (
   id uuid primary key references auth.users(id) on delete cascade,
   email text unique not null,
+  username text,
   display_name text,
   created_at timestamptz not null default pg_catalog.now(),
   updated_at timestamptz not null default pg_catalog.now()
 );
+
+create unique index if not exists idx_user_accounts_username_lower
+  on public.user_accounts (lower(username))
+  where username is not null;
 
 alter table public.user_accounts enable row level security;
 
@@ -66,10 +71,16 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_username text;
 begin
-  insert into public.user_accounts (id, email)
-  values (new.id, new.email)
-  on conflict (id) do nothing;
+  v_username := nullif(pg_catalog.btrim(coalesce(new.raw_user_meta_data ->> 'username', '')), '');
+
+  insert into public.user_accounts (id, email, username, display_name)
+  values (new.id, new.email, v_username, v_username)
+  on conflict (id) do update
+    set username = coalesce(excluded.username, public.user_accounts.username),
+        display_name = coalesce(excluded.display_name, public.user_accounts.display_name);
   return new;
 end;
 $$;
