@@ -34,6 +34,7 @@ alter table public.user_accounts enable row level security;
 
 revoke all on public.user_accounts from public, anon;
 grant select, update on public.user_accounts to authenticated;
+grant select, insert, update, delete on public.user_accounts to service_role;
 
 drop policy if exists "Users can view their own account" on public.user_accounts;
 create policy "Users can view their own account"

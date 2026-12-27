@@ -260,6 +260,56 @@ export async function sendPasswordReset(identifier) {
   if (error) throw error;
 }
 
+export function isAdminUser(user) {
+  return user?.app_metadata?.role === "admin";
+}
+
+async function callAdminEndpoint(method, body) {
+  const { url, anonKey } = getConfig();
+  const client = await getClient();
+  if (!client) throw new Error("Unable to connect to Supabase.");
+
+  const { data: sessionData } = await client.auth.getSession();
+  const accessToken = sessionData?.session?.access_token;
+  if (!accessToken) throw new Error("Your session expired. Please sign in again.");
+
+  const response = await fetch(`${url}/functions/v1/admin-users`, {
+    method,
+    headers: {
+      apikey: anonKey,
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json"
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(payload.error || `Admin request failed (${response.status}).`);
+  }
+  return payload;
+}
+
+export async function adminListUsers() {
+  return callAdminEndpoint("GET");
+}
+
+export async function adminCreateUser({ username, email, password, role }) {
+  return callAdminEndpoint("POST", { username, email, password, role });
+}
+
+export async function adminResetUserPassword(userId, password) {
+  return callAdminEndpoint("PATCH", { userId, password });
+}
+
+export async function adminConfirmUserEmail(userId) {
+  return callAdminEndpoint("PATCH", { userId, confirmEmail: true });
+}
+
+export async function adminDeleteUser(userId) {
+  return callAdminEndpoint("DELETE", { userId });
+}
+
 export async function signOutUser() {
   const client = await getClient();
   if (!client) return;

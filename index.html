@@ -29,8 +29,8 @@
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="./styles/theme.css?v=3" />
-    <link rel="stylesheet" href="./styles/app.css?v=3" />
+    <link rel="stylesheet" href="./styles/theme.css?v=4" />
+    <link rel="stylesheet" href="./styles/app.css?v=4" />
   </head>
   <body>
     <main class="app-stage">
@@ -429,9 +429,186 @@
             </div>
           </div>
         </section>
+
+        <!-- ================================================================
+             SCREEN 4: ADMIN DASHBOARD (ROLE === 'admin' ONLY)
+             ================================================================ -->
+        <section id="screen-admin" class="screen" aria-label="Trakex Admin">
+          <div class="admin-screen">
+            <header class="admin-topbar">
+              <div class="home-brand">
+                <span class="brand-mark brand-mark--lg" aria-hidden="true">T.</span>
+                <span>Trakex</span>
+                <span class="admin-badge">Admin</span>
+              </div>
+              <div class="home-actions">
+                <button
+                  type="button"
+                  id="btn-admin-refresh"
+                  class="btn-outline"
+                  title="Refresh users"
+                >
+                  Refresh
+                </button>
+                <button type="button" id="btn-admin-signout" class="btn-outline">
+                  Sign out
+                </button>
+              </div>
+            </header>
+
+            <div class="admin-body">
+              <div id="admin-notice" class="notice" role="status" aria-live="polite"></div>
+
+              <div class="admin-stats">
+                <div class="stat-card">
+                  <p class="stat-card__label">Total Users</p>
+                  <p id="stat-total-users" class="stat-card__value">—</p>
+                </div>
+                <div class="stat-card">
+                  <p class="stat-card__label">Active (7d)</p>
+                  <p id="stat-active-users" class="stat-card__value">—</p>
+                </div>
+                <div class="stat-card">
+                  <p class="stat-card__label">Confirmed</p>
+                  <p id="stat-confirmed-users" class="stat-card__value">—</p>
+                </div>
+              </div>
+
+              <div class="admin-toolbar">
+                <input
+                  id="admin-search"
+                  class="admin-search"
+                  type="search"
+                  placeholder="Search by username, email, or user ID..."
+                  autocomplete="off"
+                />
+                <button
+                  type="button"
+                  id="btn-open-add-user"
+                  class="btn-primary btn-primary--compact"
+                >
+                  + Add user
+                </button>
+              </div>
+
+              <p class="admin-security-note">
+                <strong>Password security:</strong> Supabase stores passwords as one-way
+                <strong>bcrypt</strong> hashes, so plaintext passwords cannot be viewed. Use
+                <strong>Reset</strong> on any user row to assign a new password anytime.
+              </p>
+
+              <div class="users-panel">
+                <div class="users-table-wrap">
+                  <table class="users-table">
+                    <thead>
+                      <tr>
+                        <th>User</th>
+                        <th>Email</th>
+                        <th>User ID</th>
+                        <th>Password</th>
+                        <th>Created</th>
+                        <th>Last used</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="admin-users-tbody">
+                      <tr>
+                        <td colspan="7" class="users-empty">Loading accounts...</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <p class="admin-footer-note">
+                Trakex Admin &middot; Additional app settings will be added here later.
+              </p>
+            </div>
+          </div>
+        </section>
       </div>
     </main>
 
-    <script type="module" src="./js/app.js?v=3"></script>
+    <!-- Admin Modal: Add User -->
+    <div id="modal-add-user" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-add-title">
+        <div class="modal__header">
+          <h3 id="modal-add-title" class="modal__title">Add new user</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-add-user" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <form id="form-add-user" class="modal__form">
+          <div id="add-user-error" class="notice notice--error" role="alert"></div>
+          <div class="field">
+            <label class="field__label" for="add-username">Username</label>
+            <input id="add-username" class="modal__input" type="text" required minlength="2" maxlength="30" placeholder="e.g. rahul" />
+          </div>
+          <div class="field">
+            <label class="field__label" for="add-email">Email (optional)</label>
+            <input id="add-email" class="modal__input" type="email" placeholder="Leave blank for internal login ID" />
+          </div>
+          <div class="field">
+            <label class="field__label" for="add-password">Password</label>
+            <input id="add-password" class="modal__input" type="password" required minlength="6" placeholder="Minimum 6 characters" />
+          </div>
+          <div class="field">
+            <label class="field__label" for="add-role">Role</label>
+            <select id="add-role" class="modal__select">
+              <option value="user" selected>User</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div class="modal__actions">
+            <button type="button" class="btn-outline" data-close-modal="modal-add-user">Cancel</button>
+            <button type="submit" id="btn-submit-add-user" class="btn-primary btn-primary--compact">Create user</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Admin Modal: Reset Password -->
+    <div id="modal-reset-password" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-reset-title">
+        <div class="modal__header">
+          <h3 id="modal-reset-title" class="modal__title">Reset password</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-reset-password" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <p id="reset-user-desc" class="modal__desc">Set a new encrypted password for this account.</p>
+        <form id="form-reset-password" class="modal__form">
+          <div id="reset-pass-error" class="notice notice--error" role="alert"></div>
+          <div class="field">
+            <label class="field__label" for="reset-new-password">New password</label>
+            <input id="reset-new-password" class="modal__input" type="password" required minlength="6" placeholder="Minimum 6 characters" />
+          </div>
+          <div class="modal__actions">
+            <button type="button" class="btn-outline" data-close-modal="modal-reset-password">Cancel</button>
+            <button type="submit" id="btn-submit-reset-pass" class="btn-primary btn-primary--compact">Save password</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Admin Modal: Confirm Delete -->
+    <div id="modal-delete-user" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-delete-title">
+        <div class="modal__header">
+          <h3 id="modal-delete-title" class="modal__title">Delete user?</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-delete-user" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <p id="delete-user-desc" class="modal__desc">This permanently removes the user account.</p>
+        <div id="delete-user-error" class="notice notice--error" role="alert"></div>
+        <div class="modal__actions">
+          <button type="button" class="btn-outline" data-close-modal="modal-delete-user">Cancel</button>
+          <button type="button" id="btn-confirm-delete-user" class="btn-danger">Delete account</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./js/app.js?v=4"></script>
   </body>
 </html>

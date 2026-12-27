@@ -1,8 +1,14 @@
 import {
+  adminConfirmUserEmail,
+  adminCreateUser,
+  adminDeleteUser,
+  adminListUsers,
+  adminResetUserPassword,
   fetchUserAccount,
   getConfig,
   getCurrentSession,
   getRememberedUser,
+  isAdminUser,
   onAuthChange,
   sendPasswordReset,
   setRememberedUser,
@@ -15,22 +21,23 @@ const THEME_STORAGE_KEY = "trakex_theme";
 const VALID_THEMES = ["teal-amber", "royal-violet", "terracotta-slate"];
 const DEFAULT_THEME = "teal-amber";
 
+const appCard = document.querySelector(".app-card");
 const screens = {
   welcome: document.getElementById("screen-welcome"),
   auth: document.getElementById("screen-auth"),
-  home: document.getElementById("screen-home")
+  home: document.getElementById("screen-home"),
+  admin: document.getElementById("screen-admin")
 };
 
+// Auth DOM
 const authHeading = document.getElementById("auth-heading");
 const authForm = document.getElementById("auth-form");
 const authNotice = document.getElementById("auth-notice");
-
 const greetingCard = document.getElementById("greeting-card");
 const greetingAvatar = document.getElementById("greeting-avatar");
 const greetingHello = document.getElementById("greeting-hello");
 const greetingSub = document.getElementById("greeting-email");
 const btnSwitchAccount = document.getElementById("btn-switch-account");
-
 const fieldUsername = document.getElementById("field-username");
 const labelUsername = document.getElementById("label-username");
 const inputUsername = document.getElementById("input-username");
@@ -40,7 +47,6 @@ const fieldPassword = document.getElementById("field-password");
 const inputPassword = document.getElementById("input-password");
 const fieldConfirm = document.getElementById("field-confirm");
 const inputConfirm = document.getElementById("input-confirm");
-
 const formMeta = document.getElementById("form-meta");
 const inputRemember = document.getElementById("input-remember");
 const btnForgot = document.getElementById("btn-forgot");
@@ -50,9 +56,38 @@ const btnSwitchMode = document.getElementById("btn-switch-mode");
 const userDisplayPill = document.getElementById("user-display-pill");
 const themeSwatches = document.querySelectorAll("[data-set-theme]");
 
+// Admin DOM
+const adminNotice = document.getElementById("admin-notice");
+const statTotalUsers = document.getElementById("stat-total-users");
+const statActiveUsers = document.getElementById("stat-active-users");
+const statConfirmedUsers = document.getElementById("stat-confirmed-users");
+const adminSearch = document.getElementById("admin-search");
+const adminUsersTbody = document.getElementById("admin-users-tbody");
+
+// Admin Modals
+const modalAddUser = document.getElementById("modal-add-user");
+const formAddUser = document.getElementById("form-add-user");
+const addUserError = document.getElementById("add-user-error");
+const btnSubmitAddUser = document.getElementById("btn-submit-add-user");
+
+const modalResetPass = document.getElementById("modal-reset-password");
+const formResetPass = document.getElementById("form-reset-password");
+const resetUserDesc = document.getElementById("reset-user-desc");
+const resetPassError = document.getElementById("reset-pass-error");
+const resetNewPassword = document.getElementById("reset-new-password");
+const btnSubmitResetPass = document.getElementById("btn-submit-reset-pass");
+
+const modalDeleteUser = document.getElementById("modal-delete-user");
+const deleteUserDesc = document.getElementById("delete-user-desc");
+const deleteUserError = document.getElementById("delete-user-error");
+const btnConfirmDeleteUser = document.getElementById("btn-confirm-delete-user");
+
 let authMode = "signin"; // "signin" | "signup" | "forgot"
 let rememberedUser = null;
 let useRememberedSignIn = false;
+let currentUserId = null;
+let cachedAdminUsers = [];
+let targetUserForAction = null;
 
 const { isConfigured } = getConfig();
 
@@ -94,18 +129,49 @@ function showScreen(name) {
   Object.entries(screens).forEach(([key, el]) => {
     el.classList.toggle("is-active", key === name);
   });
+  appCard.classList.toggle("is-wide", name === "admin");
+}
+
+function setNotice(el, message, type = "info") {
+  if (!message) {
+    el.textContent = "";
+    el.className = "notice";
+    return;
+  }
+  el.textContent = message;
+  el.className = `notice is-visible notice--${type}`;
 }
 
 function showNotice(message, type = "info") {
-  if (!message) {
-    authNotice.textContent = "";
-    authNotice.className = "notice";
-    return;
-  }
-  authNotice.textContent = message;
-  authNotice.className = `notice is-visible notice--${type}`;
+  setNotice(authNotice, message, type);
 }
 
+function showAdminNotice(message, type = "info") {
+  setNotice(adminNotice, message, type);
+}
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatDate(iso) {
+  if (!iso) return "Never";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short"
+  });
+}
+
+/* --------------------------------------------------------------------------
+   Auth UI State
+   -------------------------------------------------------------------------- */
 function updateRememberedGreetingUI() {
   const showGreeting = authMode === "signin" && useRememberedSignIn && Boolean(rememberedUser);
   greetingCard.hidden = !showGreeting;
@@ -191,9 +257,15 @@ function setAuthMode(mode, { keepNotice = false } = {}) {
   }
 }
 
-function enterHomeScreen(displayLabel) {
-  userDisplayPill.textContent = displayLabel || "Signed in";
-  showScreen("home");
+function enterSignedInDestination(user, displayLabel) {
+  currentUserId = user?.id || null;
+  if (isAdminUser(user)) {
+    showScreen("admin");
+    loadAdminDashboard();
+  } else {
+    userDisplayPill.textContent = displayLabel || "Signed in";
+    showScreen("home");
+  }
 }
 
 function focusFirstAuthField() {
@@ -201,6 +273,109 @@ function focusFirstAuthField() {
     inputPassword.focus();
   } else {
     inputUsername.focus();
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Admin Dashboard Logic
+   -------------------------------------------------------------------------- */
+function openModal(modal) {
+  modal.hidden = false;
+}
+
+function closeModal(modal) {
+  modal.hidden = true;
+}
+
+function renderAdminUsers() {
+  const query = adminSearch.value.trim().toLowerCase();
+  const filtered = cachedAdminUsers.filter((u) => {
+    if (!query) return true;
+    return (
+      u.username.toLowerCase().includes(query) ||
+      u.email.toLowerCase().includes(query) ||
+      u.id.toLowerCase().includes(query)
+    );
+  });
+
+  if (filtered.length === 0) {
+    adminUsersTbody.innerHTML = `<tr><td colspan="7" class="users-empty">${
+      query ? "No accounts match your search." : "No user accounts found."
+    }</td></tr>`;
+    return;
+  }
+
+  adminUsersTbody.innerHTML = filtered
+    .map((u) => {
+      const initial = (u.username || u.email || "U").charAt(0).toUpperCase();
+      const shortId = `${u.id.slice(0, 8)}…`;
+      const isSelf = u.id === currentUserId;
+      const rolePill =
+        u.role === "admin"
+          ? `<span class="pill pill--admin">Admin</span>`
+          : `<span class="pill pill--user">User</span>`;
+      const confirmPill = u.email_confirmed
+        ? `<span class="pill pill--ok">Confirmed</span>`
+        : `<span class="pill pill--pending">Pending</span>`;
+
+      return `
+        <tr>
+          <td data-label="User">
+            <div class="user-cell">
+              <div class="user-cell__avatar" aria-hidden="true">${escapeHtml(initial)}</div>
+              <div>
+                <div class="user-cell__name">${escapeHtml(u.username)}</div>
+                <div class="user-cell__meta">${rolePill}${confirmPill}</div>
+              </div>
+            </div>
+          </td>
+          <td data-label="Email">${escapeHtml(u.email)}</td>
+          <td data-label="User ID">
+            <button type="button" class="id-chip" data-copy-id="${escapeHtml(u.id)}" title="Click to copy full ID: ${escapeHtml(u.id)}">
+              ${escapeHtml(shortId)}
+            </button>
+          </td>
+          <td data-label="Password">
+            <div class="pass-cell">
+              <span class="pill pill--user" title="One-way bcrypt hash in Supabase Auth">Encrypted</span>
+              <button type="button" class="btn-xs" data-reset-user="${escapeHtml(u.id)}">Reset</button>
+            </div>
+          </td>
+          <td data-label="Created">${escapeHtml(formatDate(u.created_at))}</td>
+          <td data-label="Last used">${escapeHtml(formatDate(u.last_sign_in_at))}</td>
+          <td data-label="Actions">
+            <div class="row-actions">
+              ${
+                !u.email_confirmed
+                  ? `<button type="button" class="btn-xs" data-confirm-user="${escapeHtml(u.id)}">Confirm</button>`
+                  : ""
+              }
+              <button type="button" class="btn-xs btn-xs--danger" data-delete-user="${escapeHtml(u.id)}" ${
+                isSelf ? 'disabled title="Cannot delete active admin"' : ""
+              }>Delete</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    })
+    .join("");
+}
+
+async function loadAdminDashboard({ quietSuccess = false } = {}) {
+  if (!quietSuccess) {
+    showAdminNotice("");
+  }
+  adminUsersTbody.innerHTML = `<tr><td colspan="7" class="users-empty">Loading accounts...</td></tr>`;
+  try {
+    const data = await adminListUsers();
+    cachedAdminUsers = data.users || [];
+    statTotalUsers.textContent = String(data.summary?.totalUsers ?? cachedAdminUsers.length);
+    statActiveUsers.textContent = String(data.summary?.activeLast7Days ?? 0);
+    statConfirmedUsers.textContent = String(data.summary?.confirmedUsers ?? 0);
+    renderAdminUsers();
+  } catch (err) {
+    showAdminNotice(err?.message || "Failed to load accounts.", "error");
+    adminUsersTbody.innerHTML = `<tr><td colspan="7" class="users-empty">Unable to load accounts.</td></tr>`;
   }
 }
 
@@ -308,7 +483,7 @@ authForm.addEventListener("submit", async (event) => {
         inputRemember.checked
       );
       inputPassword.value = "";
-      enterHomeScreen(result.username);
+      enterSignedInDestination(result.user, result.username);
     } else if (authMode === "signup") {
       const result = await signUpWithUsername(username, email, password);
       setRememberedUser({ email: result.email, username: result.username }, true);
@@ -316,26 +491,23 @@ authForm.addEventListener("submit", async (event) => {
       inputConfirm.value = "";
 
       if (result.session) {
-        enterHomeScreen(result.username);
+        enterSignedInDestination(result.user, result.username);
       } else {
         setAuthMode("signin", { keepNotice: true });
         showNotice(
-          "Account saved in Supabase! Turn off 'Confirm email' in Supabase Dashboard → Authentication → Providers → Email to sign in immediately without confirmation email.",
+          "Account saved! An admin can confirm it right away (or disable 'Confirm email' in Supabase Auth settings).",
           "info"
         );
       }
     } else {
       await sendPasswordReset(username);
-      showNotice(
-        "Password reset link sent to your account's email address.",
-        "success"
-      );
+      showNotice("Password reset link sent to your account's email address.", "success");
     }
   } catch (err) {
     const msg = err?.message || "Something went wrong. Please try again.";
     if (/email not confirmed/i.test(msg)) {
       showNotice(
-        "Your account is saved, but Supabase still requires email confirmation. Turn off 'Confirm email' in Supabase Dashboard → Authentication → Providers → Email.",
+        "Your account is saved, waiting for confirmation. Ask admin to confirm it or disable 'Confirm email' in Supabase Auth settings.",
         "info"
       );
     } else {
@@ -347,17 +519,166 @@ authForm.addEventListener("submit", async (event) => {
   }
 });
 
-document.getElementById("btn-signout").addEventListener("click", async () => {
+async function handleSignOut() {
   try {
     await signOutUser();
   } catch {
     // Still return user to sign-in screen
   }
+  currentUserId = null;
+  cachedAdminUsers = [];
   inputPassword.value = "";
   inputConfirm.value = "";
   setAuthMode("signin");
   showScreen("auth");
   focusFirstAuthField();
+}
+
+document.getElementById("btn-signout").addEventListener("click", handleSignOut);
+document.getElementById("btn-admin-signout").addEventListener("click", handleSignOut);
+document.getElementById("btn-admin-refresh").addEventListener("click", () => loadAdminDashboard());
+adminSearch.addEventListener("input", renderAdminUsers);
+
+// Admin Modals close buttons & Escape key
+document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const modal = document.getElementById(btn.dataset.closeModal);
+    if (modal) closeModal(modal);
+  });
+});
+
+document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
+  backdrop.addEventListener("click", (e) => {
+    if (e.target === backdrop) closeModal(backdrop);
+  });
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    document.querySelectorAll(".modal-backdrop:not([hidden])").forEach(closeModal);
+  }
+});
+
+// Open Add User Modal
+document.getElementById("btn-open-add-user").addEventListener("click", () => {
+  formAddUser.reset();
+  setNotice(addUserError, "");
+  openModal(modalAddUser);
+  document.getElementById("add-username").focus();
+});
+
+formAddUser.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  setNotice(addUserError, "");
+
+  const username = document.getElementById("add-username").value.trim();
+  const email = document.getElementById("add-email").value.trim();
+  const password = document.getElementById("add-password").value;
+  const role = document.getElementById("add-role").value;
+
+  btnSubmitAddUser.disabled = true;
+  btnSubmitAddUser.textContent = "Creating...";
+  try {
+    await adminCreateUser({ username, email, password, role });
+    closeModal(modalAddUser);
+    showAdminNotice(`Account "${username}" created and ready to sign in.`, "success");
+    await loadAdminDashboard({ quietSuccess: true });
+  } catch (err) {
+    setNotice(addUserError, err?.message || "Could not create user.", "error");
+  } finally {
+    btnSubmitAddUser.disabled = false;
+    btnSubmitAddUser.textContent = "Create user";
+  }
+});
+
+// Table row delegated actions (copy ID, confirm, reset password, delete)
+adminUsersTbody.addEventListener("click", async (e) => {
+  const copyBtn = e.target.closest("[data-copy-id]");
+  if (copyBtn) {
+    const fullId = copyBtn.dataset.copyId;
+    try {
+      await navigator.clipboard.writeText(fullId);
+      showAdminNotice(`Copied User ID: ${fullId}`, "success");
+    } catch {
+      showAdminNotice(`User ID: ${fullId}`, "info");
+    }
+    return;
+  }
+
+  const confirmBtn = e.target.closest("[data-confirm-user]");
+  if (confirmBtn) {
+    const userId = confirmBtn.dataset.confirmUser;
+    confirmBtn.disabled = true;
+    try {
+      await adminConfirmUserEmail(userId);
+      showAdminNotice("User account confirmed.", "success");
+      await loadAdminDashboard({ quietSuccess: true });
+    } catch (err) {
+      showAdminNotice(err?.message || "Could not confirm user.", "error");
+    }
+    return;
+  }
+
+  const resetBtn = e.target.closest("[data-reset-user]");
+  if (resetBtn) {
+    const user = cachedAdminUsers.find((u) => u.id === resetBtn.dataset.resetUser);
+    if (!user) return;
+    targetUserForAction = user;
+    resetUserDesc.textContent = `Set a new encrypted password for "${user.username}" (${user.email}).`;
+    resetNewPassword.value = "";
+    setNotice(resetPassError, "");
+    openModal(modalResetPass);
+    resetNewPassword.focus();
+    return;
+  }
+
+  const deleteBtn = e.target.closest("[data-delete-user]");
+  if (deleteBtn && !deleteBtn.disabled) {
+    const user = cachedAdminUsers.find((u) => u.id === deleteBtn.dataset.deleteUser);
+    if (!user) return;
+    targetUserForAction = user;
+    deleteUserDesc.textContent = `Permanently delete "${user.username}" (${user.email})? This cannot be undone.`;
+    setNotice(deleteUserError, "");
+    openModal(modalDeleteUser);
+  }
+});
+
+formResetPass.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!targetUserForAction) return;
+  setNotice(resetPassError, "");
+
+  btnSubmitResetPass.disabled = true;
+  btnSubmitResetPass.textContent = "Saving...";
+  try {
+    await adminResetUserPassword(targetUserForAction.id, resetNewPassword.value);
+    closeModal(modalResetPass);
+    showAdminNotice(`Password updated for "${targetUserForAction.username}".`, "success");
+  } catch (err) {
+    setNotice(resetPassError, err?.message || "Could not reset password.", "error");
+  } finally {
+    btnSubmitResetPass.disabled = false;
+    btnSubmitResetPass.textContent = "Save password";
+  }
+});
+
+btnConfirmDeleteUser.addEventListener("click", async () => {
+  if (!targetUserForAction) return;
+  setNotice(deleteUserError, "");
+
+  btnConfirmDeleteUser.disabled = true;
+  btnConfirmDeleteUser.textContent = "Deleting...";
+  try {
+    await adminDeleteUser(targetUserForAction.id);
+    closeModal(modalDeleteUser);
+    showAdminNotice(`Deleted account "${targetUserForAction.username}".`, "success");
+    await loadAdminDashboard({ quietSuccess: true });
+  } catch (err) {
+    setNotice(deleteUserError, err?.message || "Could not delete account.", "error");
+  } finally {
+    btnConfirmDeleteUser.disabled = false;
+    btnConfirmDeleteUser.textContent = "Delete account";
+  }
 });
 
 /* --------------------------------------------------------------------------
@@ -374,7 +695,7 @@ async function init() {
   applyTheme(savedTheme);
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js?v=3").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=4").catch(() => {});
   }
 
   if (isConfigured) {
@@ -392,16 +713,20 @@ async function init() {
           // Keep metadata fallback
         }
         setRememberedUser({ email: session.user.email, username: displayName }, true);
-        enterHomeScreen(displayName);
+        enterSignedInDestination(session.user, displayName);
       }
 
       await onAuthChange(async (nextSession) => {
-        if (nextSession?.user && !screens.home.classList.contains("is-active")) {
+        if (
+          nextSession?.user &&
+          !screens.home.classList.contains("is-active") &&
+          !screens.admin.classList.contains("is-active")
+        ) {
           const displayName =
             nextSession.user.user_metadata?.username ||
             nextSession.user.email?.split("@")[0] ||
             "Signed in";
-          enterHomeScreen(displayName);
+          enterSignedInDestination(nextSession.user, displayName);
         }
       });
     } catch {
