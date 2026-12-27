@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="en" data-theme="teal-amber">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0f5c63" />
+    <meta
+      name="description"
+      content="Trakex — Personal expense tracker. இயற்றலும் ஈட்டலுங் காத்தலும் காத்த வகுத்தலும் வல்ல தரசு"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Trakex" />
+
+    <title>Trakex</title>
+
+    <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+    <link rel="apple-touch-icon" href="./assets/icon.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+
+    <!-- Webfonts (Plus Jakarta Sans + Noto Sans Tamil) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="./styles/theme.css?v=6" />
+    <link rel="stylesheet" href="./styles/app.css?v=6" />
+  </head>
+  <body>
+    <main class="app-stage">
+      <!-- Dynamic color theme switcher (3 distinctive palettes) -->
+      <div class="theme-dock" role="group" aria-label="Color theme">
+        <button
+          type="button"
+          class="theme-swatch"
+          data-set-theme="teal-amber"
+          aria-label="Teal and Amber theme (default)"
+          aria-pressed="true"
+          title="Teal &amp; Amber"
+        ></button>
+        <button
+          type="button"
+          class="theme-swatch"
+          data-set-theme="royal-violet"
+          aria-label="Royal Violet and Rose Gold theme"
+          aria-pressed="false"
+          title="Royal Violet &amp; Rose Gold"
+        ></button>
+        <button
+          type="button"
+          class="theme-swatch"
+          data-set-theme="terracotta-slate"
+          aria-label="Terracotta and Honey Gold theme"
+          aria-pressed="false"
+          title="Terracotta &amp; Gold"
+        ></button>
+      </div>
+
+      <div class="app-card">
+        <!-- ================================================================
+             SCREEN 1: WELCOME
+             ================================================================ -->
+        <section
+          id="screen-welcome"
+          class="screen is-active"
+          aria-label="Welcome"
+        >
+          <div class="hero hero--welcome">
+            <img
+              class="hero__img"
+              src="./assets/hero-coins.jpg"
+              alt="Multi-currency coins background"
+            />
+            <div class="hero__overlay" aria-hidden="true"></div>
+
+            <button type="button" class="hero__brand hero__brand--btn" data-go-home aria-label="Trakex Home">
+              <span class="brand-mark" aria-hidden="true">T.</span>
+              <span class="hero__brand-name">Trakex</span>
+            </button>
+
+            <svg
+              class="hero__wave"
+              viewBox="0 0 1440 180"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M0,78 C210,16 395,18 615,78 C835,138 1060,185 1280,148 C1355,135 1405,112 1440,86 L1440,180 L0,180 Z"
+              />
+            </svg>
+          </div>
+
+          <div class="panel panel--welcome">
+            <div>
+              <h1 class="welcome__title">Welcome homies</h1>
+              <span class="welcome__accent-bar" aria-hidden="true"></span>
+              <p class="welcome__subtitle" lang="ta">
+                இயற்றலும் ஈட்டலுங் காத்தலும் காத்த வகுத்தலும் வல்ல தரசு
+              </p>
+            </div>
+
+            <div class="welcome__footer">
+              <button type="button" id="btn-continue" class="continue-btn">
+                <span>Continue</span>
+                <span class="continue-btn__circle" aria-hidden="true">
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M5 12h14" />
+                    <path d="m13 6 6 6-6 6" />
+                  </svg>
+                </span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             SCREEN 2: SIGN IN / SIGN UP / FORGOT PASSWORD
+             ================================================================ -->
+        <section id="screen-auth" class="screen" aria-label="Sign in">
+          <div class="hero hero--auth">
+            <img
+              class="hero__img"
+              src="./assets/hero-coins.jpg"
+              alt="Multi-currency coins background"
+            />
+            <div class="hero__overlay" aria-hidden="true"></div>
+
+            <button type="button" class="hero__brand hero__brand--btn" data-go-home aria-label="Trakex Home">
+              <span class="brand-mark" aria-hidden="true">T.</span>
+              <span class="hero__brand-name">Trakex</span>
+            </button>
+
+            <svg
+              class="hero__wave"
+              viewBox="0 0 1440 180"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M0,78 C210,16 395,18 615,78 C835,138 1060,185 1280,148 C1355,135 1405,112 1440,86 L1440,180 L0,180 Z"
+              />
+            </svg>
+          </div>
+
+          <div class="panel panel--auth">
+            <div class="auth__header">
+              <h2 id="auth-heading" class="auth__title">Sign in</h2>
+              <button
+                type="button"
+                id="btn-back-welcome"
+                class="auth__back-btn"
+                aria-label="Back to welcome screen"
+                title="Back"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="m15 18-6-6 6-6" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Remembered-user greeting card (password-only sign in) -->
+            <div id="greeting-card" class="greeting-card" hidden>
+              <div class="greeting-card__identity">
+                <div id="greeting-avatar" class="greeting-card__avatar" aria-hidden="true">U</div>
+                <div class="greeting-card__text">
+                  <p id="greeting-hello" class="greeting-card__hello">Welcome back</p>
+                  <p id="greeting-email" class="greeting-card__email"></p>
+                </div>
+              </div>
+              <button type="button" id="btn-switch-account" class="text-link text-link--sm">
+                Not you?
+              </button>
+            </div>
+
+            <form id="auth-form" class="auth-form" novalidate>
+              <div id="auth-notice" class="notice" role="status" aria-live="polite"></div>
+
+              <!-- Username (Sign in & Sign up) -->
+              <div id="field-username" class="field">
+                <label id="label-username" class="field__label" for="input-username">Username</label>
+                <div class="field__control">
+                  <svg
+                    class="field__icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M5 20a7 7 0 0 1 14 0" />
+                  </svg>
+                  <span class="field__divider" aria-hidden="true"></span>
+                  <input
+                    id="input-username"
+                    class="field__input"
+                    type="text"
+                    name="username"
+                    placeholder="Enter your username"
+                    autocomplete="username"
+                    minlength="2"
+                    maxlength="30"
+                    required
+                  />
+                </div>
+              </div>
+
+              <!-- Email (Sign up only) -->
+              <div id="field-email" class="field" hidden>
+                <label class="field__label" for="input-email">Email</label>
+                <div class="field__control">
+                  <svg
+                    class="field__icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="5" width="18" height="14" rx="2.5" />
+                    <path d="m3.5 7 8.5 6 8.5-6" />
+                  </svg>
+                  <span class="field__divider" aria-hidden="true"></span>
+                  <input
+                    id="input-email"
+                    class="field__input"
+                    type="email"
+                    name="email"
+                    placeholder="you@email.com"
+                    autocomplete="email"
+                  />
+                </div>
+              </div>
+
+              <!-- Password -->
+              <div id="field-password" class="field">
+                <label class="field__label" for="input-password">Password</label>
+                <div class="field__control">
+                  <svg
+                    class="field__icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="5" y="11" width="14" height="9" rx="2" />
+                    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+                  </svg>
+                  <span class="field__divider" aria-hidden="true"></span>
+                  <input
+                    id="input-password"
+                    class="field__input"
+                    type="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                    minlength="6"
+                    required
+                  />
+                  <button
+                    type="button"
+                    class="field__toggle"
+                    data-toggle-password="input-password"
+                    aria-label="Show password"
+                    aria-pressed="false"
+                  >
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.9"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Confirm Password (Sign up only) -->
+              <div id="field-confirm" class="field" hidden>
+                <label class="field__label" for="input-confirm">Confirm Password</label>
+                <div class="field__control">
+                  <svg
+                    class="field__icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                  <span class="field__divider" aria-hidden="true"></span>
+                  <input
+                    id="input-confirm"
+                    class="field__input"
+                    type="password"
+                    name="confirmPassword"
+                    placeholder="Re-enter your password"
+                    autocomplete="new-password"
+                    minlength="6"
+                  />
+                  <button
+                    type="button"
+                    class="field__toggle"
+                    data-toggle-password="input-confirm"
+                    aria-label="Show confirm password"
+                    aria-pressed="false"
+                  >
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.9"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Remember Me & Forgot Password -->
+              <div id="form-meta" class="form-meta">
+                <label class="checkbox">
+                  <input type="checkbox" id="input-remember" checked />
+                  <span>Remember Me</span>
+                </label>
+                <button type="button" id="btn-forgot" class="text-link">
+                  Forgot Password?
+                </button>
+              </div>
+
+              <button type="submit" id="btn-submit" class="btn-primary">
+                Sign in
+              </button>
+            </form>
+
+            <div class="auth__footer">
+              <span id="auth-switch-prompt">Don&apos;t have an Account?</span>
+              <button type="button" id="btn-switch-mode" class="text-link">
+                Sign up
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             SCREEN 3: BLANK HOME PAGE (POST-LOGIN ONLY)
+             ================================================================ -->
+        <section id="screen-home" class="screen" aria-label="Trakex Home">
+          <div class="home-screen">
+            <header class="home-topbar">
+              <button type="button" class="home-brand home-brand--btn" data-go-home title="Go to Home">
+                <span class="brand-mark brand-mark--lg" aria-hidden="true">T.</span>
+                <span>Trakex</span>
+              </button>
+              <div class="home-actions">
+                <button
+                  type="button"
+                  id="btn-go-admin"
+                  class="btn-outline"
+                  hidden
+                  title="Open Admin Dashboard"
+                >
+                  Admin
+                </button>
+                <button
+                  type="button"
+                  id="user-display-pill"
+                  class="user-pill user-pill--btn"
+                  title="Click to sign out"
+                  aria-label="Sign out"
+                >
+                  <span id="user-display-name">Signed in</span>
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <path d="m16 17 5-5-5-5" />
+                    <path d="M21 12H9" />
+                  </svg>
+                </button>
+              </div>
+            </header>
+
+            <div class="home-empty">
+              <div class="home-empty__dot" aria-hidden="true">
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+              </div>
+              <h2 class="home-empty__title">Yet to be seen</h2>
+              <p class="home-empty__hint">
+                Your Trakex space is ready. Transactions will appear here in the next update.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             SCREEN 4: ADMIN DASHBOARD (ROLE === 'admin' ONLY)
+             ================================================================ -->
+        <section id="screen-admin" class="screen" aria-label="Trakex Admin">
+          <div class="admin-screen">
+            <header class="admin-topbar">
+              <div class="home-brand">
+                <button type="button" class="home-brand home-brand--btn" data-go-home title="Go to Home">
+                  <span class="brand-mark brand-mark--lg" aria-hidden="true">T.</span>
+                  <span>Trakex</span>
+                </button>
+                <span class="admin-badge">Admin</span>
+              </div>
+              <div class="home-actions">
+                <button
+                  type="button"
+                  id="btn-admin-refresh"
+                  class="btn-outline"
+                  title="Refresh users"
+                >
+                  Refresh
+                </button>
+                <button type="button" id="btn-admin-signout" class="btn-outline">
+                  Sign out
+                </button>
+              </div>
+            </header>
+
+            <div class="admin-body">
+              <div id="admin-notice" class="notice" role="status" aria-live="polite"></div>
+
+              <div class="admin-stats">
+                <div class="stat-card">
+                  <p class="stat-card__label">Total Users</p>
+                  <p id="stat-total-users" class="stat-card__value">—</p>
+                </div>
+                <div class="stat-card">
+                  <p class="stat-card__label">Active (7d)</p>
+                  <p id="stat-active-users" class="stat-card__value">—</p>
+                </div>
+                <div class="stat-card">
+                  <p class="stat-card__label">Confirmed</p>
+                  <p id="stat-confirmed-users" class="stat-card__value">—</p>
+                </div>
+              </div>
+
+              <div class="admin-toolbar">
+                <input
+                  id="admin-search"
+                  class="admin-search"
+                  type="search"
+                  placeholder="Search by username, email, or user ID..."
+                  autocomplete="off"
+                />
+                <button
+                  type="button"
+                  id="btn-open-add-user"
+                  class="btn-primary btn-primary--compact"
+                >
+                  + Add user
+                </button>
+              </div>
+
+              <p class="admin-security-note">
+                <strong>Password security:</strong> Supabase stores passwords as one-way
+                <strong>bcrypt</strong> hashes, so plaintext passwords cannot be viewed. Use
+                <strong>Reset</strong> on any user row to assign a new password anytime.
+              </p>
+
+              <div class="users-panel">
+                <div class="users-table-wrap">
+                  <table class="users-table">
+                    <thead>
+                      <tr>
+                        <th>User</th>
+                        <th>Email</th>
+                        <th>User ID</th>
+                        <th>Password</th>
+                        <th>Created</th>
+                        <th>Last used</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="admin-users-tbody">
+                      <tr>
+                        <td colspan="7" class="users-empty">Loading accounts...</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <p class="admin-footer-note">
+                Trakex Admin &middot; Additional app settings will be added here later.
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Admin Modal: Add User -->
+    <div id="modal-add-user" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-add-title">
+        <div class="modal__header">
+          <h3 id="modal-add-title" class="modal__title">Add new user</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-add-user" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <form id="form-add-user" class="modal__form">
+          <div id="add-user-error" class="notice notice--error" role="alert"></div>
+          <div class="field">
+            <label class="field__label" for="add-username">Username</label>
+            <input id="add-username" class="modal__input" type="text" required minlength="2" maxlength="30" placeholder="e.g. rahul" />
+          </div>
+          <div class="field">
+            <label class="field__label" for="add-email">Email (optional)</label>
+            <input id="add-email" class="modal__input" type="email" placeholder="Leave blank for internal login ID" />
+          </div>
+          <div class="field">
+            <label class="field__label" for="add-password">Password</label>
+            <input id="add-password" class="modal__input" type="password" required minlength="6" placeholder="Minimum 6 characters" />
+          </div>
+          <div class="field">
+            <label class="field__label" for="add-role">Role</label>
+            <select id="add-role" class="modal__select">
+              <option value="user" selected>User</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div class="modal__actions">
+            <button type="button" class="btn-outline" data-close-modal="modal-add-user">Cancel</button>
+            <button type="submit" id="btn-submit-add-user" class="btn-primary btn-primary--compact">Create user</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Admin Modal: Reset Password -->
+    <div id="modal-reset-password" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-reset-title">
+        <div class="modal__header">
+          <h3 id="modal-reset-title" class="modal__title">Reset password</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-reset-password" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <p id="reset-user-desc" class="modal__desc">Set a new encrypted password for this account.</p>
+        <form id="form-reset-password" class="modal__form">
+          <div id="reset-pass-error" class="notice notice--error" role="alert"></div>
+          <div class="field">
+            <label class="field__label" for="reset-new-password">New password</label>
+            <input id="reset-new-password" class="modal__input" type="password" required minlength="6" placeholder="Minimum 6 characters" />
+          </div>
+          <div class="modal__actions">
+            <button type="button" class="btn-outline" data-close-modal="modal-reset-password">Cancel</button>
+            <button type="submit" id="btn-submit-reset-pass" class="btn-primary btn-primary--compact">Save password</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Admin Modal: Confirm Delete -->
+    <div id="modal-delete-user" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-delete-title">
+        <div class="modal__header">
+          <h3 id="modal-delete-title" class="modal__title">Delete user?</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-delete-user" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <p id="delete-user-desc" class="modal__desc">This permanently removes the user account.</p>
+        <div id="delete-user-error" class="notice notice--error" role="alert"></div>
+        <div class="modal__actions">
+          <button type="button" class="btn-outline" data-close-modal="modal-delete-user">Cancel</button>
+          <button type="button" id="btn-confirm-delete-user" class="btn-danger">Delete account</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./js/app.js?v=6"></script>
+  </body>
+</html>
