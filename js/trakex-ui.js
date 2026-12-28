@@ -1,0 +1,674 @@
+// Trakex Home Controller (Daily Spends, Charts, Add/Edit Popup, Calendar Range, Tripex tab)
+import {
+  CATEGORY_COLORS,
+  buildMonthStripKeys,
+  createCategory,
+  createTransaction,
+  daysBetweenInclusive,
+  deleteTransaction,
+  fetchSnapshot,
+  formatDisplayDate,
+  formatINR,
+  formatINRCompact,
+  formatMonthShort,
+  getMonthBoundsFromKey,
+  getMonthKey,
+  renderCategoryPie,
+  renderDailyBars,
+  toISODate,
+  updateTransaction
+} from "./trakex.js";
+
+const ADD_NEW_CAT_VALUE = "__ADD_NEW_CATEGORY__";
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export function createTrakexController() {
+  // Layout & Views
+  const periodBar = document.getElementById("period-bar");
+  const monthStrip = document.getElementById("month-strip");
+  const btnOpenCalendar = document.getElementById("btn-open-calendar");
+  const rangeIndicator = document.getElementById("range-indicator");
+  const rangeIndicatorText = document.getElementById("range-indicator-text");
+  const btnResetRange = document.getElementById("btn-reset-range");
+  const txNotice = document.getElementById("tx-notice");
+
+  const viewSpends = document.getElementById("view-spends");
+  const viewCharts = document.getElementById("view-charts");
+  const viewTripex = document.getElementById("view-tripex");
+
+  const tabTrakex = document.getElementById("tab-trakex");
+  const tabTripex = document.getElementById("tab-tripex");
+
+  // Summary & Spends list
+  const totalCreditEl = document.getElementById("total-credit");
+  const totalDebitEl = document.getElementById("total-debit");
+  const spendsCountEl = document.getElementById("spends-count");
+  const spendsListEl = document.getElementById("spends-list");
+  const btnEditTx = document.getElementById("btn-edit-tx");
+  const btnAddTx = document.getElementById("btn-add-tx");
+  const btnOpenCharts = document.getElementById("btn-open-charts");
+  const btnOpenSpends = document.getElementById("btn-open-spends");
+
+  // Charts
+  const pieWrap = document.getElementById("chart-pie");
+  const pieLegend = document.getElementById("chart-pie-legend");
+  const barsWrap = document.getElementById("chart-bars");
+  const insightNet = document.getElementById("insight-net");
+  const insightAvg = document.getElementById("insight-avg");
+  const insightTop = document.getElementById("insight-top");
+  const pieModeBtns = document.querySelectorAll("[data-pie-mode]");
+
+  // Add/Edit Modal
+  const modalTx = document.getElementById("modal-tx");
+  const modalTxTitle = document.getElementById("modal-tx-title");
+  const formTx = document.getElementById("form-tx");
+  const txModalError = document.getElementById("tx-modal-error");
+  const txDesc = document.getElementById("tx-desc");
+  const txDate = document.getElementById("tx-date");
+  const txCategory = document.getElementById("tx-category");
+  const txAmount = document.getElementById("tx-amount");
+  const txTypeHint = document.getElementById("tx-type-hint");
+  const typeBtns = document.querySelectorAll("[data-tx-type]");
+  const btnDeleteTx = document.getElementById("btn-delete-tx");
+  const btnSaveTx = document.getElementById("btn-save-tx");
+
+  // Inline new category creator
+  const newCatBox = document.getElementById("new-cat-box");
+  const newCatName = document.getElementById("new-cat-name");
+  const newCatSwatches = document.getElementById("new-cat-swatches");
+  const btnCancelCat = document.getElementById("btn-cancel-cat");
+  const btnSaveCat = document.getElementById("btn-save-cat");
+
+  // Calendar Range Modal
+  const modalCalendar = document.getElementById("modal-calendar");
+  const formCalendar = document.getElementById("form-calendar");
+  const calError = document.getElementById("cal-error");
+  const calStart = document.getElementById("cal-start");
+  const calEnd = document.getElementById("cal-end");
+
+  // State
+  const currentMonthKey = getMonthKey(new Date());
+  const defaultBounds = getMonthBoundsFromKey(currentMonthKey);
+
+  let activeMonthKey = currentMonthKey;
+  let customRange = false;
+  let startDate = defaultBounds.startDate;
+  let endDate = defaultBounds.endDate;
+
+  let activeMainTab = "trakex"; // "trakex" | "tripex"
+  let activeTrakexSub = "spends"; // "spends" | "charts"
+  let pieMode = "debit";
+
+  let snapshot = null;
+  let categories = [];
+  let transactions = [];
+  let selectedTxId = null;
+  let editingTxId = null;
+  let pendingDeleteConfirm = false;
+  let txType = "debit";
+  let selectedNewCatColor = CATEGORY_COLORS[0];
+  let lastValidCatId = "";
+  let isLoading = false;
+
+  function showNotice(el, message, type = "info") {
+    if (!message) {
+      el.textContent = "";
+      el.className = "notice";
+      return;
+    }
+    el.textContent = message;
+    el.className = `notice is-visible notice--${type}`;
+  }
+
+  function setTxType(nextType) {
+    txType = nextType === "credit" ? "credit" : "debit";
+    typeBtns.forEach((btn) => {
+      const active = btn.dataset.txType === txType;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+    if (txType === "credit") {
+      txTypeHint.textContent = "Credit — money received";
+      txTypeHint.className = "type-hint is-credit";
+    } else {
+      txTypeHint.textContent = "Debit — money spent";
+      txTypeHint.className = "type-hint is-debit";
+    }
+  }
+
+  function renderCategorySwatches() {
+    newCatSwatches.innerHTML = CATEGORY_COLORS.map(
+      (hex) => `
+        <button
+          type="button"
+          class="cat-swatch"
+          style="background:${hex}"
+          data-cat-color="${hex}"
+          aria-pressed="${String(hex === selectedNewCatColor)}"
+          aria-label="Color ${hex}"
+        ></button>
+      `
+    ).join("");
+  }
+
+  function populateCategorySelect(selectedId = "") {
+    const optionsHtml = categories
+      .map(
+        (c) =>
+          `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`
+      )
+      .join("");
+
+    txCategory.innerHTML =
+      optionsHtml +
+      `<option value="${ADD_NEW_CAT_VALUE}">+ Add new category...</option>`;
+
+    if (selectedId && categories.some((c) => c.id === selectedId)) {
+      txCategory.value = selectedId;
+      lastValidCatId = selectedId;
+    } else if (categories.length > 0) {
+      const fallback = categories.find((c) => c.name === "Food") || categories[0];
+      txCategory.value = fallback.id;
+      lastValidCatId = fallback.id;
+    }
+  }
+
+  function renderViews() {
+    const isTripex = activeMainTab === "tripex";
+    tabTrakex.classList.toggle("is-active", !isTripex);
+    tabTripex.classList.toggle("is-active", isTripex);
+
+    periodBar.style.display = isTripex ? "none" : "flex";
+    rangeIndicator.hidden = isTripex || !customRange;
+
+    viewSpends.classList.toggle("is-active", !isTripex && activeTrakexSub === "spends");
+    viewCharts.classList.toggle("is-active", !isTripex && activeTrakexSub === "charts");
+    viewTripex.classList.toggle("is-active", isTripex);
+
+    if (!isTripex && activeTrakexSub === "charts" && snapshot) {
+      renderCharts();
+    }
+  }
+
+  function renderMonthStrip() {
+    const keys = buildMonthStripKeys(snapshot?.available_months || []);
+    monthStrip.innerHTML = keys
+      .map((mk) => {
+        const { month, year } = formatMonthShort(mk);
+        const isActive = !customRange && mk === activeMonthKey;
+        return `
+          <button
+            type="button"
+            class="month-pill ${isActive ? "is-active" : ""}"
+            role="tab"
+            aria-selected="${String(isActive)}"
+            data-month-key="${mk}"
+          >
+            <span class="month-pill__m">${escapeHtml(month)}</span>
+            <span class="month-pill__y">${escapeHtml(year)}</span>
+          </button>
+        `;
+      })
+      .join("");
+
+    btnOpenCalendar.classList.toggle("is-active", customRange);
+    if (customRange) {
+      rangeIndicator.hidden = activeMainTab === "tripex";
+      rangeIndicatorText.textContent =
+        startDate === endDate
+          ? formatDisplayDate(startDate)
+          : `${formatDisplayDate(startDate)} — ${formatDisplayDate(endDate)}`;
+    } else {
+      rangeIndicator.hidden = true;
+    }
+
+    // Keep the active month scrolled neatly into view
+    const activeEl = monthStrip.querySelector(".month-pill.is-active");
+    if (activeEl) {
+      activeEl.scrollIntoView({ behavior: "auto", inline: "center", block: "nearest" });
+    }
+  }
+
+  function renderSpends() {
+    const totals = snapshot?.totals || { credit: 0, debit: 0, count: 0 };
+    totalCreditEl.textContent = formatINR(totals.credit);
+    totalDebitEl.textContent = formatINR(totals.debit);
+    spendsCountEl.textContent =
+      transactions.length > 0 ? `(${transactions.length})` : "";
+
+    // Ensure selected transaction still exists in current range
+    if (selectedTxId && !transactions.some((t) => t.id === selectedTxId)) {
+      selectedTxId = null;
+    }
+    btnEditTx.disabled = !selectedTxId;
+
+    if (transactions.length === 0) {
+      spendsListEl.innerHTML = `
+        <div class="spends-empty">
+          <strong>No spends in this range</strong>
+          <span>Tap <b>+</b> above to add your first Credit or Debit entry.</span>
+        </div>
+      `;
+      return;
+    }
+
+    spendsListEl.innerHTML = transactions
+      .map((t) => {
+        const isCredit = t.type === "credit";
+        const isSelected = t.id === selectedTxId;
+        const sign = isCredit ? "+" : "−";
+        return `
+          <button
+            type="button"
+            class="spend-card ${isSelected ? "is-selected" : ""}"
+            data-tx-id="${escapeHtml(t.id)}"
+            aria-pressed="${String(isSelected)}"
+          >
+            <div class="spend-card__left">
+              <span class="spend-dot" style="background:${escapeHtml(t.category_color || "#64748b")}"></span>
+              <div class="spend-card__info">
+                <div class="spend-card__desc">${escapeHtml(t.description)}</div>
+                <div class="spend-card__meta">${escapeHtml(t.category_name || "Misc")} &middot; ${escapeHtml(formatDisplayDate(t.spent_date))}</div>
+              </div>
+            </div>
+            <span class="spend-card__amount ${isCredit ? "is-credit" : "is-debit"}">
+              ${sign}${escapeHtml(formatINR(t.amount))}
+            </span>
+          </button>
+        `;
+      })
+      .join("");
+  }
+
+  function renderCharts() {
+    const byCategory = snapshot?.by_category || [];
+    const dailySeries = snapshot?.daily_series || [];
+    const totals = snapshot?.totals || { credit: 0, debit: 0, net: 0 };
+
+    renderCategoryPie(pieWrap, pieLegend, byCategory, pieMode);
+    renderDailyBars(barsWrap, dailySeries);
+
+    const net = Number(totals.net || 0);
+    insightNet.textContent = `${net >= 0 ? "+" : "−"}${formatINRCompact(Math.abs(net))}`;
+    insightNet.style.color = net >= 0 ? "var(--color-credit)" : "var(--color-debit)";
+
+    const days = daysBetweenInclusive(startDate, endDate);
+    const avgDaily = Number(totals.debit || 0) / days;
+    insightAvg.textContent = formatINRCompact(avgDaily);
+
+    const topDebit = [...byCategory]
+      .filter((c) => Number(c.debit || 0) > 0)
+      .sort((a, b) => Number(b.debit) - Number(a.debit))[0];
+    insightTop.textContent = topDebit ? topDebit.category_name : "—";
+  }
+
+  async function refresh({ quiet = false } = {}) {
+    if (isLoading) return;
+    isLoading = true;
+    if (!quiet) showNotice(txNotice, "");
+
+    try {
+      snapshot = await fetchSnapshot(startDate, endDate);
+      categories = snapshot?.categories || [];
+      transactions = snapshot?.transactions || [];
+      renderMonthStrip();
+      renderSpends();
+      if (activeTrakexSub === "charts") {
+        renderCharts();
+      }
+    } catch (err) {
+      showNotice(txNotice, err?.message || "Failed to load transactions.", "error");
+      spendsListEl.innerHTML = `<div class="spends-empty"><strong>Couldn't load data</strong><span>Check your connection and try again.</span></div>`;
+    } finally {
+      isLoading = false;
+    }
+  }
+
+  function openTxModal(txToEdit = null) {
+    showNotice(txModalError, "");
+    newCatBox.hidden = true;
+    newCatName.value = "";
+    pendingDeleteConfirm = false;
+    btnDeleteTx.textContent = "Delete";
+
+    if (txToEdit) {
+      editingTxId = txToEdit.id;
+      modalTxTitle.textContent = "Edit Entry";
+      btnSaveTx.textContent = "Update";
+      btnDeleteTx.hidden = false;
+      txDesc.value = txToEdit.description;
+      txDate.value = txToEdit.spent_date;
+      txAmount.value = Number(txToEdit.amount).toFixed(2);
+      setTxType(txToEdit.type);
+      populateCategorySelect(txToEdit.category_id);
+    } else {
+      editingTxId = null;
+      modalTxTitle.textContent = "Add New";
+      btnSaveTx.textContent = "Save";
+      btnDeleteTx.hidden = true;
+      txDesc.value = "";
+      txDate.value = toISODate(new Date());
+      txAmount.value = "";
+      setTxType("debit");
+      populateCategorySelect();
+    }
+
+    renderCategorySwatches();
+    modalTx.hidden = false;
+    txDesc.focus();
+  }
+
+  function closeTxModal() {
+    modalTx.hidden = true;
+    newCatBox.hidden = true;
+    editingTxId = null;
+    pendingDeleteConfirm = false;
+    btnDeleteTx.textContent = "Delete";
+  }
+
+  function openCalendarModal() {
+    showNotice(calError, "");
+    calStart.value = startDate;
+    calEnd.value = endDate;
+    modalCalendar.hidden = false;
+  }
+
+  /* ------------------------------------------------------------------------
+     Event Wiring
+     ------------------------------------------------------------------------ */
+  tabTrakex.addEventListener("click", () => {
+    activeMainTab = "trakex";
+    renderViews();
+  });
+
+  tabTripex.addEventListener("click", () => {
+    activeMainTab = "tripex";
+    renderViews();
+  });
+
+  btnOpenCharts.addEventListener("click", () => {
+    activeTrakexSub = "charts";
+    renderViews();
+  });
+
+  btnOpenSpends.addEventListener("click", () => {
+    activeTrakexSub = "spends";
+    renderViews();
+  });
+
+  pieModeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      pieMode = btn.dataset.pieMode;
+      pieModeBtns.forEach((b) => b.classList.toggle("is-active", b === btn));
+      if (snapshot) renderCharts();
+    });
+  });
+
+  monthStrip.addEventListener("click", (e) => {
+    const pill = e.target.closest("[data-month-key]");
+    if (!pill) return;
+    activeMonthKey = pill.dataset.monthKey;
+    customRange = false;
+    const bounds = getMonthBoundsFromKey(activeMonthKey);
+    startDate = bounds.startDate;
+    endDate = bounds.endDate;
+    selectedTxId = null;
+    refresh();
+  });
+
+  btnOpenCalendar.addEventListener("click", openCalendarModal);
+
+  btnResetRange.addEventListener("click", () => {
+    customRange = false;
+    activeMonthKey = currentMonthKey;
+    const bounds = getMonthBoundsFromKey(currentMonthKey);
+    startDate = bounds.startDate;
+    endDate = bounds.endDate;
+    selectedTxId = null;
+    refresh();
+  });
+
+  // Calendar Presets
+  modalCalendar.querySelectorAll("[data-range-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const today = new Date();
+      const preset = btn.dataset.rangePreset;
+      if (preset === "today") {
+        calStart.value = toISODate(today);
+        calEnd.value = toISODate(today);
+      } else if (preset === "7d") {
+        const s = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6);
+        calStart.value = toISODate(s);
+        calEnd.value = toISODate(today);
+      } else if (preset === "month") {
+        const b = getMonthBoundsFromKey(getMonthKey(today));
+        calStart.value = b.startDate;
+        calEnd.value = b.endDate;
+      } else if (preset === "last-month") {
+        const prev = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+        const b = getMonthBoundsFromKey(getMonthKey(prev));
+        calStart.value = b.startDate;
+        calEnd.value = b.endDate;
+      } else if (preset === "all") {
+        calStart.value = "2020-01-01";
+        calEnd.value = toISODate(new Date(today.getFullYear(), today.getMonth() + 1, 0));
+      }
+    });
+  });
+
+  formCalendar.addEventListener("submit", (e) => {
+    e.preventDefault();
+    showNotice(calError, "");
+    const s = calStart.value;
+    const en = calEnd.value;
+    if (!s || !en || s > en) {
+      showNotice(calError, "Start date must be on or before end date.", "error");
+      return;
+    }
+    startDate = s;
+    endDate = en;
+    customRange = true;
+    selectedTxId = null;
+    modalCalendar.hidden = true;
+    refresh();
+  });
+
+  // Spend Card selection + Edit / Add buttons
+  spendsListEl.addEventListener("click", (e) => {
+    const card = e.target.closest("[data-tx-id]");
+    if (!card) return;
+    const id = card.dataset.txId;
+    selectedTxId = selectedTxId === id ? null : id;
+    renderSpends();
+  });
+
+  spendsListEl.addEventListener("dblclick", (e) => {
+    const card = e.target.closest("[data-tx-id]");
+    if (!card) return;
+    const tx = transactions.find((t) => t.id === card.dataset.txId);
+    if (tx) {
+      selectedTxId = tx.id;
+      openTxModal(tx);
+    }
+  });
+
+  btnAddTx.addEventListener("click", () => openTxModal(null));
+
+  btnEditTx.addEventListener("click", () => {
+    if (!selectedTxId) return;
+    const tx = transactions.find((t) => t.id === selectedTxId);
+    if (tx) openTxModal(tx);
+  });
+
+  // Type toggle (- Debit / + Credit)
+  typeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => setTxType(btn.dataset.txType));
+  });
+
+  // Category dropdown -> inline Add New category
+  txCategory.addEventListener("change", () => {
+    if (txCategory.value === ADD_NEW_CAT_VALUE) {
+      newCatBox.hidden = false;
+      newCatName.focus();
+    } else {
+      lastValidCatId = txCategory.value;
+      newCatBox.hidden = true;
+    }
+  });
+
+  newCatSwatches.addEventListener("click", (e) => {
+    const sw = e.target.closest("[data-cat-color]");
+    if (!sw) return;
+    selectedNewCatColor = sw.dataset.catColor;
+    renderCategorySwatches();
+  });
+
+  btnCancelCat.addEventListener("click", () => {
+    newCatBox.hidden = true;
+    newCatName.value = "";
+    txCategory.value = lastValidCatId;
+  });
+
+  btnSaveCat.addEventListener("click", async () => {
+    const name = newCatName.value.trim();
+    if (!name) {
+      showNotice(txModalError, "Enter a name for the new category.", "error");
+      newCatName.focus();
+      return;
+    }
+    showNotice(txModalError, "");
+    btnSaveCat.disabled = true;
+    btnSaveCat.textContent = "Adding...";
+    try {
+      const created = await createCategory({ name, color: selectedNewCatColor });
+      categories.push({ ...created, is_custom: true });
+      populateCategorySelect(created.id);
+      newCatBox.hidden = true;
+      newCatName.value = "";
+    } catch (err) {
+      showNotice(txModalError, err?.message || "Could not add category.", "error");
+    } finally {
+      btnSaveCat.disabled = false;
+      btnSaveCat.textContent = "Add category";
+    }
+  });
+
+  // Save Add / Edit Transaction
+  formTx.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    showNotice(txModalError, "");
+
+    const description = txDesc.value.trim();
+    const spent_date = txDate.value;
+    const category_id = txCategory.value;
+    const amount = Number(txAmount.value);
+
+    if (!description) {
+      showNotice(txModalError, "Please enter a description.", "error");
+      return;
+    }
+    if (!spent_date) {
+      showNotice(txModalError, "Please pick a date.", "error");
+      return;
+    }
+    if (category_id === ADD_NEW_CAT_VALUE) {
+      showNotice(txModalError, "Save or cancel the new category first.", "error");
+      return;
+    }
+    if (!Number.isFinite(amount) || amount <= 0) {
+      showNotice(txModalError, "Enter an amount greater than 0.", "error");
+      return;
+    }
+
+    btnSaveTx.disabled = true;
+    const prevLabel = editingTxId ? "Update" : "Save";
+    btnSaveTx.textContent = "Saving...";
+    try {
+      if (editingTxId) {
+        await updateTransaction(editingTxId, {
+          description,
+          category_id,
+          type: txType,
+          amount,
+          spent_date
+        });
+      } else {
+        await createTransaction({
+          description,
+          category_id,
+          type: txType,
+          amount,
+          spent_date
+        });
+        // If user added an entry in a different month than currently viewed, jump cleanly to that month
+        const txMonthKey = spent_date.slice(0, 7);
+        if (!customRange && txMonthKey !== activeMonthKey) {
+          activeMonthKey = txMonthKey;
+          const b = getMonthBoundsFromKey(txMonthKey);
+          startDate = b.startDate;
+          endDate = b.endDate;
+        }
+      }
+      closeTxModal();
+      await refresh({ quiet: true });
+    } catch (err) {
+      showNotice(txModalError, err?.message || "Could not save transaction.", "error");
+    } finally {
+      btnSaveTx.disabled = false;
+      btnSaveTx.textContent = prevLabel;
+    }
+  });
+
+  // Delete Transaction (2-click safety confirm inside Edit modal)
+  btnDeleteTx.addEventListener("click", async () => {
+    if (!editingTxId) return;
+    if (!pendingDeleteConfirm) {
+      pendingDeleteConfirm = true;
+      btnDeleteTx.textContent = "Confirm?";
+      return;
+    }
+    btnDeleteTx.disabled = true;
+    btnDeleteTx.textContent = "Deleting...";
+    try {
+      await deleteTransaction(editingTxId);
+      selectedTxId = null;
+      closeTxModal();
+      await refresh({ quiet: true });
+    } catch (err) {
+      showNotice(txModalError, err?.message || "Could not delete entry.", "error");
+      pendingDeleteConfirm = false;
+      btnDeleteTx.textContent = "Delete";
+    } finally {
+      btnDeleteTx.disabled = false;
+    }
+  });
+
+  return {
+    onEnterHome() {
+      activeMainTab = "trakex";
+      activeTrakexSub = "spends";
+      renderViews();
+      refresh();
+    },
+    resetState() {
+      snapshot = null;
+      categories = [];
+      transactions = [];
+      selectedTxId = null;
+      editingTxId = null;
+      customRange = false;
+      activeMonthKey = getMonthKey(new Date());
+      const b = getMonthBoundsFromKey(activeMonthKey);
+      startDate = b.startDate;
+      endDate = b.endDate;
+    }
+  };
+}

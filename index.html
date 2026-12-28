@@ -30,8 +30,9 @@
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="./styles/theme.css?v=8" />
-    <link rel="stylesheet" href="./styles/app.css?v=8" />
+    <link rel="stylesheet" href="./styles/theme.css?v=9" />
+    <link rel="stylesheet" href="./styles/app.css?v=9" />
+    <link rel="stylesheet" href="./styles/trakex.css?v=9" />
   </head>
   <body>
     <main class="app-stage" data-screen="welcome">
@@ -457,27 +458,193 @@
               </div>
             </header>
 
-            <div class="home-empty">
-              <div class="home-empty__dot" aria-hidden="true">
-                <svg
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
+            <div class="trakex-main">
+              <!-- Shared Date Range + Scrollable Month Strip (visible on Spends & Charts) -->
+              <div id="period-bar" class="period-bar">
+                <button
+                  type="button"
+                  id="btn-open-calendar"
+                  class="cal-btn"
+                  title="Pick a date or range"
                 >
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 7v5l3 2" />
-                </svg>
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.1"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="5" width="18" height="16" rx="2.5" />
+                    <path d="M16 3v4M8 3v4M3 10h18" />
+                  </svg>
+                  <span>Calendar</span>
+                </button>
+                <div id="month-strip" class="month-strip" role="tablist" aria-label="Months"></div>
               </div>
-              <h2 class="home-empty__title">Yet to be seen</h2>
-              <p class="home-empty__hint">
-                Your Trakex space is ready. Transactions will appear here in the next update.
-              </p>
+
+              <div id="range-indicator" class="range-indicator" hidden>
+                <span id="range-indicator-text"></span>
+                <button type="button" id="btn-reset-range" class="text-link text-link--sm">Reset</button>
+              </div>
+
+              <div id="tx-notice" class="notice" role="status" aria-live="polite"></div>
+
+              <!-- VIEW A: DAILY SPENDS -->
+              <div id="view-spends" class="tx-view is-active">
+                <div class="cd-summary">
+                  <div class="cd-card cd-card--credit">
+                    <span class="cd-card__label">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 19V5" />
+                        <path d="m5 12 7-7 7 7" />
+                      </svg>
+                      Credit
+                    </span>
+                    <p id="total-credit" class="cd-card__value">₹0.00</p>
+                  </div>
+                  <div class="cd-card cd-card--debit">
+                    <span class="cd-card__label">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 5v14" />
+                        <path d="m19 12-7 7-7-7" />
+                      </svg>
+                      Debit
+                    </span>
+                    <p id="total-debit" class="cd-card__value">₹0.00</p>
+                  </div>
+                </div>
+
+                <div class="spends-header">
+                  <div>
+                    <h2 class="spends-title">
+                      Latest Spends
+                      <span id="spends-count" class="spends-count"></span>
+                    </h2>
+                  </div>
+                  <div class="spends-actions">
+                    <button
+                      type="button"
+                      id="btn-edit-tx"
+                      class="icon-action"
+                      disabled
+                      title="Select a spend to edit"
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                      </svg>
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-add-tx"
+                      class="icon-action icon-action--add"
+                      aria-label="Add new credit or debit"
+                      title="Add new"
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div id="spends-list" class="spends-list-wrap">
+                  <div class="spends-empty">Loading your transactions...</div>
+                </div>
+
+                <button
+                  type="button"
+                  id="btn-open-charts"
+                  class="fab-switch"
+                  aria-label="View charts"
+                  title="View trends &amp; charts"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 17l6-6 4 4 8-8" />
+                    <path d="M14 7h7v7" />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- VIEW B: CHARTS & INSIGHTS -->
+              <div id="view-charts" class="tx-view">
+                <div class="charts-scroll">
+                  <div class="chart-card">
+                    <div class="chart-card__head">
+                      <h3 class="chart-card__title">By Category</h3>
+                      <div class="mini-toggle" role="group" aria-label="Pie chart type">
+                        <button type="button" data-pie-mode="debit" class="is-active">Debit</button>
+                        <button type="button" data-pie-mode="credit">Credit</button>
+                      </div>
+                    </div>
+                    <div class="pie-layout">
+                      <div id="chart-pie" class="pie-wrap"></div>
+                      <div id="chart-pie-legend" class="pie-legend"></div>
+                    </div>
+                  </div>
+
+                  <div class="chart-card">
+                    <div class="chart-card__head">
+                      <h3 class="chart-card__title">Daily Credit vs Debit</h3>
+                    </div>
+                    <div id="chart-bars"></div>
+                    <div class="insight-grid">
+                      <div class="insight-pill">
+                        <p class="insight-pill__label">Net</p>
+                        <p id="insight-net" class="insight-pill__val">₹0</p>
+                      </div>
+                      <div class="insight-pill">
+                        <p class="insight-pill__label">Avg / Day</p>
+                        <p id="insight-avg" class="insight-pill__val">₹0</p>
+                      </div>
+                      <div class="insight-pill">
+                        <p class="insight-pill__label">Top</p>
+                        <p id="insight-top" class="insight-pill__val">—</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  id="btn-open-spends"
+                  class="fab-switch"
+                  aria-label="Back to daily spends"
+                  title="Back to Daily Spends"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="5" width="18" height="16" rx="2.5" />
+                    <path d="M16 3v4M8 3v4M3 10h18" />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- VIEW C: TRIPEX (COMING SOON) -->
+              <div id="view-tripex" class="tx-view">
+                <div class="tripex-empty">
+                  <span class="tripex-empty__badge">Coming Soon</span>
+                  <h2 class="tripex-empty__title">Tripex</h2>
+                  <p class="tripex-empty__desc">
+                    Group trip expense tracking and smart split calculations will live here in the next phase.
+                  </p>
+                </div>
+              </div>
             </div>
+
+            <!-- Bottom Navigation Tabs (matches wireframe) -->
+            <nav class="bottom-nav" aria-label="Main sections">
+              <button type="button" id="tab-trakex" class="nav-tab is-active" data-nav-tab="trakex">
+                Trakex
+              </button>
+              <button type="button" id="tab-tripex" class="nav-tab" data-nav-tab="tripex">
+                Tripex
+              </button>
+            </nav>
           </div>
         </section>
 
@@ -669,6 +836,121 @@
       </div>
     </div>
 
-    <script type="module" src="./js/app.js?v=8"></script>
+    <!-- Modal: Add / Edit Transaction -->
+    <div id="modal-tx" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-tx-title">
+        <div class="modal__header">
+          <h3 id="modal-tx-title" class="modal__title">Add New</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-tx" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <form id="form-tx" class="modal__form">
+          <div id="tx-modal-error" class="notice notice--error" role="alert"></div>
+
+          <div class="field">
+            <label class="field__label" for="tx-desc">Description</label>
+            <input
+              id="tx-desc"
+              class="modal__input"
+              type="text"
+              required
+              maxlength="160"
+              placeholder="e.g. Lunch, Petrol, Freelance payout"
+            />
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="tx-date">Date</label>
+            <input id="tx-date" class="modal__input" type="date" required />
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="tx-category">Category</label>
+            <select id="tx-category" class="modal__select" required></select>
+
+            <div id="new-cat-box" class="new-cat-box" hidden>
+              <input
+                id="new-cat-name"
+                class="modal__input"
+                type="text"
+                maxlength="40"
+                placeholder="New category name"
+              />
+              <div id="new-cat-swatches" class="cat-swatches" role="group" aria-label="Category color"></div>
+              <div class="modal__actions" style="margin-top:0">
+                <button type="button" id="btn-cancel-cat" class="btn-outline">Cancel</button>
+                <button type="button" id="btn-save-cat" class="btn-primary btn-primary--compact">Add category</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="tx-amount">Amount (₹)</label>
+            <div class="amount-row">
+              <div class="type-toggle" role="group" aria-label="Credit or Debit">
+                <button type="button" class="type-btn is-active" data-tx-type="debit" aria-pressed="true" title="Debit (Spent)">−</button>
+                <button type="button" class="type-btn" data-tx-type="credit" aria-pressed="false" title="Credit (Received)">+</button>
+              </div>
+              <input
+                id="tx-amount"
+                class="modal__input"
+                type="number"
+                inputmode="decimal"
+                step="0.01"
+                min="0.01"
+                required
+                placeholder="0.00"
+              />
+            </div>
+            <span id="tx-type-hint" class="type-hint is-debit">Debit — money spent</span>
+          </div>
+
+          <div class="modal-actions-split">
+            <button type="button" id="btn-delete-tx" class="btn-danger" hidden>Delete</button>
+            <div class="modal-actions-right">
+              <button type="button" class="btn-outline" data-close-modal="modal-tx">Cancel</button>
+              <button type="submit" id="btn-save-tx" class="btn-primary btn-primary--compact">Save</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Calendar Date Range Picker -->
+    <div id="modal-calendar" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-cal-title">
+        <div class="modal__header">
+          <h3 id="modal-cal-title" class="modal__title">Select Date or Range</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-calendar" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <div class="preset-grid">
+          <button type="button" class="preset-btn" data-range-preset="today">Today</button>
+          <button type="button" class="preset-btn" data-range-preset="7d">Last 7 days</button>
+          <button type="button" class="preset-btn" data-range-preset="month">This month</button>
+          <button type="button" class="preset-btn" data-range-preset="last-month">Last month</button>
+          <button type="button" class="preset-btn" data-range-preset="all">All time</button>
+        </div>
+        <form id="form-calendar" class="modal__form">
+          <div id="cal-error" class="notice notice--error" role="alert"></div>
+          <div class="field">
+            <label class="field__label" for="cal-start">From</label>
+            <input id="cal-start" class="modal__input" type="date" required />
+          </div>
+          <div class="field">
+            <label class="field__label" for="cal-end">To</label>
+            <input id="cal-end" class="modal__input" type="date" required />
+          </div>
+          <div class="modal__actions">
+            <button type="button" class="btn-outline" data-close-modal="modal-calendar">Cancel</button>
+            <button type="submit" class="btn-primary btn-primary--compact">Apply range</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="./js/app.js?v=9"></script>
   </body>
 </html>

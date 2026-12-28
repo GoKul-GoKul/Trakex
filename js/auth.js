@@ -31,7 +31,7 @@ async function loadSupabaseModule() {
   }
 }
 
-async function getClient() {
+export async function getClient() {
   const { url, anonKey, isConfigured } = getConfig();
   if (!isConfigured) return null;
 

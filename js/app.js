@@ -17,6 +17,8 @@ import {
   signUpWithUsername
 } from "./auth.js";
 
+import { createTrakexController } from "./trakex-ui.js";
+
 const THEME_STORAGE_KEY = "trakex_theme";
 const VALID_THEMES = ["teal-amber", "royal-violet", "crimson-gold"];
 const DEFAULT_THEME = "teal-amber";
@@ -96,6 +98,7 @@ let targetUserForAction = null;
 let isLoadingAdmin = false;
 
 const { isConfigured } = getConfig();
+const trakexUI = createTrakexController();
 
 /* --------------------------------------------------------------------------
    Dynamic Theme Helper
@@ -137,6 +140,7 @@ function showScreen(name) {
   });
   appStage.dataset.screen = name;
   appCard.classList.toggle("is-wide", name === "admin");
+  appCard.classList.toggle("is-home", name === "home");
 }
 
 function setNotice(el, message, type = "info") {
@@ -268,6 +272,7 @@ function enterHomeScreen() {
   userDisplayName.textContent = currentDisplayName || "Signed in";
   btnGoAdmin.hidden = !isAdminUser(currentUser);
   showScreen("home");
+  trakexUI.onEnterHome();
 }
 
 function enterSignedInDestination(user, displayLabel) {
@@ -282,6 +287,7 @@ function enterSignedInDestination(user, displayLabel) {
     loadAdminDashboard();
   } else {
     showScreen("home");
+    trakexUI.onEnterHome();
   }
 }
 
@@ -571,6 +577,7 @@ async function handleSignOut({ notice = "", noticeType = "info" } = {}) {
   currentUserId = null;
   currentDisplayName = "Signed in";
   cachedAdminUsers = [];
+  trakexUI.resetState();
   btnGoAdmin.hidden = true;
   inputPassword.value = "";
   inputConfirm.value = "";
@@ -772,7 +779,7 @@ async function init() {
   applyTheme(savedTheme);
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js?v=8").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=9").catch(() => {});
   }
 
   if (isConfigured) {
