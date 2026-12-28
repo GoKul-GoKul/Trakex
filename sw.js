@@ -1,8 +1,14 @@
-// Trakex Service Worker v7
+// Trakex Service Worker v8
 // Uses network-first for HTML/CSS/JS so updates appear immediately,
 // and cache-first for static image/icon assets.
-const CACHE_NAME = "trakex-shell-v7";
-const STATIC_ASSETS = ["./assets/icon.svg", "./assets/hero-coins.jpg"];
+const CACHE_NAME = "trakex-shell-v8";
+const STATIC_ASSETS = [
+  "./assets/icon.svg?v=8",
+  "./assets/icon-192.png?v=8",
+  "./assets/icon-512.png?v=8",
+  "./assets/apple-touch-icon.png?v=8",
+  "./assets/hero-coins.jpg"
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -25,12 +31,9 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-  // Never cache Supabase API traffic or config.js
   if (url.hostname.includes("supabase.co") || url.pathname.endsWith("/config.js")) {
     return;
   }
-
-  // Only handle same-origin assets
   if (url.origin !== self.location.origin) return;
 
   const isStaticMedia = /\.(jpg|jpeg|png|webp|svg|ico)$/i.test(url.pathname);
@@ -52,7 +55,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first for HTML, CSS, JS, manifest so changes reflect immediately
   event.respondWith(
     fetch(request)
       .then((response) => {

@@ -18,7 +18,7 @@ import {
 } from "./auth.js";
 
 const THEME_STORAGE_KEY = "trakex_theme";
-const VALID_THEMES = ["teal-amber", "royal-violet", "terracotta-slate"];
+const VALID_THEMES = ["teal-amber", "royal-violet", "crimson-gold"];
 const DEFAULT_THEME = "teal-amber";
 
 const appStage = document.querySelector(".app-stage");
@@ -50,7 +50,6 @@ const fieldConfirm = document.getElementById("field-confirm");
 const inputConfirm = document.getElementById("input-confirm");
 const formMeta = document.getElementById("form-meta");
 const inputRemember = document.getElementById("input-remember");
-const btnForgot = document.getElementById("btn-forgot");
 const btnSubmit = document.getElementById("btn-submit");
 const authSwitchPrompt = document.getElementById("auth-switch-prompt");
 const btnSwitchMode = document.getElementById("btn-switch-mode");
@@ -449,11 +448,6 @@ btnSwitchMode.addEventListener("click", () => {
   focusFirstAuthField();
 });
 
-btnForgot.addEventListener("click", () => {
-  setAuthMode("forgot");
-  inputUsername.focus();
-});
-
 btnSwitchAccount.addEventListener("click", () => {
   setRememberedUser(null, false);
   rememberedUser = null;
@@ -778,7 +772,7 @@ async function init() {
   applyTheme(savedTheme);
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js?v=7").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=8").catch(() => {});
   }
 
   if (isConfigured) {
