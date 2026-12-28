@@ -87,11 +87,11 @@ Deno.serve(async (req: Request) => {
 
       const { data: accountsData, error: accErr } = await adminClient
         .from("user_accounts")
-        .select("id, username, display_name, email, created_at, updated_at");
+        .select("id, username, email, created_at, updated_at");
       if (accErr) throw accErr;
 
       const accountMap = new Map(
-        (accountsData || []).map((row: { id: string; username?: string; display_name?: string; email?: string }) => [
+        (accountsData || []).map((row: { id: string; username?: string; email?: string }) => [
           row.id,
           row
         ])
@@ -105,7 +105,6 @@ Deno.serve(async (req: Request) => {
           const role = u.app_metadata?.role === "admin" ? "admin" : "user";
           const username =
             acc?.username ||
-            acc?.display_name ||
             (typeof u.user_metadata?.username === "string" ? u.user_metadata.username : null) ||
             (u.email ? u.email.split("@")[0] : "user");
           return {
@@ -181,8 +180,7 @@ Deno.serve(async (req: Request) => {
           {
             id: created.user.id,
             email,
-            username,
-            display_name: username
+            username
           },
           { onConflict: "id" }
         );

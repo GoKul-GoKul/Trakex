@@ -100,7 +100,7 @@ export async function fetchUserAccount(user) {
 
   const { data, error } = await client
     .from("user_accounts")
-    .select("id, email, username, display_name")
+    .select("id, email, username")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -126,9 +126,9 @@ async function ensureUsernameSaved(user, username) {
 
   const { data, error } = await client
     .from("user_accounts")
-    .update({ username, display_name: username })
+    .update({ username })
     .eq("id", user.id)
-    .select("id, email, username, display_name")
+    .select("id, email, username")
     .single();
 
   if (error) throw error;
@@ -190,7 +190,6 @@ export async function signInWithIdentifier(identifier, password) {
 
   const username =
     account?.username ||
-    account?.display_name ||
     data.user?.user_metadata?.username ||
     (trimmed.includes("@") ? trimmed.split("@")[0] : trimmed);
 

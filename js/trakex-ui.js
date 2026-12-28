@@ -1,8 +1,6 @@
 // Trakex Home Controller (Daily Spends, Charts, Add/Edit Popup, Calendar Range, Tripex tab)
 import {
-  CATEGORY_COLORS,
   buildMonthStripKeys,
-  createCategory,
   createTransaction,
   daysBetweenInclusive,
   deleteTransaction,
@@ -13,6 +11,7 @@ import {
   formatMonthShort,
   getMonthBoundsFromKey,
   getMonthKey,
+  getOrCreateCategory,
   renderCategoryPie,
   renderDailyBars,
   toISODate,
@@ -80,10 +79,9 @@ export function createTrakexController() {
   const btnDeleteTx = document.getElementById("btn-delete-tx");
   const btnSaveTx = document.getElementById("btn-save-tx");
 
-  // Inline new category creator
+  // Inline new category creator (auto-colored & deduplicated globally in DB)
   const newCatBox = document.getElementById("new-cat-box");
   const newCatName = document.getElementById("new-cat-name");
-  const newCatSwatches = document.getElementById("new-cat-swatches");
   const btnCancelCat = document.getElementById("btn-cancel-cat");
   const btnSaveCat = document.getElementById("btn-save-cat");
 
@@ -114,7 +112,6 @@ export function createTrakexController() {
   let editingTxId = null;
   let pendingDeleteConfirm = false;
   let txType = "debit";
-  let selectedNewCatColor = CATEGORY_COLORS[0];
   let lastValidCatId = "";
   let isLoading = false;
 
@@ -142,21 +139,6 @@ export function createTrakexController() {
       txTypeHint.textContent = "Debit — money spent";
       txTypeHint.className = "type-hint is-debit";
     }
-  }
-
-  function renderCategorySwatches() {
-    newCatSwatches.innerHTML = CATEGORY_COLORS.map(
-      (hex) => `
-        <button
-          type="button"
-          class="cat-swatch"
-          style="background:${hex}"
-          data-cat-color="${hex}"
-          aria-pressed="${String(hex === selectedNewCatColor)}"
-          aria-label="Color ${hex}"
-        ></button>
-      `
-    ).join("");
   }
 
   function populateCategorySelect(selectedId = "") {
@@ -361,7 +343,6 @@ export function createTrakexController() {
       populateCategorySelect();
     }
 
-    renderCategorySwatches();
     modalTx.hidden = false;
     txDesc.focus();
   }
@@ -524,13 +505,6 @@ export function createTrakexController() {
     }
   });
 
-  newCatSwatches.addEventListener("click", (e) => {
-    const sw = e.target.closest("[data-cat-color]");
-    if (!sw) return;
-    selectedNewCatColor = sw.dataset.catColor;
-    renderCategorySwatches();
-  });
-
   btnCancelCat.addEventListener("click", () => {
     newCatBox.hidden = true;
     newCatName.value = "";
@@ -548,9 +522,11 @@ export function createTrakexController() {
     btnSaveCat.disabled = true;
     btnSaveCat.textContent = "Adding...";
     try {
-      const created = await createCategory({ name, color: selectedNewCatColor });
-      categories.push({ ...created, is_custom: true });
-      populateCategorySelect(created.id);
+      const cat = await getOrCreateCategory(name);
+      if (!categories.some((c) => c.id === cat.id)) {
+        categories.push(cat);
+      }
+      populateCategorySelect(cat.id);
       newCatBox.hidden = true;
       newCatName.value = "";
     } catch (err) {

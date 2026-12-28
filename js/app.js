@@ -779,7 +779,7 @@ async function init() {
   applyTheme(savedTheme);
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js?v=9").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=10").catch(() => {});
   }
 
   if (isConfigured) {

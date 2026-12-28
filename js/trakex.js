@@ -5,19 +5,6 @@
 
 import { getClient } from "./auth.js";
 
-const CATEGORY_SWATCHES = [
-  "#e59a24",
-  "#be123c",
-  "#0f5c63",
-  "#6d28d9",
-  "#059669",
-  "#0284c7",
-  "#ea580c",
-  "#64748b"
-];
-
-export const CATEGORY_COLORS = CATEGORY_SWATCHES;
-
 const inrFormatter = new Intl.NumberFormat("en-IN", {
   style: "currency",
   currency: "INR",
@@ -141,27 +128,17 @@ export async function fetchSnapshot(startDate, endDate) {
   return data;
 }
 
-export async function createCategory({ name, color }) {
+// Calls deduplicated global RPC: returns the existing category if another user
+// already added it (case-insensitive), or creates it once with an auto-assigned color.
+export async function getOrCreateCategory(name) {
   const client = await getClient();
   if (!client) throw new Error("Unable to connect to Supabase.");
 
-  const { data: authData } = await client.auth.getUser();
-  const userId = authData?.user?.id;
-  if (!userId) throw new Error("Please sign in again.");
+  const { data, error } = await client.rpc("get_or_create_category", {
+    p_name: name.trim()
+  });
 
-  const cleanName = name.trim();
-  const { data, error } = await client
-    .from("categories")
-    .insert({ user_id: userId, name: cleanName, color, sort_order: 50 })
-    .select("id, name, color")
-    .single();
-
-  if (error) {
-    if (error.code === "23505") {
-      throw new Error(`Category "${cleanName}" already exists.`);
-    }
-    throw error;
-  }
+  if (error) throw error;
   return data;
 }
 
