@@ -30,9 +30,10 @@
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="./styles/theme.css?v=10" />
-    <link rel="stylesheet" href="./styles/app.css?v=10" />
-    <link rel="stylesheet" href="./styles/trakex.css?v=10" />
+    <link rel="stylesheet" href="./styles/theme.css?v=13" />
+    <link rel="stylesheet" href="./styles/app.css?v=13" />
+    <link rel="stylesheet" href="./styles/trakex.css?v=13" />
+    <link rel="stylesheet" href="./styles/tripex.css?v=13" />
   </head>
   <body>
     <main class="app-stage" data-screen="welcome">
@@ -433,6 +434,18 @@
                 </button>
                 <button
                   type="button"
+                  id="btn-go-account"
+                  class="icon-pill-btn"
+                  title="My Account"
+                  aria-label="My Account"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M5 20a7 7 0 0 1 14 0" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
                   id="user-display-pill"
                   class="user-pill user-pill--btn"
                   title="Click to sign out"
@@ -624,14 +637,168 @@
                 </button>
               </div>
 
-              <!-- VIEW C: TRIPEX (COMING SOON) -->
+              <!-- VIEW C: TRIPEX (GROUP TRIPS: LIST -> DETAIL -> CHARTS) -->
               <div id="view-tripex" class="tx-view">
-                <div class="tripex-empty">
-                  <span class="tripex-empty__badge">Coming Soon</span>
-                  <h2 class="tripex-empty__title">Tripex</h2>
-                  <p class="tripex-empty__desc">
-                    Group trip expense tracking and smart split calculations will live here in the next phase.
-                  </p>
+                <div id="tripex-notice" class="notice" role="status" aria-live="polite"></div>
+
+                <!-- Tripex Sub 1: Trips Grid -->
+                <div id="tripex-list-view" class="tripex-sub is-active">
+                  <div class="tripex-list-head">
+                    <h2 class="tripex-heading">Your Trips</h2>
+                    <button
+                      type="button"
+                      id="btn-new-trip"
+                      class="icon-action icon-action--add"
+                      aria-label="Create new trip"
+                      title="Create trip"
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="tripex-search-row">
+                    <svg class="tripex-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="7" />
+                      <path d="m20 20-3.5-3.5" />
+                    </svg>
+                    <input
+                      id="trip-search-input"
+                      class="tripex-search-input"
+                      type="search"
+                      placeholder="Search trips or members..."
+                      autocomplete="off"
+                    />
+                  </div>
+                  <div id="trips-grid" class="trips-grid">
+                    <div class="trip-empty-state">
+                      <strong>No trips yet</strong>
+                      <span>Tap <b>+</b> above to create a group trip and add friends.</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Shared Trip Header + Period Bar (visible on Detail & Charts) -->
+                <div id="trip-period-bar" hidden style="display:flex;flex-direction:column;gap:8px;flex-shrink:0">
+                  <div class="trip-banner-bar">
+                    <button type="button" id="btn-trip-back" class="auth__back-btn" aria-label="Back to trips" title="All Trips">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m15 18-6-6 6-6" />
+                      </svg>
+                    </button>
+                    <div class="trip-banner-info">
+                      <h3 id="trip-detail-title" class="trip-banner-title">Trip</h3>
+                      <p id="trip-detail-subtitle" class="trip-banner-sub"></p>
+                    </div>
+                    <button type="button" id="btn-edit-trip" class="auth__back-btn" aria-label="Edit trip" title="Edit Trip &amp; Members">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <div class="trip-date-bar">
+                    <button type="button" id="btn-trip-calendar" class="trip-date-pill" title="Filter trip dates">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="5" width="18" height="16" rx="2.5" />
+                        <path d="M16 3v4M8 3v4M3 10h18" />
+                      </svg>
+                      <span id="trip-date-label">Full trip</span>
+                    </button>
+                    <button type="button" id="btn-trip-reset-range" class="text-link text-link--sm" hidden>
+                      Full trip
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Tripex Sub 2: Trip Detail / Spends -->
+                <div id="tripex-detail-view" class="tripex-sub">
+                  <div class="cd-summary">
+                    <div class="cd-card cd-card--total">
+                      <span class="cd-card__label">Total Expense</span>
+                      <p id="trip-total-expense" class="cd-card__value">₹0.00</p>
+                    </div>
+                    <div class="cd-card cd-card--yours">
+                      <span class="cd-card__label">Your Expense</span>
+                      <p id="trip-your-expense" class="cd-card__value">₹0.00</p>
+                      <span id="trip-your-hint" class="trip-bal-hint">No expenses yet</span>
+                    </div>
+                  </div>
+
+                  <div class="spends-header">
+                    <h2 class="spends-title">
+                      Latest Spends
+                      <span id="trip-spends-count" class="spends-count"></span>
+                    </h2>
+                    <div class="spends-actions">
+                      <button type="button" id="btn-edit-trip-tx" class="icon-action" disabled title="Select a spend to edit">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M12 20h9" />
+                          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                        </svg>
+                        <span>Edit</span>
+                      </button>
+                      <button type="button" id="btn-add-trip-tx" class="icon-action icon-action--add" aria-label="Add trip expense" title="Add trip expense">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+                          <path d="M12 5v14M5 12h14" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div id="trip-spends-list" class="spends-list-wrap"></div>
+
+                  <button type="button" id="btn-trip-open-charts" class="fab-switch" aria-label="Trip charts" title="Trip charts &amp; splits">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 17l6-6 4 4 8-8" />
+                      <path d="M14 7h7v7" />
+                    </svg>
+                  </button>
+                </div>
+
+                <!-- Tripex Sub 3: Trip Charts & Splits -->
+                <div id="tripex-charts-view" class="tripex-sub">
+                  <div class="charts-scroll">
+                    <div class="chart-card">
+                      <div class="chart-card__head">
+                        <h3 class="chart-card__title">By Category</h3>
+                      </div>
+                      <div class="pie-layout">
+                        <div id="trip-chart-pie" class="pie-wrap"></div>
+                        <div id="trip-chart-pie-legend" class="pie-legend"></div>
+                      </div>
+                    </div>
+
+                    <div class="chart-card">
+                      <div class="chart-card__head">
+                        <h3 class="chart-card__title">Member Contributions &amp; Split</h3>
+                      </div>
+                      <div id="trip-members-chart" class="member-bars"></div>
+                      <div id="trip-settlements" class="settlements-list"></div>
+                      <div class="insight-grid">
+                        <div class="insight-pill">
+                          <p class="insight-pill__label">Avg / Spend Day</p>
+                          <p id="trip-insight-avg" class="insight-pill__val">₹0</p>
+                        </div>
+                        <div class="insight-pill">
+                          <p class="insight-pill__label">Equal Share</p>
+                          <p id="trip-insight-share" class="insight-pill__val">₹0</p>
+                        </div>
+                        <div class="insight-pill">
+                          <p class="insight-pill__label">Active Days</p>
+                          <p id="trip-insight-days" class="insight-pill__val">0</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button type="button" id="btn-trip-open-detail" class="fab-switch" aria-label="Back to trip spends" title="Back to Trip Spends">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="5" width="18" height="16" rx="2.5" />
+                      <path d="M16 3v4M8 3v4M3 10h18" />
+                    </svg>
+                  </button>
                 </div>
               </div>
             </div>
@@ -753,8 +920,221 @@
             </div>
           </div>
         </section>
+        <!-- ================================================================
+             SCREEN 5: USER ACCOUNT / PROFILE PAGE
+             ================================================================ -->
+        <section id="screen-account" class="screen" aria-label="My Account">
+          <div class="admin-screen">
+            <header class="home-topbar">
+              <button type="button" id="btn-account-back" class="home-brand home-brand--btn" title="Back to Home">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m15 18-6-6 6-6" />
+                </svg>
+                <span>My Account</span>
+              </button>
+              <button type="button" id="btn-account-signout" class="btn-outline">
+                Sign out
+              </button>
+            </header>
+
+            <div class="account-body">
+              <div id="account-notice" class="notice" role="status" aria-live="polite"></div>
+
+              <div class="account-hero-card">
+                <div id="account-avatar" class="account-avatar" aria-hidden="true">U</div>
+                <div class="account-meta">
+                  <h2 id="account-username" class="account-name">User</h2>
+                  <p id="account-email" class="account-sub"></p>
+                  <p id="account-since" class="account-sub"></p>
+                </div>
+              </div>
+
+              <form id="form-account" class="account-form-card">
+                <div class="field">
+                  <label class="field__label" for="acc-full-name">Full Name</label>
+                  <input id="acc-full-name" class="modal__input" type="text" maxlength="80" placeholder="Your full name" />
+                </div>
+                <div class="account-grid-2">
+                  <div class="field">
+                    <label class="field__label" for="acc-phone">Phone</label>
+                    <input id="acc-phone" class="modal__input" type="tel" maxlength="20" placeholder="+91 98765..." />
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="acc-city">City</label>
+                    <input id="acc-city" class="modal__input" type="text" maxlength="60" placeholder="e.g. Coimbatore" />
+                  </div>
+                </div>
+                <div class="account-grid-2">
+                  <div class="field">
+                    <label class="field__label" for="acc-dob">Date of Birth</label>
+                    <input id="acc-dob" class="modal__input" type="date" />
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="acc-currency">Currency</label>
+                    <select id="acc-currency" class="modal__select">
+                      <option value="INR" selected>INR (₹)</option>
+                      <option value="USD">USD ($)</option>
+                      <option value="EUR">EUR (€)</option>
+                      <option value="GBP">GBP (£)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="acc-bio">About / Note</label>
+                  <textarea id="acc-bio" class="account-textarea" maxlength="160" placeholder="A short line about you (optional)"></textarea>
+                </div>
+                <button type="submit" id="btn-save-account" class="btn-primary">
+                  Save Profile
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
       </div>
     </main>
+
+    <!-- Modal: Create / Edit Trip -->
+    <div id="modal-trip" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-trip-title">
+        <div class="modal__header">
+          <h3 id="modal-trip-title" class="modal__title">Create Trip</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-trip" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <form id="form-trip" class="modal__form">
+          <div id="trip-modal-error" class="notice notice--error" role="alert"></div>
+          <div class="field">
+            <label class="field__label" for="trip-name-input">Trip Name</label>
+            <input id="trip-name-input" class="modal__input" type="text" required maxlength="80" placeholder="e.g. Trivandrum" />
+          </div>
+          <div class="account-grid-2">
+            <div class="field">
+              <label class="field__label" for="trip-start-input">Start Date</label>
+              <input id="trip-start-input" class="modal__input" type="date" required />
+            </div>
+            <div class="field">
+              <label class="field__label" for="trip-end-input">End Date (optional)</label>
+              <input id="trip-end-input" class="modal__input" type="date" />
+            </div>
+          </div>
+          <div class="field">
+            <label class="field__label">Registered Users</label>
+            <input
+              id="trip-member-search"
+              class="modal__input modal__input--sm"
+              type="search"
+              placeholder="Search users..."
+              autocomplete="off"
+            />
+            <div id="trip-members-checklist" class="members-checklist"></div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="trip-guest-input">Add Name (not on app yet)</label>
+            <div class="guest-add-row">
+              <input
+                id="trip-guest-input"
+                class="modal__input modal__input--sm"
+                type="text"
+                maxlength="40"
+                placeholder="Type a friend's name"
+              />
+              <button type="button" id="btn-add-guest" class="btn-outline">Add</button>
+            </div>
+            <div id="trip-guests-list" class="guests-chips"></div>
+          </div>
+          <div id="trip-link-section" class="field" hidden>
+            <label class="field__label">Link Unlinked Guests to App Users</label>
+            <div id="trip-link-rows" class="link-rows"></div>
+          </div>
+          <div class="modal-actions-split">
+            <button type="button" id="btn-delete-trip" class="btn-danger" hidden>Delete trip</button>
+            <div class="modal-actions-right">
+              <button type="button" class="btn-outline" data-close-modal="modal-trip">Cancel</button>
+              <button type="submit" id="btn-save-trip" class="btn-primary btn-primary--compact">Create trip</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Add / Edit Trip Expense -->
+    <div id="modal-trip-tx" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-trip-tx-title">
+        <div class="modal__header">
+          <h3 id="modal-trip-tx-title" class="modal__title">Add Trip Expense</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-trip-tx" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <form id="form-trip-tx" class="modal__form">
+          <div id="trip-tx-error" class="notice notice--error" role="alert"></div>
+          <div class="field">
+            <label class="field__label" for="trip-tx-desc">Description</label>
+            <input id="trip-tx-desc" class="modal__input" type="text" required maxlength="160" placeholder="e.g. Hotel, Dinner, Fuel" />
+          </div>
+          <div class="account-grid-2">
+            <div class="field">
+              <label class="field__label" for="trip-tx-date">Date</label>
+              <input id="trip-tx-date" class="modal__input" type="date" required />
+            </div>
+            <div class="field">
+              <label class="field__label" for="trip-tx-paid-by">Paid By</label>
+              <select id="trip-tx-paid-by" class="modal__select" required></select>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="trip-tx-category">Category</label>
+            <select id="trip-tx-category" class="modal__select" required></select>
+            <div id="trip-new-cat-box" class="new-cat-box" hidden>
+              <input id="trip-new-cat-name" class="modal__input" type="text" maxlength="40" placeholder="New category name (color auto-assigned)" />
+              <div class="modal__actions" style="margin-top:0">
+                <button type="button" id="btn-trip-cancel-cat" class="btn-outline">Cancel</button>
+                <button type="button" id="btn-trip-save-cat" class="btn-primary btn-primary--compact">Add category</button>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="trip-tx-amount">Amount (₹) — split equally</label>
+            <input id="trip-tx-amount" class="modal__input" type="number" inputmode="decimal" step="0.01" min="0.01" required placeholder="0.00" />
+          </div>
+          <div class="modal-actions-split">
+            <button type="button" id="btn-delete-trip-tx" class="btn-danger" hidden>Delete</button>
+            <div class="modal-actions-right">
+              <button type="button" class="btn-outline" data-close-modal="modal-trip-tx">Cancel</button>
+              <button type="submit" id="btn-save-trip-tx" class="btn-primary btn-primary--compact">Save</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Trip Calendar Range -->
+    <div id="modal-trip-calendar" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-trip-cal-title">
+        <div class="modal__header">
+          <h3 id="modal-trip-cal-title" class="modal__title">Select Trip Date Range</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-trip-calendar" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <form id="form-trip-calendar" class="modal__form">
+          <div id="trip-cal-error" class="notice notice--error" role="alert"></div>
+          <div class="field">
+            <label class="field__label" for="trip-cal-start">From</label>
+            <input id="trip-cal-start" class="modal__input" type="date" required />
+          </div>
+          <div class="field">
+            <label class="field__label" for="trip-cal-end">To</label>
+            <input id="trip-cal-end" class="modal__input" type="date" required />
+          </div>
+          <div class="modal__actions">
+            <button type="button" class="btn-outline" data-close-modal="modal-trip-calendar">Cancel</button>
+            <button type="submit" class="btn-primary btn-primary--compact">Apply</button>
+          </div>
+        </form>
+      </div>
+    </div>
 
     <!-- Admin Modal: Add User -->
     <div id="modal-add-user" class="modal-backdrop" hidden>
@@ -950,6 +1330,6 @@
       </div>
     </div>
 
-    <script type="module" src="./js/app.js?v=10"></script>
+    <script type="module" src="./js/app.js?v=13"></script>
   </body>
 </html>

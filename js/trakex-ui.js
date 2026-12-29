@@ -2,7 +2,6 @@
 import {
   buildMonthStripKeys,
   createTransaction,
-  daysBetweenInclusive,
   deleteTransaction,
   fetchSnapshot,
   formatDisplayDate,
@@ -16,7 +15,7 @@ import {
   renderDailyBars,
   toISODate,
   updateTransaction
-} from "./trakex.js";
+} from "./trakex.js?v=13";
 
 const ADD_NEW_CAT_VALUE = "__ADD_NEW_CATEGORY__";
 
@@ -29,7 +28,7 @@ function escapeHtml(str) {
     .replace(/'/g, "&#39;");
 }
 
-export function createTrakexController() {
+export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
   // Layout & Views
   const periodBar = document.getElementById("period-bar");
   const monthStrip = document.getElementById("month-strip");
@@ -282,9 +281,14 @@ export function createTrakexController() {
     insightNet.textContent = `${net >= 0 ? "+" : "−"}${formatINRCompact(Math.abs(net))}`;
     insightNet.style.color = net >= 0 ? "var(--color-credit)" : "var(--color-debit)";
 
-    const days = daysBetweenInclusive(startDate, endDate);
-    const avgDaily = Number(totals.debit || 0) / days;
+    // Average debit ONLY across days that actually had a debit payment
+    const activeDebitDays = dailySeries.filter((d) => Number(d.debit || 0) > 0).length;
+    const avgDaily = activeDebitDays > 0 ? Number(totals.debit || 0) / activeDebitDays : 0;
     insightAvg.textContent = formatINRCompact(avgDaily);
+    insightAvg.title =
+      activeDebitDays > 0
+        ? `Average across ${activeDebitDays} active spend day${activeDebitDays === 1 ? "" : "s"}`
+        : "No debit payments in this range";
 
     const topDebit = [...byCategory]
       .filter((c) => Number(c.debit || 0) > 0)
@@ -373,6 +377,7 @@ export function createTrakexController() {
   tabTripex.addEventListener("click", () => {
     activeMainTab = "tripex";
     renderViews();
+    onOpenTripex?.();
   });
 
   btnOpenCharts.addEventListener("click", () => {
@@ -645,6 +650,7 @@ export function createTrakexController() {
       const b = getMonthBoundsFromKey(activeMonthKey);
       startDate = b.startDate;
       endDate = b.endDate;
+      onResetTripex?.();
     }
   };
 }

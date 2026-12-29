@@ -1,0 +1,919 @@
+// Tripex Group Trips Controller
+// Supports registered app users + typed guest names (linkable to app users later!) + Search.
+import { getClient } from "./auth.js?v=13";
+import {
+  formatDisplayDate,
+  formatINR,
+  formatINRCompact,
+  getMonthBoundsFromKey,
+  getMonthKey,
+  getOrCreateCategory,
+  renderCategoryPie,
+  toISODate
+} from "./trakex.js?v=13";
+
+const ADD_NEW_CAT_VALUE = "__ADD_NEW_CATEGORY__";
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function setNotice(el, message, type = "info") {
+  if (!message) {
+    el.textContent = "";
+    el.className = "notice";
+    return;
+  }
+  el.textContent = message;
+  el.className = `notice is-visible notice--${type}`;
+}
+
+export function createTripexController() {
+  const listView = document.getElementById("tripex-list-view");
+  const detailView = document.getElementById("tripex-detail-view");
+  const chartsView = document.getElementById("tripex-charts-view");
+
+  const tripexNotice = document.getElementById("tripex-notice");
+  const tripSearchInput = document.getElementById("trip-search-input");
+  const tripsGrid = document.getElementById("trips-grid");
+  const btnNewTrip = document.getElementById("btn-new-trip");
+
+  const btnTripBack = document.getElementById("btn-trip-back");
+  const tripTitle = document.getElementById("trip-detail-title");
+  const tripSubtitle = document.getElementById("trip-detail-subtitle");
+  const btnEditTrip = document.getElementById("btn-edit-trip");
+  const tripPeriodBar = document.getElementById("trip-period-bar");
+  const tripCalBtn = document.getElementById("btn-trip-calendar");
+  const tripDateLabel = document.getElementById("trip-date-label");
+  const btnTripResetRange = document.getElementById("btn-trip-reset-range");
+
+  const tripTotalEl = document.getElementById("trip-total-expense");
+  const tripYourEl = document.getElementById("trip-your-expense");
+  const tripYourHint = document.getElementById("trip-your-hint");
+  const tripSpendsCount = document.getElementById("trip-spends-count");
+  const tripSpendsList = document.getElementById("trip-spends-list");
+  const btnEditTripTx = document.getElementById("btn-edit-trip-tx");
+  const btnAddTripTx = document.getElementById("btn-add-trip-tx");
+  const btnTripOpenCharts = document.getElementById("btn-trip-open-charts");
+
+  const tripPieWrap = document.getElementById("trip-chart-pie");
+  const tripPieLegend = document.getElementById("trip-chart-pie-legend");
+  const tripMembersChart = document.getElementById("trip-members-chart");
+  const tripSettlements = document.getElementById("trip-settlements");
+  const tripAvgEl = document.getElementById("trip-insight-avg");
+  const tripShareEl = document.getElementById("trip-insight-share");
+  const tripDaysEl = document.getElementById("trip-insight-days");
+  const btnTripOpenDetail = document.getElementById("btn-trip-open-detail");
+
+  // Create / Edit Trip Modal
+  const modalTrip = document.getElementById("modal-trip");
+  const modalTripTitle = document.getElementById("modal-trip-title");
+  const formTrip = document.getElementById("form-trip");
+  const tripModalErr = document.getElementById("trip-modal-error");
+  const inputTripName = document.getElementById("trip-name-input");
+  const inputTripStart = document.getElementById("trip-start-input");
+  const inputTripEnd = document.getElementById("trip-end-input");
+  const tripMemberSearch = document.getElementById("trip-member-search");
+  const tripMembersChecklist = document.getElementById("trip-members-checklist");
+  const tripGuestInput = document.getElementById("trip-guest-input");
+  const btnAddGuest = document.getElementById("btn-add-guest");
+  const tripGuestsList = document.getElementById("trip-guests-list");
+  const tripLinkSection = document.getElementById("trip-link-section");
+  const tripLinkRows = document.getElementById("trip-link-rows");
+  const btnDeleteTrip = document.getElementById("btn-delete-trip");
+  const btnSaveTrip = document.getElementById("btn-save-trip");
+
+  // Add / Edit Trip Expense Modal
+  const modalTripTx = document.getElementById("modal-trip-tx");
+  const modalTripTxTitle = document.getElementById("modal-trip-tx-title");
+  const formTripTx = document.getElementById("form-trip-tx");
+  const tripTxErr = document.getElementById("trip-tx-error");
+  const tripTxDesc = document.getElementById("trip-tx-desc");
+  const tripTxDate = document.getElementById("trip-tx-date");
+  const tripTxCat = document.getElementById("trip-tx-category");
+  const tripTxPaidBy = document.getElementById("trip-tx-paid-by");
+  const tripTxAmount = document.getElementById("trip-tx-amount");
+  const tripNewCatBox = document.getElementById("trip-new-cat-box");
+  const tripNewCatName = document.getElementById("trip-new-cat-name");
+  const btnTripCancelCat = document.getElementById("btn-trip-cancel-cat");
+  const btnTripSaveCat = document.getElementById("btn-trip-save-cat");
+  const btnDeleteTripTx = document.getElementById("btn-delete-trip-tx");
+  const btnSaveTripTx = document.getElementById("btn-save-trip-tx");
+
+  // Trip Calendar Range Modal
+  const modalTripCal = document.getElementById("modal-trip-calendar");
+  const formTripCal = document.getElementById("form-trip-calendar");
+  const tripCalErr = document.getElementById("trip-cal-error");
+  const tripCalStart = document.getElementById("trip-cal-start");
+  const tripCalEnd = document.getElementById("trip-cal-end");
+
+  // State
+  let currentUserId = null;
+  let subScreen = "list";
+  let trips = [];
+  let userChoices = [];
+  let activeTripId = null;
+  let tripSnapshot = null;
+  let tripCategories = [];
+  let tripMembers = [];
+  let tripExpenses = [];
+  let selectedTripTxId = null;
+  let editingTripId = null;
+  let editingTripTxId = null;
+  let pendingMemberIds = new Set();
+  let pendingGuestNames = [];
+  let lastValidCatId = "";
+  let confirmDeleteTrip = false;
+  let confirmDeleteTripTx = false;
+
+  let activeMonthKey = getMonthKey(new Date());
+  let customRange = false;
+  let startDate = getMonthBoundsFromKey(activeMonthKey).startDate;
+  let endDate = getMonthBoundsFromKey(activeMonthKey).endDate;
+
+  function applyFullTripBounds(tripObj) {
+    const todayISO = toISODate(new Date());
+    startDate = tripObj?.start_date || todayISO;
+    endDate = tripObj?.end_date
+      ? tripObj.end_date
+      : todayISO >= startDate
+        ? todayISO
+        : startDate;
+    customRange = false;
+  }
+
+  function showSubScreen(next) {
+    subScreen = next;
+    listView.classList.toggle("is-active", next === "list");
+    detailView.classList.toggle("is-active", next === "detail");
+    chartsView.classList.toggle("is-active", next === "charts");
+    const showHeader = next !== "list";
+    tripPeriodBar.hidden = !showHeader;
+  }
+
+  function renderTripsGrid() {
+    const query = (tripSearchInput?.value || "").trim().toLowerCase();
+    const filtered = trips.filter((t) => {
+      if (!query) return true;
+      const nameHit = t.name.toLowerCase().includes(query);
+      const memberHit = (t.members || []).some((m) =>
+        (m.username || "").toLowerCase().includes(query)
+      );
+      return nameHit || memberHit;
+    });
+
+    if (!filtered.length) {
+      tripsGrid.innerHTML = query
+        ? `<div class="trip-empty-state"><strong>No matching trips</strong><span>Try a different trip or member name.</span></div>`
+        : `<div class="trip-empty-state"><strong>No trips yet</strong><span>Tap <b>+</b> above to create a group trip and add friends.</span></div>`;
+      return;
+    }
+
+    tripsGrid.innerHTML = filtered
+      .map((t) => {
+        const range = t.end_date
+          ? `${formatDisplayDate(t.start_date)} – ${formatDisplayDate(t.end_date)}`
+          : `${formatDisplayDate(t.start_date)} – Ongoing`;
+        return `
+          <button type="button" class="trip-card" data-open-trip="${escapeHtml(t.id)}">
+            <div class="trip-card__top">
+              <div class="trip-card__name">${escapeHtml(t.name)}</div>
+              <div class="trip-card__dates">${escapeHtml(range)}</div>
+            </div>
+            <div class="trip-card__stats">
+              <span class="pill pill--user">${t.member_count} ${t.member_count === 1 ? "user" : "users"}</span>
+              <div class="trip-card__total-row">
+                <div>
+                  <div class="trip-card__lbl">Total Expense</div>
+                  <div class="trip-card__val">${escapeHtml(formatINR(t.total_expense))}</div>
+                </div>
+                <span class="trip-card__arrow" aria-hidden="true">→</span>
+              </div>
+            </div>
+          </button>
+        `;
+      })
+      .join("");
+  }
+
+  async function loadTripsList() {
+    setNotice(tripexNotice, "");
+    try {
+      const client = await getClient();
+      if (!client) throw new Error("Unable to connect to Supabase.");
+
+      const [tripsRes, usersRes] = await Promise.all([
+        client.rpc("get_trips_overview"),
+        client.rpc("list_trip_user_choices")
+      ]);
+      if (tripsRes.error) throw tripsRes.error;
+      if (usersRes.error) throw usersRes.error;
+
+      trips = tripsRes.data || [];
+      userChoices = usersRes.data || [];
+      renderTripsGrid();
+    } catch (err) {
+      setNotice(tripexNotice, err?.message || "Failed to load trips.", "error");
+      tripsGrid.innerHTML = `<div class="trip-empty-state"><strong>Could not load trips</strong><span>Please check your connection and try again.</span></div>`;
+    }
+  }
+
+  function renderMemberChecklist() {
+    const q = (tripMemberSearch.value || "").trim().toLowerCase();
+    const list = userChoices.filter((u) => !q || u.username.toLowerCase().includes(q));
+    if (!list.length) {
+      tripMembersChecklist.innerHTML = `<div class="member-empty-hint">No matching app users.</div>`;
+      return;
+    }
+    tripMembersChecklist.innerHTML = list
+      .map((u) => {
+        const isMe = u.id === currentUserId;
+        const checked = isMe || pendingMemberIds.has(u.id);
+        return `
+          <label class="member-check">
+            <input type="checkbox" value="${escapeHtml(u.id)}" ${checked ? "checked" : ""} ${isMe ? "disabled" : ""} />
+            <span>${escapeHtml(u.username)}${isMe ? " (You)" : ""}</span>
+          </label>
+        `;
+      })
+      .join("");
+  }
+
+  function renderGuestChips() {
+    if (!pendingGuestNames.length) {
+      tripGuestsList.innerHTML = "";
+      return;
+    }
+    tripGuestsList.innerHTML = pendingGuestNames
+      .map(
+        (name, idx) => `
+        <span class="guest-chip">
+          <span>${escapeHtml(name)}</span>
+          <button type="button" data-remove-guest="${idx}" aria-label="Remove ${escapeHtml(name)}">&times;</button>
+        </span>
+      `
+      )
+      .join("");
+  }
+
+  function renderLinkRows() {
+    const unlinked = editingTripId
+      ? (tripMembers || []).filter((m) => !m.is_linked)
+      : [];
+    if (!unlinked.length) {
+      tripLinkSection.hidden = true;
+      return;
+    }
+    tripLinkSection.hidden = false;
+    const opts = userChoices
+      .map((u) => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.username)}</option>`)
+      .join("");
+
+    tripLinkRows.innerHTML = unlinked
+      .map(
+        (g) => `
+        <div class="link-row">
+          <span class="link-row__name">${escapeHtml(g.username)}</span>
+          <select class="modal__select modal__select--sm" data-link-select="${escapeHtml(g.member_id)}">
+            <option value="">Assign user...</option>
+            ${opts}
+          </select>
+          <button type="button" class="btn-xs" data-link-btn="${escapeHtml(g.member_id)}">Link</button>
+        </div>
+      `
+      )
+      .join("");
+  }
+
+  function renderTripDateLabel() {
+    const text =
+      startDate === endDate
+        ? formatDisplayDate(startDate)
+        : `${formatDisplayDate(startDate)} – ${formatDisplayDate(endDate)}`;
+    tripDateLabel.textContent = text;
+    tripCalBtn.classList.toggle("is-active", customRange);
+    btnTripResetRange.hidden = !customRange;
+  }
+
+  function renderTripDetail() {
+    const info = tripSnapshot?.trip;
+    if (info) {
+      tripTitle.textContent = info.name;
+      const dateStr = info.end_date
+        ? `${formatDisplayDate(info.start_date)} – ${formatDisplayDate(info.end_date)}`
+        : `From ${formatDisplayDate(info.start_date)}`;
+      tripSubtitle.textContent = `${info.member_count} ${info.member_count === 1 ? "member" : "members"} · ${dateStr}`;
+    }
+
+    const totals = tripSnapshot?.totals || {
+      total_expense: 0, your_expense: 0, equal_share: 0, your_balance: 0, count: 0, active_days: 0
+    };
+    tripTotalEl.textContent = formatINR(totals.total_expense);
+    tripYourEl.textContent = formatINR(totals.your_expense);
+
+    const bal = Number(totals.your_balance || 0);
+    if (totals.count === 0) {
+      tripYourHint.textContent = "No expenses yet";
+      tripYourHint.className = "trip-bal-hint";
+    } else if (Math.abs(bal) < 0.01) {
+      tripYourHint.textContent = `Share ${formatINRCompact(totals.equal_share)} · Settled`;
+      tripYourHint.className = "trip-bal-hint";
+    } else if (bal > 0) {
+      tripYourHint.textContent = `Get back ${formatINRCompact(bal)}`;
+      tripYourHint.className = "trip-bal-hint is-pos";
+    } else {
+      tripYourHint.textContent = `Owe ${formatINRCompact(Math.abs(bal))}`;
+      tripYourHint.className = "trip-bal-hint is-neg";
+    }
+
+    tripSpendsCount.textContent = tripExpenses.length > 0 ? `(${tripExpenses.length})` : "";
+    if (selectedTripTxId && !tripExpenses.some((t) => t.id === selectedTripTxId)) {
+      selectedTripTxId = null;
+    }
+    btnEditTripTx.disabled = !selectedTripTxId;
+
+    if (!tripExpenses.length) {
+      tripSpendsList.innerHTML = `<div class="spends-empty"><strong>No trip spends in this range</strong><span>Tap <b>+</b> above to log a shared expense.</span></div>`;
+      return;
+    }
+
+    tripSpendsList.innerHTML = tripExpenses
+      .map((t) => {
+        const isSel = t.id === selectedTripTxId;
+        const paidLabel = t.paid_by === currentUserId ? "You" : t.paid_by_name;
+        return `
+          <button type="button" class="spend-card ${isSel ? "is-selected" : ""}" data-trip-tx-id="${escapeHtml(t.id)}" aria-pressed="${String(isSel)}">
+            <div class="spend-card__left">
+              <span class="spend-dot" style="background:${escapeHtml(t.category_color || "#64748b")}"></span>
+              <div class="spend-card__info">
+                <div class="spend-card__desc">${escapeHtml(t.description)}</div>
+                <div class="spend-card__meta">${escapeHtml(t.category_name)} &middot; Paid by ${escapeHtml(paidLabel)} &middot; ${escapeHtml(formatDisplayDate(t.spent_date))}</div>
+              </div>
+            </div>
+            <span class="spend-card__amount is-debit">${escapeHtml(formatINR(t.amount))}</span>
+          </button>
+        `;
+      })
+      .join("");
+  }
+
+  function computeSettlements(memberRows) {
+    const debtors = memberRows.filter((m) => Number(m.balance) < -0.01).map((m) => ({ name: m.username, amt: Math.abs(Number(m.balance)) })).sort((a, b) => b.amt - a.amt);
+    const creditors = memberRows.filter((m) => Number(m.balance) > 0.01).map((m) => ({ name: m.username, amt: Number(m.balance) })).sort((a, b) => b.amt - a.amt);
+    const lines = [];
+    let i = 0;
+    let j = 0;
+    while (i < debtors.length && j < creditors.length) {
+      const pay = Math.min(debtors[i].amt, creditors[j].amt);
+      if (pay >= 0.5) lines.push({ from: debtors[i].name, to: creditors[j].name, amount: pay });
+      debtors[i].amt -= pay;
+      creditors[j].amt -= pay;
+      if (debtors[i].amt < 0.01) i += 1;
+      if (creditors[j].amt < 0.01) j += 1;
+    }
+    return lines;
+  }
+
+  function renderTripCharts() {
+    const byCategory = tripSnapshot?.by_category || [];
+    const memberRows = tripSnapshot?.member_breakdown || [];
+    const totals = tripSnapshot?.totals || { total_expense: 0, equal_share: 0, active_days: 0 };
+
+    renderCategoryPie(tripPieWrap, tripPieLegend, byCategory, "debit");
+
+    const maxPaid = Math.max(1, ...memberRows.map((m) => Number(m.paid || 0)), Number(totals.equal_share || 0));
+    tripMembersChart.innerHTML = memberRows
+      .map((m) => {
+        const paid = Number(m.paid || 0);
+        const bal = Number(m.balance || 0);
+        const pct = Math.min(100, (paid / maxPaid) * 100).toFixed(1);
+        const balClass = bal > 0.01 ? "is-pos" : bal < -0.01 ? "is-neg" : "";
+        const balText = Math.abs(bal) < 0.01 ? "Settled" : bal > 0 ? `+${formatINRCompact(bal)}` : `−${formatINRCompact(Math.abs(bal))}`;
+        const guestTag = m.is_linked ? "" : ` <span class="guest-tag">Unlinked</span>`;
+        return `
+          <div class="member-bar-row">
+            <div class="member-bar-top">
+              <span class="member-bar-name">${escapeHtml(m.username)}${guestTag}</span>
+              <span class="member-bar-vals">${escapeHtml(formatINR(paid))} <em class="${balClass}">(${balText})</em></span>
+            </div>
+            <div class="member-bar-track"><div class="member-bar-fill" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      })
+      .join("");
+
+    const settles = computeSettlements(memberRows);
+    tripSettlements.innerHTML = settles.length
+      ? settles.map((s) => `<div class="settle-row"><span><strong>${escapeHtml(s.from)}</strong> pays <strong>${escapeHtml(s.to)}</strong></span><span class="settle-amt">${escapeHtml(formatINR(s.amount))}</span></div>`).join("")
+      : `<p class="settle-empty">Everyone is settled for this date range.</p>`;
+
+    const activeDays = Number(totals.active_days || 0);
+    tripAvgEl.textContent = formatINRCompact(activeDays > 0 ? Number(totals.total_expense || 0) / activeDays : 0);
+    tripShareEl.textContent = formatINRCompact(totals.equal_share || 0);
+    tripDaysEl.textContent = String(activeDays);
+  }
+
+  async function loadTripSnapshot() {
+    if (!activeTripId) return;
+    setNotice(tripexNotice, "");
+    try {
+      const client = await getClient();
+      const { data, error } = await client.rpc("get_trip_snapshot", {
+        p_trip_id: activeTripId,
+        p_start_date: startDate,
+        p_end_date: endDate
+      });
+      if (error) throw error;
+      tripSnapshot = data;
+      tripCategories = data?.categories || [];
+      tripMembers = data?.members || [];
+      tripExpenses = data?.transactions || [];
+      renderTripDateLabel();
+      renderTripDetail();
+      if (subScreen === "charts") renderTripCharts();
+      if (!modalTrip.hidden && editingTripId) renderLinkRows();
+    } catch (err) {
+      setNotice(tripexNotice, err?.message || "Failed to load trip details.", "error");
+    }
+  }
+
+  function openTripModal(tripInfo = null) {
+    setNotice(tripModalErr, "");
+    confirmDeleteTrip = false;
+    btnDeleteTrip.textContent = "Delete trip";
+    tripMemberSearch.value = "";
+    tripGuestInput.value = "";
+
+    pendingMemberIds = new Set(
+      tripInfo
+        ? tripMembers.filter((m) => m.is_linked && m.id).map((m) => m.id)
+        : [currentUserId]
+    );
+    if (currentUserId) pendingMemberIds.add(currentUserId);
+
+    pendingGuestNames = tripInfo
+      ? tripMembers.filter((m) => !m.is_linked).map((m) => m.username)
+      : [];
+
+    if (tripInfo) {
+      editingTripId = tripInfo.id;
+      modalTripTitle.textContent = "Edit Trip";
+      btnSaveTrip.textContent = "Save changes";
+      btnDeleteTrip.hidden = !tripInfo.is_creator;
+      inputTripName.value = tripInfo.name;
+      inputTripStart.value = tripInfo.start_date;
+      inputTripEnd.value = tripInfo.end_date || "";
+    } else {
+      editingTripId = null;
+      modalTripTitle.textContent = "Create Trip";
+      btnSaveTrip.textContent = "Create trip";
+      btnDeleteTrip.hidden = true;
+      inputTripName.value = "";
+      inputTripStart.value = toISODate(new Date());
+      inputTripEnd.value = "";
+    }
+
+    renderMemberChecklist();
+    renderGuestChips();
+    renderLinkRows();
+    modalTrip.hidden = false;
+    inputTripName.focus();
+  }
+
+  function populateTripCategorySelect(selectedId = "") {
+    tripTxCat.innerHTML =
+      tripCategories.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("") +
+      `<option value="${ADD_NEW_CAT_VALUE}">+ Add new category...</option>`;
+    if (selectedId && tripCategories.some((c) => c.id === selectedId)) {
+      tripTxCat.value = selectedId;
+      lastValidCatId = selectedId;
+    } else if (tripCategories.length) {
+      const def = tripCategories.find((c) => c.name === "Food") || tripCategories[0];
+      tripTxCat.value = def.id;
+      lastValidCatId = def.id;
+    }
+  }
+
+  function openTripTxModal(tx = null) {
+    setNotice(tripTxErr, "");
+    tripNewCatBox.hidden = true;
+    tripNewCatName.value = "";
+    confirmDeleteTripTx = false;
+    btnDeleteTripTx.textContent = "Delete";
+
+    tripTxPaidBy.innerHTML = tripMembers
+      .map((m) => {
+        const label = m.id === currentUserId ? `${m.username} (You)` : m.is_linked ? m.username : `${m.username} (Guest)`;
+        return `<option value="${escapeHtml(m.member_id)}">${escapeHtml(label)}</option>`;
+      })
+      .join("");
+
+    if (tx) {
+      editingTripTxId = tx.id;
+      modalTripTxTitle.textContent = "Edit Trip Expense";
+      btnSaveTripTx.textContent = "Update";
+      btnDeleteTripTx.hidden = false;
+      tripTxDesc.value = tx.description;
+      tripTxDate.value = tx.spent_date;
+      tripTxAmount.value = Number(tx.amount).toFixed(2);
+      tripTxPaidBy.value = tx.paid_by_member_id || "";
+      populateTripCategorySelect(tx.category_id);
+    } else {
+      editingTripTxId = null;
+      modalTripTxTitle.textContent = "Add Trip Expense";
+      btnSaveTripTx.textContent = "Save";
+      btnDeleteTripTx.hidden = true;
+      tripTxDesc.value = "";
+      tripTxDate.value = toISODate(new Date());
+      tripTxAmount.value = "";
+      const meMember = tripMembers.find((m) => m.id === currentUserId) || tripMembers[0];
+      tripTxPaidBy.value = meMember?.member_id || "";
+      populateTripCategorySelect();
+    }
+
+    modalTripTx.hidden = false;
+    tripTxDesc.focus();
+  }
+
+  /* ------------------------------------------------------------------------
+     Events
+     ------------------------------------------------------------------------ */
+  tripSearchInput.addEventListener("input", renderTripsGrid);
+  tripMemberSearch.addEventListener("input", renderMemberChecklist);
+
+  tripMembersChecklist.addEventListener("change", (e) => {
+    const cb = e.target.closest('input[type="checkbox"]');
+    if (!cb) return;
+    if (cb.checked) pendingMemberIds.add(cb.value);
+    else pendingMemberIds.delete(cb.value);
+  });
+
+  function addGuestName() {
+    const clean = tripGuestInput.value.trim();
+    if (!clean) return;
+    const exists = pendingGuestNames.some((n) => n.toLowerCase() === clean.toLowerCase());
+    if (!exists) {
+      pendingGuestNames.push(clean);
+      renderGuestChips();
+    }
+    tripGuestInput.value = "";
+    tripGuestInput.focus();
+  }
+
+  btnAddGuest.addEventListener("click", addGuestName);
+  tripGuestInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      addGuestName();
+    }
+  });
+
+  tripGuestsList.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-remove-guest]");
+    if (!btn) return;
+    pendingGuestNames.splice(Number(btn.dataset.removeGuest), 1);
+    renderGuestChips();
+  });
+
+  // Inline link unlinked guest → real Trakex user
+  tripLinkRows.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-link-btn]");
+    if (!btn || !editingTripId) return;
+    const guestMemberId = btn.dataset.linkBtn;
+    const sel = tripLinkRows.querySelector(`[data-link-select="${guestMemberId}"]`);
+    const targetUserId = sel?.value;
+    if (!targetUserId) {
+      setNotice(tripModalErr, "Choose an app user to link this guest to.", "error");
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = "Linking...";
+    try {
+      const client = await getClient();
+      const { error } = await client.rpc("link_trip_guest_to_user", {
+        p_trip_id: editingTripId,
+        p_guest_member_id: guestMemberId,
+        p_target_user_id: targetUserId
+      });
+      if (error) throw error;
+      pendingMemberIds.add(targetUserId);
+      await loadTripSnapshot();
+      pendingGuestNames = tripMembers.filter((m) => !m.is_linked).map((m) => m.username);
+      renderMemberChecklist();
+      renderGuestChips();
+      renderLinkRows();
+      setNotice(tripModalErr, "Guest linked and expenses transferred!", "success");
+    } catch (err) {
+      setNotice(tripModalErr, err?.message || "Could not link guest.", "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Link";
+    }
+  });
+
+  btnNewTrip.addEventListener("click", () => openTripModal(null));
+
+  tripsGrid.addEventListener("click", (e) => {
+    const card = e.target.closest("[data-open-trip]");
+    if (!card) return;
+    activeTripId = card.dataset.openTrip;
+    selectedTripTxId = null;
+    const chosen = trips.find((t) => t.id === activeTripId);
+    applyFullTripBounds(chosen);
+    renderTripDateLabel();
+    showSubScreen("detail");
+    loadTripSnapshot();
+  });
+
+  btnTripBack.addEventListener("click", () => {
+    activeTripId = null;
+    tripSnapshot = null;
+    selectedTripTxId = null;
+    showSubScreen("list");
+    loadTripsList();
+  });
+
+  btnEditTrip.addEventListener("click", () => {
+    if (tripSnapshot?.trip) openTripModal(tripSnapshot.trip);
+  });
+
+  btnTripOpenCharts.addEventListener("click", () => {
+    showSubScreen("charts");
+    if (tripSnapshot) renderTripCharts();
+  });
+
+  btnTripOpenDetail.addEventListener("click", () => showSubScreen("detail"));
+
+  tripCalBtn.addEventListener("click", () => {
+    setNotice(tripCalErr, "");
+    const tripObj = tripSnapshot?.trip;
+    tripCalStart.value = startDate;
+    tripCalEnd.value = endDate;
+    // Constrain picker to trip window when end_date is set
+    if (tripObj?.start_date) tripCalStart.min = tripObj.start_date;
+    else tripCalStart.removeAttribute("min");
+    if (tripObj?.end_date) {
+      tripCalStart.max = tripObj.end_date;
+      tripCalEnd.max = tripObj.end_date;
+    } else {
+      tripCalStart.removeAttribute("max");
+      tripCalEnd.removeAttribute("max");
+    }
+    if (tripObj?.start_date) tripCalEnd.min = tripObj.start_date;
+    else tripCalEnd.removeAttribute("min");
+    modalTripCal.hidden = false;
+  });
+
+  btnTripResetRange.addEventListener("click", () => {
+    if (!tripSnapshot?.trip) return;
+    applyFullTripBounds(tripSnapshot.trip);
+    renderTripDateLabel();
+    loadTripSnapshot();
+  });
+
+  formTripCal.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!tripCalStart.value || !tripCalEnd.value || tripCalStart.value > tripCalEnd.value) {
+      setNotice(tripCalErr, "Start date must be on or before end date.", "error");
+      return;
+    }
+    startDate = tripCalStart.value;
+    endDate = tripCalEnd.value;
+    customRange = true;
+    modalTripCal.hidden = true;
+    loadTripSnapshot();
+  });
+
+  formTrip.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    setNotice(tripModalErr, "");
+
+    const name = inputTripName.value.trim();
+    const sDate = inputTripStart.value;
+    const eDate = inputTripEnd.value || null;
+    if (currentUserId) pendingMemberIds.add(currentUserId);
+    const memberIds = Array.from(pendingMemberIds);
+
+    btnSaveTrip.disabled = true;
+    btnSaveTrip.textContent = "Saving...";
+    try {
+      const client = await getClient();
+      if (editingTripId) {
+        const { error } = await client.rpc("update_trip_with_members", {
+          p_trip_id: editingTripId,
+          p_name: name,
+          p_start_date: sDate,
+          p_end_date: eDate,
+          p_member_ids: memberIds,
+          p_guest_names: pendingGuestNames
+        });
+        if (error) throw error;
+        modalTrip.hidden = true;
+        await loadTripSnapshot();
+      } else {
+        const { data, error } = await client.rpc("create_trip_with_members", {
+          p_name: name,
+          p_start_date: sDate,
+          p_end_date: eDate,
+          p_member_ids: memberIds,
+          p_guest_names: pendingGuestNames
+        });
+        if (error) throw error;
+        modalTrip.hidden = true;
+        await loadTripsList();
+        if (data?.id) {
+          activeTripId = data.id;
+          applyFullTripBounds({ start_date: sDate, end_date: eDate });
+          renderTripDateLabel();
+          showSubScreen("detail");
+          await loadTripSnapshot();
+        }
+      }
+    } catch (err) {
+      setNotice(tripModalErr, err?.message || "Could not save trip.", "error");
+    } finally {
+      btnSaveTrip.disabled = false;
+      btnSaveTrip.textContent = editingTripId ? "Save changes" : "Create trip";
+    }
+  });
+
+  btnDeleteTrip.addEventListener("click", async () => {
+    if (!editingTripId) return;
+    if (!confirmDeleteTrip) {
+      confirmDeleteTrip = true;
+      btnDeleteTrip.textContent = "Confirm delete?";
+      return;
+    }
+    btnDeleteTrip.disabled = true;
+    try {
+      const client = await getClient();
+      const { error } = await client.from("trips").delete().eq("id", editingTripId);
+      if (error) throw error;
+      modalTrip.hidden = true;
+      activeTripId = null;
+      showSubScreen("list");
+      await loadTripsList();
+    } catch (err) {
+      setNotice(tripModalErr, err?.message || "Could not delete trip.", "error");
+      confirmDeleteTrip = false;
+      btnDeleteTrip.textContent = "Delete trip";
+    } finally {
+      btnDeleteTrip.disabled = false;
+    }
+  });
+
+  tripSpendsList.addEventListener("click", (e) => {
+    const card = e.target.closest("[data-trip-tx-id]");
+    if (!card) return;
+    const id = card.dataset.tripTxId;
+    selectedTripTxId = selectedTripTxId === id ? null : id;
+    renderTripDetail();
+  });
+
+  tripSpendsList.addEventListener("dblclick", (e) => {
+    const card = e.target.closest("[data-trip-tx-id]");
+    if (!card) return;
+    const tx = tripExpenses.find((t) => t.id === card.dataset.tripTxId);
+    if (tx) {
+      selectedTripTxId = tx.id;
+      openTripTxModal(tx);
+    }
+  });
+
+  btnAddTripTx.addEventListener("click", () => openTripTxModal(null));
+  btnEditTripTx.addEventListener("click", () => {
+    const tx = tripExpenses.find((t) => t.id === selectedTripTxId);
+    if (tx) openTripTxModal(tx);
+  });
+
+  tripTxCat.addEventListener("change", () => {
+    if (tripTxCat.value === ADD_NEW_CAT_VALUE) {
+      tripNewCatBox.hidden = false;
+      tripNewCatName.focus();
+    } else {
+      lastValidCatId = tripTxCat.value;
+      tripNewCatBox.hidden = true;
+    }
+  });
+
+  btnTripCancelCat.addEventListener("click", () => {
+    tripNewCatBox.hidden = true;
+    tripNewCatName.value = "";
+    tripTxCat.value = lastValidCatId;
+  });
+
+  btnTripSaveCat.addEventListener("click", async () => {
+    const name = tripNewCatName.value.trim();
+    if (!name) return;
+    btnTripSaveCat.disabled = true;
+    try {
+      const cat = await getOrCreateCategory(name);
+      if (!tripCategories.some((c) => c.id === cat.id)) tripCategories.push(cat);
+      populateTripCategorySelect(cat.id);
+      tripNewCatBox.hidden = true;
+      tripNewCatName.value = "";
+    } catch (err) {
+      setNotice(tripTxErr, err?.message || "Could not add category.", "error");
+    } finally {
+      btnTripSaveCat.disabled = false;
+    }
+  });
+
+  formTripTx.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    setNotice(tripTxErr, "");
+
+    const paidByMemberId = tripTxPaidBy.value;
+    const memberObj = tripMembers.find((m) => m.member_id === paidByMemberId);
+    const payload = {
+      trip_id: activeTripId,
+      paid_by_member_id: paidByMemberId,
+      paid_by: memberObj?.id || null,
+      category_id: tripTxCat.value,
+      description: tripTxDesc.value.trim(),
+      spent_date: tripTxDate.value,
+      amount: Number(tripTxAmount.value)
+    };
+    if (!payload.description || !Number.isFinite(payload.amount) || payload.amount <= 0) {
+      setNotice(tripTxErr, "Enter a valid description and amount > 0.", "error");
+      return;
+    }
+    if (payload.category_id === ADD_NEW_CAT_VALUE) {
+      setNotice(tripTxErr, "Save or cancel the new category first.", "error");
+      return;
+    }
+
+    btnSaveTripTx.disabled = true;
+    btnSaveTripTx.textContent = "Saving...";
+    try {
+      const client = await getClient();
+      if (editingTripTxId) {
+        const { error } = await client.from("trip_expenses").update(payload).eq("id", editingTripTxId);
+        if (error) throw error;
+      } else {
+        const { error } = await client.from("trip_expenses").insert(payload);
+        if (error) throw error;
+        if (payload.spent_date < startDate) startDate = payload.spent_date;
+        if (payload.spent_date > endDate) endDate = payload.spent_date;
+      }
+      modalTripTx.hidden = true;
+      await loadTripSnapshot();
+    } catch (err) {
+      setNotice(tripTxErr, err?.message || "Could not save expense.", "error");
+    } finally {
+      btnSaveTripTx.disabled = false;
+      btnSaveTripTx.textContent = editingTripTxId ? "Update" : "Save";
+    }
+  });
+
+  btnDeleteTripTx.addEventListener("click", async () => {
+    if (!editingTripTxId) return;
+    if (!confirmDeleteTripTx) {
+      confirmDeleteTripTx = true;
+      btnDeleteTripTx.textContent = "Confirm?";
+      return;
+    }
+    btnDeleteTripTx.disabled = true;
+    try {
+      const client = await getClient();
+      const { error } = await client.from("trip_expenses").delete().eq("id", editingTripTxId);
+      if (error) throw error;
+      selectedTripTxId = null;
+      modalTripTx.hidden = true;
+      await loadTripSnapshot();
+    } catch (err) {
+      setNotice(tripTxErr, err?.message || "Could not delete expense.", "error");
+      confirmDeleteTripTx = false;
+      btnDeleteTripTx.textContent = "Delete";
+    } finally {
+      btnDeleteTripTx.disabled = false;
+    }
+  });
+
+  return {
+    onEnter(userId) {
+      currentUserId = userId || currentUserId;
+      if (activeTripId) {
+        showSubScreen(subScreen === "charts" ? "charts" : "detail");
+        loadTripSnapshot();
+      } else {
+        showSubScreen("list");
+        loadTripsList();
+      }
+    },
+    resetState() {
+      currentUserId = null;
+      activeTripId = null;
+      tripSnapshot = null;
+      trips = [];
+      subScreen = "list";
+      customRange = false;
+      showSubScreen("list");
+    }
+  };
+}

@@ -15,9 +15,11 @@ import {
   signInWithIdentifier,
   signOutUser,
   signUpWithUsername
-} from "./auth.js";
+} from "./auth.js?v=13";
 
-import { createTrakexController } from "./trakex-ui.js";
+import { createTrakexController } from "./trakex-ui.js?v=13";
+import { createTripexController } from "./tripex.js?v=13";
+import { createAccountController } from "./account-ui.js?v=13";
 
 const THEME_STORAGE_KEY = "trakex_theme";
 const VALID_THEMES = ["teal-amber", "royal-violet", "crimson-gold"];
@@ -29,7 +31,8 @@ const screens = {
   welcome: document.getElementById("screen-welcome"),
   auth: document.getElementById("screen-auth"),
   home: document.getElementById("screen-home"),
-  admin: document.getElementById("screen-admin")
+  admin: document.getElementById("screen-admin"),
+  account: document.getElementById("screen-account")
 };
 
 // Auth DOM
@@ -98,7 +101,15 @@ let targetUserForAction = null;
 let isLoadingAdmin = false;
 
 const { isConfigured } = getConfig();
-const trakexUI = createTrakexController();
+const tripexUI = createTripexController();
+const trakexUI = createTrakexController({
+  onOpenTripex: () => tripexUI.onEnter(currentUserId),
+  onResetTripex: () => tripexUI.resetState()
+});
+const accountUI = createAccountController({
+  onBackHome: () => enterHomeScreen(),
+  onSignOut: () => handleSignOut()
+});
 
 /* --------------------------------------------------------------------------
    Dynamic Theme Helper
@@ -140,7 +151,7 @@ function showScreen(name) {
   });
   appStage.dataset.screen = name;
   appCard.classList.toggle("is-wide", name === "admin");
-  appCard.classList.toggle("is-home", name === "home");
+  appCard.classList.toggle("is-home", name === "home" || name === "account");
 }
 
 function setNotice(el, message, type = "info") {
@@ -601,6 +612,13 @@ document.querySelectorAll("[data-go-home]").forEach((btn) => {
 // Clicking the user ID pill on Home signs out the current account
 userDisplayPill.addEventListener("click", () => handleSignOut());
 
+// Open User Account / Profile page
+document.getElementById("btn-go-account").addEventListener("click", () => {
+  if (!currentUser) return;
+  showScreen("account");
+  accountUI.load(currentUser);
+});
+
 // Admin can jump back to Admin Dashboard from Home
 btnGoAdmin.addEventListener("click", () => {
   if (isAdminUser(currentUser)) {
@@ -779,7 +797,7 @@ async function init() {
   applyTheme(savedTheme);
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js?v=10").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=13").catch(() => {});
   }
 
   if (isConfigured) {
