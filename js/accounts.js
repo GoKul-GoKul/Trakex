@@ -78,6 +78,14 @@ export async function deleteMyAccount(currentPassword) {
   return callMyAccountEndpoint("DELETE", { currentPassword }, { query: "?target=account" });
 }
 
+export async function buildTripUpiPayLink({ tripId, toUserId, amount, tripName, tripDate }) {
+  return callMyAccountEndpoint(
+    "POST",
+    { tripId, toUserId, amount, tripName, tripDate },
+    { query: "?action=trip-pay-link" }
+  );
+}
+
 /* --------------------------------------------------------------------------
    User Cards (public.user_cards via RLS)
    -------------------------------------------------------------------------- */

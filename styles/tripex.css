@@ -585,6 +585,73 @@
   border-color: var(--color-primary);
 }
 
+/* Tripex UPI Settlement Pay / Approve / Status Pills */
+.settle-actions-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.settle-btn {
+  flex-shrink: 0;
+  border: none;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.settle-btn--pay {
+  background: var(--color-primary);
+  color: var(--color-text-on-primary);
+}
+
+.settle-btn--approve {
+  background: var(--color-success);
+  color: #ffffff;
+}
+
+.settle-btn--reject {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  padding: 5px 8px;
+  font-size: 0.66rem;
+}
+
+.settle-btn--ghost {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  padding: 4px 8px;
+  font-size: 0.66rem;
+}
+
+.settle-pill {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.settle-pill--unpaid {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.settle-pill--pending {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-dark);
+}
+
+.settle-pill--paid {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
 /* My Account — Encrypted UPI ID & Cards */
 .acc-card__head {
   display: flex;

@@ -3,9 +3,10 @@
 import { getClient } from "./auth.js?v=15";
 import {
   addFriend,
+  buildTripUpiPayLink,
   fetchMyFriends,
   searchUserForFriend
-} from "./accounts.js?v=20";
+} from "./accounts.js?v=32";
 import {
   formatDisplayDate,
   formatINR,
@@ -128,6 +129,7 @@ export function createTripexController() {
   let tripCategories = [];
   let tripMembers = [];
   let tripExpenses = [];
+  let tripSettlementRows = [];
   let selectedTripTxId = null;
   let editingTripId = null;
   let editingTripTxId = null;
@@ -394,14 +396,40 @@ export function createTripexController() {
   }
 
   function computeSettlements(memberRows) {
-    const debtors = memberRows.filter((m) => Number(m.balance) < -0.01).map((m) => ({ name: m.username, amt: Math.abs(Number(m.balance)) })).sort((a, b) => b.amt - a.amt);
-    const creditors = memberRows.filter((m) => Number(m.balance) > 0.01).map((m) => ({ name: m.username, amt: Number(m.balance) })).sort((a, b) => b.amt - a.amt);
+    const debtors = memberRows
+      .filter((m) => Number(m.balance) < -0.01)
+      .map((m) => ({
+        name: m.username,
+        userId: m.is_linked && m.id ? m.id : null,
+        memberKey: m.member_id || m.id || m.username,
+        amt: Math.abs(Number(m.balance))
+      }))
+      .sort((a, b) => b.amt - a.amt);
+    const creditors = memberRows
+      .filter((m) => Number(m.balance) > 0.01)
+      .map((m) => ({
+        name: m.username,
+        userId: m.is_linked && m.id ? m.id : null,
+        memberKey: m.member_id || m.id || m.username,
+        amt: Number(m.balance)
+      }))
+      .sort((a, b) => b.amt - a.amt);
     const lines = [];
     let i = 0;
     let j = 0;
     while (i < debtors.length && j < creditors.length) {
       const pay = Math.min(debtors[i].amt, creditors[j].amt);
-      if (pay >= 0.5) lines.push({ from: debtors[i].name, to: creditors[j].name, amount: pay });
+      if (pay >= 0.5) {
+        lines.push({
+          from: debtors[i].name,
+          fromUserId: debtors[i].userId,
+          fromKey: String(debtors[i].memberKey),
+          to: creditors[j].name,
+          toUserId: creditors[j].userId,
+          toKey: String(creditors[j].memberKey),
+          amount: Math.round(pay * 100) / 100
+        });
+      }
       debtors[i].amt -= pay;
       creditors[j].amt -= pay;
       if (debtors[i].amt < 0.01) i += 1;
@@ -439,8 +467,42 @@ export function createTripexController() {
       .join("");
 
     const settles = computeSettlements(memberRows);
+    const settleMap = new Map(
+      (tripSettlementRows || []).map((r) => [`${r.from_member_key}::${r.to_member_key}`, r])
+    );
+
     tripSettlements.innerHTML = settles.length
-      ? settles.map((s) => `<div class="settle-row"><span><strong>${escapeHtml(s.from)}</strong> pays <strong>${escapeHtml(s.to)}</strong></span><span class="settle-amt">${escapeHtml(formatINR(s.amount))}</span></div>`).join("")
+      ? settles
+          .map((s) => {
+            const key = `${s.fromKey}::${s.toKey}`;
+            const rec = settleMap.get(key);
+            const status = rec?.status || "unpaid";
+            const amtLabel = formatINR(s.amount);
+            const isPayer = Boolean(s.fromUserId && s.fromUserId === currentUserId);
+            const isReceiver = Boolean(s.toUserId && s.toUserId === currentUserId);
+
+            let actionHtml = "";
+            if (status === "approved") {
+              actionHtml = `<span class="settle-pill settle-pill--paid">Paid ${escapeHtml(amtLabel)}</span>`;
+            } else if (status === "pending") {
+              if (isReceiver) {
+                actionHtml = `<span class="settle-actions-inline"><button type="button" class="settle-btn settle-btn--approve" data-approve-from="${escapeHtml(s.fromKey)}" data-approve-to="${escapeHtml(s.toKey)}">Approve ${escapeHtml(amtLabel)}</button><button type="button" class="settle-btn settle-btn--reject" data-reject-from="${escapeHtml(s.fromKey)}" data-reject-to="${escapeHtml(s.toKey)}">Not Received</button></span>`;
+              } else if (isPayer) {
+                actionHtml = `<span class="settle-actions-inline"><span class="settle-pill settle-pill--pending">Waiting</span><button type="button" class="settle-btn settle-btn--ghost" data-pay-from="${escapeHtml(s.fromKey)}" data-pay-to="${escapeHtml(s.toKey)}" data-pay-from-uid="${escapeHtml(s.fromUserId || "")}" data-pay-to-uid="${escapeHtml(s.toUserId || "")}" data-pay-amt="${escapeHtml(s.amount)}" data-pay-to-name="${escapeHtml(s.to)}">Pay again</button></span>`;
+              } else {
+                actionHtml = `<span class="settle-pill settle-pill--pending">${escapeHtml(amtLabel)} Pending</span>`;
+              }
+            } else {
+              if (isPayer) {
+                actionHtml = `<button type="button" class="settle-btn settle-btn--pay" data-pay-from="${escapeHtml(s.fromKey)}" data-pay-to="${escapeHtml(s.toKey)}" data-pay-from-uid="${escapeHtml(s.fromUserId || "")}" data-pay-to-uid="${escapeHtml(s.toUserId || "")}" data-pay-amt="${escapeHtml(s.amount)}" data-pay-to-name="${escapeHtml(s.to)}">Pay ${escapeHtml(amtLabel)}</button>`;
+              } else {
+                actionHtml = `<span class="settle-pill settle-pill--unpaid">${escapeHtml(amtLabel)} Not Paid</span>`;
+              }
+            }
+
+            return `<div class="settle-row"><span><strong>${escapeHtml(s.from)}</strong> pays <strong>${escapeHtml(s.to)}</strong></span>${actionHtml}</div>`;
+          })
+          .join("")
       : `<p class="settle-empty">Everyone is settled for this date range.</p>`;
 
     const activeDays = Number(totals.active_days || 0);
@@ -463,6 +525,11 @@ export function createTripexController() {
       tripSnapshot = data;
       tripCategories = data?.categories || [];
       tripMembers = data?.members || [];
+      // Load settlement approval statuses (gracefully empty before SQL 09 is run)
+      const { data: settleData } = await client.rpc("list_trip_settlements", {
+        p_trip_id: activeTripId
+      });
+      tripSettlementRows = Array.isArray(settleData) ? settleData : [];
       // Prefer Full Name for linked Tripex members when available
       const linkedIds = tripMembers.filter((m) => m.is_linked && m.id).map((m) => m.id);
       if (linkedIds.length) {
@@ -588,6 +655,124 @@ export function createTripexController() {
   /* ------------------------------------------------------------------------
      Events
      ------------------------------------------------------------------------ */
+  // Tripex UPI Pay & Receiver Approval actions
+  tripSettlements.addEventListener("click", async (e) => {
+    const payBtn = e.target.closest("[data-pay-from]");
+    if (payBtn) {
+      const fromKey = payBtn.dataset.payFrom;
+      const toKey = payBtn.dataset.payTo;
+      const fromUserId = payBtn.dataset.payFromUid || null;
+      const toUserId = payBtn.dataset.payToUid || null;
+      const amount = Number(payBtn.dataset.payAmt || 0);
+      const toName = payBtn.dataset.payToName || "user";
+
+      if (!activeTripId || amount <= 0) return;
+
+      const origLabel = payBtn.textContent;
+      payBtn.disabled = true;
+      payBtn.textContent = "Opening...";
+      setNotice(tripexNotice, "");
+      try {
+        const client = await getClient();
+        const tripInfo = tripSnapshot?.trip || trips.find((t) => t.id === activeTripId) || {};
+        const tripName = tripInfo.name || "Trip";
+        const tripDate = tripInfo.start_date || toISODate(new Date());
+
+        let upiPayUrl = null;
+        if (toUserId) {
+          const linkRes = await buildTripUpiPayLink({
+            tripId: activeTripId,
+            toUserId,
+            amount,
+            tripName,
+            tripDate
+          });
+          if (linkRes?.hasUpi && linkRes?.upiPayUrl) {
+            upiPayUrl = linkRes.upiPayUrl;
+          }
+        }
+
+        const { error: initErr } = await client.rpc("initiate_trip_settlement", {
+          p_trip_id: activeTripId,
+          p_from_key: fromKey,
+          p_to_key: toKey,
+          p_from_user_id: fromUserId,
+          p_to_user_id: toUserId,
+          p_amount: amount
+        });
+        if (initErr) throw initErr;
+
+        await loadTripSnapshot();
+
+        if (upiPayUrl) {
+          window.location.href = upiPayUrl;
+          setNotice(tripexNotice, `Opening UPI app to pay ${formatINR(amount)} to ${toName}. Waiting for their approval.`, "success");
+        } else {
+          setNotice(tripexNotice, `${toName} hasn't added a UPI ID in My Account yet. Payment marked as waiting for approval.`, "info");
+        }
+      } catch (err) {
+        payBtn.disabled = false;
+        payBtn.textContent = origLabel;
+        setNotice(tripexNotice, err?.message || "Could not start UPI payment.", "error");
+      }
+      return;
+    }
+
+    const approveBtn = e.target.closest("[data-approve-from]");
+    if (approveBtn) {
+      const fromKey = approveBtn.dataset.approveFrom;
+      const toKey = approveBtn.dataset.approveTo;
+      if (!activeTripId) return;
+
+      approveBtn.disabled = true;
+      approveBtn.textContent = "Approving...";
+      setNotice(tripexNotice, "");
+      try {
+        const client = await getClient();
+        const { error } = await client.rpc("approve_trip_settlement", {
+          p_trip_id: activeTripId,
+          p_from_key: fromKey,
+          p_to_key: toKey,
+          p_paid_date: toISODate(new Date())
+        });
+        if (error) throw error;
+        await loadTripSnapshot();
+        setNotice(tripexNotice, "Payment approved! Split is marked as Paid for both.", "success");
+      } catch (err) {
+        approveBtn.disabled = false;
+        approveBtn.textContent = "Approve";
+        setNotice(tripexNotice, err?.message || "Could not approve payment.", "error");
+      }
+      return;
+    }
+
+    const rejectBtn = e.target.closest("[data-reject-from]");
+    if (rejectBtn) {
+      const fromKey = rejectBtn.dataset.rejectFrom;
+      const toKey = rejectBtn.dataset.rejectTo;
+      if (!activeTripId) return;
+
+      rejectBtn.disabled = true;
+      rejectBtn.textContent = "...";
+      setNotice(tripexNotice, "");
+      try {
+        const client = await getClient();
+        const { error } = await client.rpc("reject_trip_settlement", {
+          p_trip_id: activeTripId,
+          p_from_key: fromKey,
+          p_to_key: toKey
+        });
+        if (error) throw error;
+        await loadTripSnapshot();
+        setNotice(tripexNotice, "Payment marked as not received and reset to unpaid.", "info");
+      } catch (err) {
+        rejectBtn.disabled = false;
+        rejectBtn.textContent = "Not Received";
+        setNotice(tripexNotice, err?.message || "Could not reject payment.", "error");
+      }
+    }
+  });
+
   tripSearchInput.addEventListener("input", renderTripsGrid);
   tripMemberSearch.addEventListener("input", renderMemberChecklist);
 

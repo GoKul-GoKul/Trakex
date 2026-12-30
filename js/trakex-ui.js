@@ -19,7 +19,7 @@ import {
   toISODate,
   updateTransaction
 } from "./trakex.js?v=27";
-import { fetchUserCards } from "./accounts.js?v=20";
+import { fetchUserCards } from "./accounts.js?v=32";
 
 const ADD_NEW_CAT_VALUE = "__ADD_NEW_CATEGORY__";
 

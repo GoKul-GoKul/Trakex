@@ -22,9 +22,9 @@ import {
   validateUsername
 } from "./auth.js?v=15";
 
-import { createTrakexController } from "./trakex-ui.js?v=31";
-import { createTripexController } from "./tripex.js?v=27";
-import { createAccountController } from "./account-ui.js?v=21";
+import { createTrakexController } from "./trakex-ui.js?v=32";
+import { createTripexController } from "./tripex.js?v=34";
+import { createAccountController } from "./account-ui.js?v=32";
 
 const THEME_STORAGE_KEY = "trakex_theme";
 const VALID_THEMES = ["teal-amber", "royal-violet", "crimson-gold"];
@@ -934,7 +934,7 @@ async function init() {
   applyTheme(savedTheme);
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js?v=31").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=34").catch(() => {});
   }
 
   if (isConfigured) {

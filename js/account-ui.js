@@ -22,7 +22,7 @@ import {
   saveEncryptedUpi,
   searchUserForFriend,
   updateUserCard
-} from "./accounts.js?v=20";
+} from "./accounts.js?v=32";
 import { renderIndianBankOptionsHtml } from "./indian-banks.js?v=14";
 
 function escapeHtml(str) {

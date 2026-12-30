@@ -287,6 +287,96 @@ Deno.serve(async (req: Request) => {
     }
 
     if (req.method === "PUT" || req.method === "POST") {
+      const url = new URL(req.url);
+      const action = url.searchParams.get("action");
+
+      // Build a safe NPCI UPI payment link for a Tripex settlement transfer
+      if (action === "trip-pay-link") {
+        const body = await req.json().catch(() => ({}));
+        const tripId = String(body.tripId || "").trim();
+        const toUserId = String(body.toUserId || "").trim();
+        const amountNum = Number(body.amount || 0);
+        const rawTripName = String(body.tripName || "Trip").trim();
+        const rawTripDate = String(body.tripDate || "").trim();
+
+        if (!tripId || !toUserId || !Number.isFinite(amountNum) || amountNum <= 0) {
+          return jsonResponse(req, { error: "Valid tripId, toUserId, and amount are required." }, 400);
+        }
+
+        // Verify BOTH caller and receiver belong to this trip
+        const { data: memberships, error: memErr } = await adminClient
+          .from("trip_members")
+          .select("user_id")
+          .eq("trip_id", tripId)
+          .in("user_id", [caller.id, toUserId]);
+        if (memErr) throw memErr;
+
+        const memberIds = new Set((memberships || []).map((m: { user_id: string }) => m.user_id));
+        if (!memberIds.has(caller.id) || !memberIds.has(toUserId)) {
+          return jsonResponse(req, { error: "Forbidden: Both users must be members of this trip." }, 403);
+        }
+
+        const { data: targetRow, error: upiErr } = await adminClient
+          .from("user_upi_details")
+          .select("upi_id_encrypted, key_version")
+          .eq("user_id", toUserId)
+          .maybeSingle();
+        if (upiErr) throw upiErr;
+
+        if (!targetRow) {
+          return jsonResponse(req, { hasUpi: false, upiPayUrl: null });
+        }
+
+        const receiverUpi = await decryptUpiId(
+          targetRow.upi_id_encrypted,
+          toUserId,
+          activeVersion,
+          activeKey,
+          prevKey
+        );
+
+        const { data: targetAcc } = await adminClient
+          .from("user_accounts")
+          .select("full_name, username")
+          .eq("id", toUserId)
+          .maybeSingle();
+
+        const receiverName =
+          (typeof targetAcc?.full_name === "string" && targetAcc.full_name.trim()) ||
+          targetAcc?.username ||
+          "Trakex User";
+
+        // Build short UPI-safe transaction note: "<Trip Name> <DDMon>"
+        // (alphanumeric + spaces, max 45 chars, %20-encoded so UPI apps never show "+")
+        const cleanTrip = rawTripName
+          .replace(/[^a-zA-Z0-9 ]+/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 38);
+        let shortDate = "";
+        if (/^\d{4}-\d{2}-\d{2}$/.test(rawTripDate)) {
+          const [yy, mm, dd] = rawTripDate.split("-").map(Number);
+          const mon = new Date(yy, mm - 1, dd).toLocaleString("en-US", { month: "short" });
+          shortDate = `${String(dd).padStart(2, "0")}${mon}`;
+        }
+        const note = `${cleanTrip || "Trip"}${shortDate ? ` ${shortDate}` : ""}`.slice(0, 45);
+
+        const query = [
+          `pa=${encodeURIComponent(receiverUpi)}`,
+          `pn=${encodeURIComponent(receiverName.slice(0, 40))}`,
+          `am=${encodeURIComponent(amountNum.toFixed(2))}`,
+          `cu=INR`,
+          `tn=${encodeURIComponent(note)}`
+        ].join("&");
+
+        return jsonResponse(req, {
+          hasUpi: true,
+          upiPayUrl: `upi://pay?${query}`,
+          note,
+          receiverName
+        });
+      }
+
       const body = await req.json().catch(() => ({}));
       const rawUpi = String(body.upiId ?? "").trim().toLowerCase();
 
