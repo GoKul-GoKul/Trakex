@@ -541,7 +541,7 @@ export function createTripexController() {
     tripDaysEl.textContent = String(activeDays);
   }
 
-  async function loadTripSnapshot({ didAutoWiden = false } = {}) {
+  async function loadTripSnapshot() {
     if (!activeTripId) return;
     setNotice(tripexNotice, "");
     try {
@@ -553,19 +553,16 @@ export function createTripexController() {
       });
       if (error) throw error;
 
-      // If the overview card showed expenses (> 0) but the default trip date
-      // bounds returned 0 transactions, widen once to include all trip expenses.
       const cardInfo = trips.find((t) => t.id === activeTripId);
       const txs = data?.transactions || [];
-      if (
-        !didAutoWiden &&
-        !customRange &&
-        txs.length === 0 &&
-        Number(cardInfo?.total_expense || 0) > 0
-      ) {
-        startDate = "2020-01-01";
-        endDate = toISODate(new Date(new Date().getFullYear() + 1, 11, 31));
-        return loadTripSnapshot({ didAutoWiden: true });
+      const snapTotal = Number(data?.totals?.total_expense || 0);
+      const cardTotal = Number(cardInfo?.total_expense || 0);
+      if (!customRange && cardTotal > 0 && snapTotal + 0.01 < cardTotal) {
+        setNotice(
+          tripexNotice,
+          `Some expenses (${formatINR(cardTotal - snapTotal)}) fall outside this trip's dates. Edit the trip start/end date to include them.`,
+          "info"
+        );
       }
 
       tripSnapshot = data;
@@ -1085,12 +1082,32 @@ export function createTripexController() {
 
   formTripCal.addEventListener("submit", (e) => {
     e.preventDefault();
-    if (!tripCalStart.value || !tripCalEnd.value || tripCalStart.value > tripCalEnd.value) {
+    setNotice(tripCalErr, "");
+    const tripObj = tripSnapshot?.trip;
+    const s = tripCalStart.value;
+    const en = tripCalEnd.value;
+    if (!s || !en || s > en) {
       setNotice(tripCalErr, "Start date must be on or before end date.", "error");
       return;
     }
-    startDate = tripCalStart.value;
-    endDate = tripCalEnd.value;
+    if (tripObj?.start_date && (s < tripObj.start_date || en < tripObj.start_date)) {
+      setNotice(
+        tripCalErr,
+        `Filter dates must be on or after the trip start date (${formatDisplayDate(tripObj.start_date)}).`,
+        "error"
+      );
+      return;
+    }
+    if (tripObj?.end_date && (s > tripObj.end_date || en > tripObj.end_date)) {
+      setNotice(
+        tripCalErr,
+        `Filter dates must be on or before the trip end date (${formatDisplayDate(tripObj.end_date)}). Edit the trip to extend it.`,
+        "error"
+      );
+      return;
+    }
+    startDate = s;
+    endDate = en;
     customRange = true;
     modalTripCal.hidden = true;
     loadTripSnapshot();
@@ -1121,6 +1138,8 @@ export function createTripexController() {
         });
         if (error) throw error;
         modalTrip.hidden = true;
+        applyFullTripBounds({ start_date: sDate, end_date: eDate });
+        renderTripDateLabel();
         await loadTripSnapshot();
       } else {
         const { data, error } = await client.rpc("create_trip_with_members", {
