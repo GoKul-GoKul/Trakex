@@ -38,19 +38,100 @@ input {
 
 button {
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* App Shell */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.field__input:focus-visible {
+  outline: none;
+}
+
+.modal__input:focus,
+.modal__select:focus,
+.tripex-search-input:focus,
+.admin-search:focus,
+.account-textarea:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+
+.stat-card__value,
+.cd-card__value,
+.spend-card__amount,
+.cc-cycle-amount,
+.cc-section-total,
+.cc-upcoming-amt,
+.cc-tx-amt,
+.trip-card__val,
+.settle-amt,
+.insight-pill__val,
+.legend-val,
+.legend-pct,
+.pie-center-value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle slim scrollbars inside rounded app containers */
+.panel--auth,
+.spends-list-wrap,
+.charts-scroll,
+.cc-tx-list,
+.trips-grid,
+.account-body,
+.modal,
+.pie-legend,
+.members-checklist {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+.panel--auth::-webkit-scrollbar,
+.spends-list-wrap::-webkit-scrollbar,
+.charts-scroll::-webkit-scrollbar,
+.cc-tx-list::-webkit-scrollbar,
+.trips-grid::-webkit-scrollbar,
+.account-body::-webkit-scrollbar,
+.modal::-webkit-scrollbar,
+.pie-legend::-webkit-scrollbar,
+.members-checklist::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.panel--auth::-webkit-scrollbar-thumb,
+.spends-list-wrap::-webkit-scrollbar-thumb,
+.charts-scroll::-webkit-scrollbar-thumb,
+.cc-tx-list::-webkit-scrollbar-thumb,
+.trips-grid::-webkit-scrollbar-thumb,
+.account-body::-webkit-scrollbar-thumb,
+.modal::-webkit-scrollbar-thumb,
+.pie-legend::-webkit-scrollbar-thumb,
+.members-checklist::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 999px;
+}
+
+/* App Shell — safe across iOS Safari, Android Chrome, tablets & desktops */
 .app-stage {
   position: relative;
   width: 100%;
-  height: 100svh;
-  height: 100dvh;
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 /* Dynamic Theme Switcher Pill */
@@ -85,16 +166,27 @@ button {
   gap: 7px;
 }
 
-/* On mobile Home & Admin screens, dock theme bar cleanly ABOVE the header (zero overlap!) */
-@media (max-width: 639px) {
+/* On mobile & short phone-landscape Home, Account & Admin screens, dock theme bar cleanly ABOVE the header (zero overlap!) */
+@media (max-width: 639px), ((max-width: 940px) and (max-height: 580px)) {
+  .app-stage[data-screen="home"],
+  .app-stage[data-screen="admin"],
+  .app-stage[data-screen="account"] {
+    height: 100vh;
+    height: 100svh;
+    height: 100dvh;
+    justify-content: flex-start;
+    overflow: hidden;
+  }
+
   .app-stage[data-screen="home"] .theme-dock,
-  .app-stage[data-screen="admin"] .theme-dock {
+  .app-stage[data-screen="admin"] .theme-dock,
+  .app-stage[data-screen="account"] .theme-dock {
     position: static;
     width: 100%;
     flex-shrink: 0;
     justify-content: space-between;
     border-radius: 0;
-    padding: max(8px, env(safe-area-inset-top)) 16px 8px;
+    padding: max(6px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 6px max(16px, env(safe-area-inset-left));
     background: var(--color-surface-subtle);
     border: none;
     border-bottom: 1px solid var(--color-border);
@@ -103,23 +195,27 @@ button {
   }
 
   .app-stage[data-screen="home"] .theme-dock__label,
-  .app-stage[data-screen="admin"] .theme-dock__label {
+  .app-stage[data-screen="admin"] .theme-dock__label,
+  .app-stage[data-screen="account"] .theme-dock__label {
     display: inline-block;
   }
 
   .app-stage[data-screen="home"] .theme-swatch,
-  .app-stage[data-screen="admin"] .theme-swatch {
+  .app-stage[data-screen="admin"] .theme-swatch,
+  .app-stage[data-screen="account"] .theme-swatch {
     border-color: rgba(0, 0, 0, 0.16);
   }
 
   .app-stage[data-screen="home"] .theme-swatch[aria-pressed="true"],
-  .app-stage[data-screen="admin"] .theme-swatch[aria-pressed="true"] {
+  .app-stage[data-screen="admin"] .theme-swatch[aria-pressed="true"],
+  .app-stage[data-screen="account"] .theme-swatch[aria-pressed="true"] {
     border-color: var(--color-primary);
     box-shadow: 0 0 0 2px var(--color-accent-soft);
   }
 
   .app-stage[data-screen="home"] .app-card,
-  .app-stage[data-screen="admin"] .app-card {
+  .app-stage[data-screen="admin"] .app-card,
+  .app-stage[data-screen="account"] .app-card {
     flex: 1 1 0;
     height: auto;
     min-height: 0;
@@ -127,8 +223,10 @@ button {
   }
 
   .app-stage[data-screen="home"] .home-topbar,
-  .app-stage[data-screen="admin"] .admin-topbar {
-    padding-top: 12px;
+  .app-stage[data-screen="admin"] .admin-topbar,
+  .app-stage[data-screen="account"] .home-topbar {
+    padding-top: 8px;
+    padding-bottom: 8px;
   }
 }
 
@@ -165,15 +263,16 @@ button {
   background: linear-gradient(135deg, #be123c 50%, #f59e0b 50%);
 }
 
-/* Main Card Frame — Mobile fits strictly within 1 screen */
+/* Main Card Frame — Mobile fills viewport cleanly without clipping */
 .app-card {
   position: relative;
   width: 100%;
-  height: 100svh;
-  height: 100dvh;
-  max-height: 100dvh;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
   background: var(--color-surface);
-  overflow: hidden;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
 }
@@ -181,7 +280,8 @@ button {
 /* Tablet & Desktop Framing */
 @media (min-width: 640px) {
   .app-stage {
-    padding: 36px 20px;
+    padding: clamp(20px, 4dvh, 40px) 20px;
+    min-height: 100vh;
     min-height: 100dvh;
     height: auto;
     overflow: visible;
@@ -189,12 +289,13 @@ button {
 
   .app-card {
     width: 100%;
-    max-width: 440px;
+    max-width: 460px;
+    min-height: min(680px, 90dvh);
+    max-height: none;
     height: auto;
-    min-height: 740px;
-    max-height: 92dvh;
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-card);
+    overflow: hidden;
   }
 }
 
@@ -234,24 +335,22 @@ button {
   transition: background-color var(--duration-med) var(--ease-smooth);
 }
 
-/* Mobile-tuned hero sizing */
+/* Mobile-tuned hero sizing — never collapses on short or landscape screens */
 .hero--welcome {
-  flex: 1 1 0;
-  min-height: 0;
+  flex: 1 1 auto;
+  min-height: clamp(210px, 44dvh, 420px);
 }
 
 .hero--auth {
   flex: 0 0 auto;
-  height: clamp(128px, 23dvh, 185px);
+  height: clamp(120px, 22dvh, 190px);
 }
 
 .hero__img {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 26px;
+  inset: 0;
   width: 100%;
-  height: calc(100% - 26px);
+  height: 100%;
   object-fit: cover;
   object-position: center 20%;
   filter: var(--hero-filter);
@@ -827,25 +926,36 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: max(16px, env(safe-area-inset-top)) 20px 14px;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-width: 0;
+  padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
   border-bottom: 1px solid var(--color-border);
 }
 
 .home-brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
+  min-width: 0;
   font-weight: 800;
-  font-size: 1rem;
+  font-size: clamp(0.92rem, 3.6vw, 1.02rem);
   letter-spacing: 0.02em;
   color: var(--color-primary-dark);
+  white-space: nowrap;
+}
+
+.home-brand span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .home-actions {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
+  flex-shrink: 0;
 }
 
 .hero__brand--btn {
@@ -871,16 +981,35 @@ button {
 }
 
 .user-pill {
-  max-width: 170px;
+  max-width: clamp(78px, 28vw, 170px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 700;
   color: var(--color-primary);
   background: var(--color-primary-soft);
-  padding: 6px 11px;
+  padding: 6px 10px;
   border-radius: var(--radius-pill);
+}
+
+@media (max-width: 390px) {
+  .home-topbar {
+    padding-left: 12px;
+    padding-right: 12px;
+    gap: 6px;
+  }
+
+  .user-pill {
+    max-width: 96px;
+    padding: 5px 8px;
+    font-size: 0.72rem;
+  }
+
+  .home-topbar .btn-outline {
+    padding: 5px 8px;
+    font-size: 0.74rem;
+  }
 }
 
 .user-pill--btn {
@@ -956,14 +1085,14 @@ button {
   line-height: 1.55;
 }
 
-/* Generous desktop/tablet spacing (unchanged cozy feel on computer) */
+/* Generous desktop/tablet spacing — fits Sign Up cleanly without inner clipping */
 @media (min-width: 640px) {
   .hero--auth {
-    height: clamp(210px, 31dvh, 255px);
+    height: clamp(150px, 20dvh, 190px);
   }
 
   .hero__wave {
-    height: clamp(54px, 8vw, 76px);
+    height: clamp(44px, 6vw, 62px);
   }
 
   .hero__brand {
@@ -1010,9 +1139,10 @@ button {
 /* Wide Admin Dashboard Frame on Desktop/Tablet */
 @media (min-width: 640px) {
   .app-card.is-wide {
-    max-width: 1080px;
-    min-height: 680px;
-    max-height: 90dvh;
+    max-width: min(1120px, 95vw);
+    height: min(860px, 90dvh);
+    min-height: min(600px, 86dvh);
+    max-height: 92dvh;
   }
 }
 
@@ -1466,17 +1596,21 @@ button {
   }
 }
 
-/* Modals */
+/* Modals — always scrollable inside short/landscape mobile viewports */
 .modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 60;
   background: rgba(0, 0, 0, 0.56);
   backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   display: flex;
-  align-items: center;
+  align-items: safe center;
   justify-content: center;
-  padding: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
 }
 
 .modal-backdrop[hidden] {
@@ -1485,13 +1619,117 @@ button {
 
 .modal {
   width: 100%;
-  max-width: 410px;
+  max-width: 430px;
+  max-height: calc(100vh - 28px);
+  max-height: calc(100dvh - 28px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: auto;
   background: var(--color-surface);
   border-radius: 22px;
-  padding: 22px 22px 20px;
+  padding: 20px 20px 18px;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
   border: 1px solid var(--color-border);
   animation: screenFadeIn var(--duration-fast) var(--ease-smooth);
+}
+
+@media (max-width: 420px) {
+  .modal {
+    border-radius: 18px;
+    padding: 16px 15px 15px;
+  }
+}
+
+/* Short phone-landscape viewports (avoid stretching wide desktop/laptop windows) */
+@media (max-width: 940px) and (max-height: 580px) {
+  .hero--welcome {
+    min-height: 150px;
+  }
+
+  .hero--auth {
+    height: 82px;
+  }
+
+  .hero--auth .hero__wave {
+    height: 22px;
+  }
+
+  .hero--auth .hero__brand {
+    margin: 10px 0 0 12px;
+    padding: 3px 10px 3px 4px;
+  }
+
+  .panel--auth {
+    overflow: visible;
+    padding-top: 4px;
+    padding-bottom: max(22px, env(safe-area-inset-bottom));
+  }
+
+  .panel--welcome {
+    gap: 10px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
+  .app-stage[data-screen="welcome"],
+  .app-stage[data-screen="auth"] {
+    height: auto !important;
+    min-height: 100dvh;
+    overflow-y: auto !important;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .app-stage[data-screen="welcome"] .app-card,
+  .app-stage[data-screen="auth"] .app-card {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .app-stage[data-screen="home"],
+  .app-stage[data-screen="admin"],
+  .app-stage[data-screen="account"] {
+    padding: 0 !important;
+  }
+
+  .app-stage[data-screen="home"] .app-card,
+  .app-stage[data-screen="admin"] .app-card,
+  .app-stage[data-screen="account"] .app-card {
+    border-radius: 0 !important;
+    max-width: none !important;
+    box-shadow: none !important;
+  }
+
+  .trakex-main {
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 72px !important;
+  }
+
+  .tx-view.is-active,
+  .cc-sub.is-active,
+  .tripex-sub.is-active {
+    flex: 0 0 auto !important;
+    min-height: auto !important;
+  }
+
+  .spends-list-wrap,
+  .charts-scroll,
+  .cc-cycle-tx-scroll,
+  .trips-grid {
+    flex: 0 0 auto !important;
+    overflow-y: visible !important;
+  }
+
+  .fab-switch {
+    position: fixed !important;
+    bottom: 58px !important;
+  }
+
+  .bottom-nav {
+    padding-top: 6px;
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
 }
 
 .modal__header {

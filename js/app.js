@@ -300,7 +300,7 @@ function setAuthMode(mode, { keepNotice = false } = {}) {
     fieldPassword.hidden = false;
     inputPassword.required = true;
     inputPassword.autocomplete = "new-password";
-    inputPassword.placeholder = "8+ chars, letters, number & symbol";
+    inputPassword.placeholder = "Create a strong password";
     fieldConfirm.hidden = false;
     inputConfirm.required = true;
     formMeta.hidden = true;
@@ -934,7 +934,7 @@ async function init() {
   applyTheme(savedTheme);
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js?v=40").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=44").catch(() => {});
   }
 
   if (isConfigured) {
