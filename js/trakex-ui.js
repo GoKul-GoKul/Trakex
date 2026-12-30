@@ -465,18 +465,44 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
     refresh();
   });
 
-  // Spend Card selection + Edit / Add buttons
+  // Spend Card selection + reliable Double-Click / Double-Tap to Edit
+  // (Updates .is-selected in place instead of replacing innerHTML so native
+  // dblclick and rapid mobile taps both fire on the same DOM element.)
+  let lastTxTapId = null;
+  let lastTxTapAt = 0;
+
   spendsListEl.addEventListener("click", (e) => {
     const card = e.target.closest("[data-tx-id]");
     if (!card) return;
     const id = card.dataset.txId;
+    const now = Date.now();
+
+    if (lastTxTapId === id && now - lastTxTapAt < 400) {
+      lastTxTapId = null;
+      lastTxTapAt = 0;
+      const tx = transactions.find((t) => t.id === id);
+      if (tx) {
+        selectedTxId = tx.id;
+        openTxModal(tx);
+      }
+      return;
+    }
+
+    lastTxTapId = id;
+    lastTxTapAt = now;
     selectedTxId = selectedTxId === id ? null : id;
-    renderSpends();
+    spendsListEl.querySelectorAll("[data-tx-id]").forEach((el) => {
+      const isSel = el.dataset.txId === selectedTxId;
+      el.classList.toggle("is-selected", isSel);
+      el.setAttribute("aria-pressed", String(isSel));
+    });
   });
 
   spendsListEl.addEventListener("dblclick", (e) => {
     const card = e.target.closest("[data-tx-id]");
     if (!card) return;
+    lastTxTapId = null;
+    lastTxTapAt = 0;
     const tx = transactions.find((t) => t.id === card.dataset.txId);
     if (tx) {
       selectedTxId = tx.id;

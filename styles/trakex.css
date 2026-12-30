@@ -313,6 +313,7 @@
   border-radius: 14px;
   border: 1.5px solid var(--color-border);
   background: var(--color-surface);
+  touch-action: manipulation;
   transition: border-color var(--duration-fast), box-shadow var(--duration-fast), background var(--duration-fast);
 }
 

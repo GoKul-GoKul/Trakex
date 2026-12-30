@@ -913,17 +913,42 @@ export function createTripexController() {
     }
   });
 
+  // Trip Expense selection + reliable Double-Click / Double-Tap to Edit
+  let lastTripTapId = null;
+  let lastTripTapAt = 0;
+
   tripSpendsList.addEventListener("click", (e) => {
     const card = e.target.closest("[data-trip-tx-id]");
     if (!card) return;
     const id = card.dataset.tripTxId;
+    const now = Date.now();
+
+    if (lastTripTapId === id && now - lastTripTapAt < 400) {
+      lastTripTapId = null;
+      lastTripTapAt = 0;
+      const tx = tripExpenses.find((t) => t.id === id);
+      if (tx) {
+        selectedTripTxId = tx.id;
+        openTripTxModal(tx);
+      }
+      return;
+    }
+
+    lastTripTapId = id;
+    lastTripTapAt = now;
     selectedTripTxId = selectedTripTxId === id ? null : id;
-    renderTripDetail();
+    tripSpendsList.querySelectorAll("[data-trip-tx-id]").forEach((el) => {
+      const isSel = el.dataset.tripTxId === selectedTripTxId;
+      el.classList.toggle("is-selected", isSel);
+      el.setAttribute("aria-pressed", String(isSel));
+    });
   });
 
   tripSpendsList.addEventListener("dblclick", (e) => {
     const card = e.target.closest("[data-trip-tx-id]");
     if (!card) return;
+    lastTripTapId = null;
+    lastTripTapAt = 0;
     const tx = tripExpenses.find((t) => t.id === card.dataset.tripTxId);
     if (tx) {
       selectedTripTxId = tx.id;
