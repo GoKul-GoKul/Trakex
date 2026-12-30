@@ -3,7 +3,7 @@
 // filtered transactions, category breakdown, daily series, categories,
 // and available historical months in a single API request.
 
-import { getClient } from "./auth.js?v=13";
+import { getClient } from "./auth.js?v=14";
 
 const inrFormatter = new Intl.NumberFormat("en-IN", {
   style: "currency",

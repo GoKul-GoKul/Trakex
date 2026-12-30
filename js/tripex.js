@@ -1,6 +1,6 @@
 // Tripex Group Trips Controller
 // Supports registered app users + typed guest names (linkable to app users later!) + Search.
-import { getClient } from "./auth.js?v=13";
+import { getClient } from "./auth.js?v=14";
 import {
   formatDisplayDate,
   formatINR,
@@ -10,7 +10,7 @@ import {
   getOrCreateCategory,
   renderCategoryPie,
   toISODate
-} from "./trakex.js?v=13";
+} from "./trakex.js?v=15";
 
 const ADD_NEW_CAT_VALUE = "__ADD_NEW_CATEGORY__";
 
@@ -216,6 +216,18 @@ export function createTripexController() {
 
       trips = tripsRes.data || [];
       userChoices = usersRes.data || [];
+      // Resolve Full Name (fallback to username) for registered users via privacy-safe RPC
+      const choiceIds = userChoices.map((u) => u.id).filter(Boolean);
+      if (choiceIds.length) {
+        const { data: namesData } = await client.rpc("get_display_names", { p_user_ids: choiceIds });
+        if (Array.isArray(namesData)) {
+          const nameMap = new Map(namesData.map((r) => [r.id, r.display_name]));
+          userChoices = userChoices.map((u) => ({
+            ...u,
+            username: nameMap.get(u.id) || u.username
+          }));
+        }
+      }
       renderTripsGrid();
     } catch (err) {
       setNotice(tripexNotice, err?.message || "Failed to load trips.", "error");
@@ -432,6 +444,18 @@ export function createTripexController() {
       tripSnapshot = data;
       tripCategories = data?.categories || [];
       tripMembers = data?.members || [];
+      // Prefer Full Name for linked Tripex members when available
+      const linkedIds = tripMembers.filter((m) => m.is_linked && m.id).map((m) => m.id);
+      if (linkedIds.length) {
+        const { data: namesData } = await client.rpc("get_display_names", { p_user_ids: linkedIds });
+        if (Array.isArray(namesData)) {
+          const nameMap = new Map(namesData.map((r) => [r.id, r.display_name]));
+          tripMembers = tripMembers.map((m) => ({
+            ...m,
+            username: m.is_linked && nameMap.has(m.id) ? nameMap.get(m.id) : m.username
+          }));
+        }
+      }
       tripExpenses = data?.transactions || [];
       renderTripDateLabel();
       renderTripDetail();

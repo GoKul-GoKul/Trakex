@@ -7,19 +7,24 @@ import {
   fetchUserAccount,
   getConfig,
   getCurrentSession,
+  getPasswordChecks,
   getRememberedUser,
   isAdminUser,
+  isUsernameAvailable,
   onAuthChange,
+  resolveDisplayName,
   sendPasswordReset,
   setRememberedUser,
   signInWithIdentifier,
   signOutUser,
-  signUpWithUsername
-} from "./auth.js?v=13";
+  signUpWithUsername,
+  validatePassword,
+  validateUsername
+} from "./auth.js?v=14";
 
-import { createTrakexController } from "./trakex-ui.js?v=13";
-import { createTripexController } from "./tripex.js?v=13";
-import { createAccountController } from "./account-ui.js?v=13";
+import { createTrakexController } from "./trakex-ui.js?v=15";
+import { createTripexController } from "./tripex.js?v=15";
+import { createAccountController } from "./account-ui.js?v=15";
 
 const THEME_STORAGE_KEY = "trakex_theme";
 const VALID_THEMES = ["teal-amber", "royal-violet", "crimson-gold"];
@@ -47,10 +52,13 @@ const btnSwitchAccount = document.getElementById("btn-switch-account");
 const fieldUsername = document.getElementById("field-username");
 const labelUsername = document.getElementById("label-username");
 const inputUsername = document.getElementById("input-username");
+const usernameHint = document.getElementById("username-hint");
 const fieldEmail = document.getElementById("field-email");
 const inputEmail = document.getElementById("input-email");
 const fieldPassword = document.getElementById("field-password");
 const inputPassword = document.getElementById("input-password");
+const passwordRulesEl = document.getElementById("password-rules");
+const pwRuleEls = document.querySelectorAll("[data-pw-rule]");
 const fieldConfirm = document.getElementById("field-confirm");
 const inputConfirm = document.getElementById("input-confirm");
 const formMeta = document.getElementById("form-meta");
@@ -108,7 +116,15 @@ const trakexUI = createTrakexController({
 });
 const accountUI = createAccountController({
   onBackHome: () => enterHomeScreen(),
-  onSignOut: () => handleSignOut()
+  onSignOut: () => handleSignOut(),
+  onProfileUpdated: ({ username, fullName, email }) => {
+    const display = (fullName || "").trim() || username || email?.split("@")[0] || "Signed in";
+    currentDisplayName = display;
+    userDisplayName.textContent = display;
+    if (getRememberedUser()) {
+      setRememberedUser({ email, username, fullName }, true);
+    }
+  }
 });
 
 /* --------------------------------------------------------------------------
@@ -194,18 +210,39 @@ function formatDate(iso) {
 /* --------------------------------------------------------------------------
    Auth UI State
    -------------------------------------------------------------------------- */
+function setUsernameHint(text = "", type = "") {
+  if (!text) {
+    usernameHint.textContent = "";
+    usernameHint.className = "rule-hint";
+    usernameHint.hidden = true;
+    return;
+  }
+  usernameHint.textContent = text;
+  usernameHint.className = `rule-hint${type ? ` is-${type}` : ""}`;
+  usernameHint.hidden = false;
+}
+
+function updateSignupPasswordChecklist() {
+  const checks = getPasswordChecks(inputPassword.value);
+  pwRuleEls.forEach((el) => {
+    const key = el.dataset.pwRule;
+    el.classList.toggle("is-ok", Boolean(checks[key]));
+  });
+}
+
 function updateRememberedGreetingUI() {
   const showGreeting = authMode === "signin" && useRememberedSignIn && Boolean(rememberedUser);
   greetingCard.hidden = !showGreeting;
 
   if (showGreeting) {
-    const name = rememberedUser.username || rememberedUser.email.split("@")[0];
-    greetingAvatar.textContent = name.charAt(0).toUpperCase() || "U";
-    greetingHello.textContent = `Welcome back, ${name}`;
+    const loginName = rememberedUser.username || rememberedUser.email.split("@")[0];
+    const displayName = rememberedUser.fullName || loginName;
+    greetingAvatar.textContent = displayName.charAt(0).toUpperCase() || "U";
+    greetingHello.textContent = `Welcome back, ${displayName}`;
     greetingSub.textContent = "Enter your password to continue";
     fieldUsername.hidden = true;
     inputUsername.required = false;
-    inputUsername.value = name;
+    inputUsername.value = loginName;
   } else if (authMode === "signin") {
     fieldUsername.hidden = false;
     inputUsername.required = true;
@@ -239,12 +276,14 @@ function setAuthMode(mode, { keepNotice = false } = {}) {
     btnSubmit.textContent = "Sign in";
     authSwitchPrompt.textContent = "Don't have an Account?";
     btnSwitchMode.textContent = "Sign up";
+    passwordRulesEl.hidden = true;
+    setUsernameHint("");
     updateRememberedGreetingUI();
   } else if (mode === "signup") {
     authHeading.textContent = "Sign up";
     greetingCard.hidden = true;
     labelUsername.textContent = "Username";
-    inputUsername.placeholder = "Choose a username";
+    inputUsername.placeholder = "Letters & numbers, no spaces";
     fieldUsername.hidden = false;
     inputUsername.required = true;
     fieldEmail.hidden = false;
@@ -252,13 +291,16 @@ function setAuthMode(mode, { keepNotice = false } = {}) {
     fieldPassword.hidden = false;
     inputPassword.required = true;
     inputPassword.autocomplete = "new-password";
-    inputPassword.placeholder = "Create a password (min 6 chars)";
+    inputPassword.placeholder = "8+ chars, letters, number & symbol";
     fieldConfirm.hidden = false;
     inputConfirm.required = true;
     formMeta.hidden = true;
     btnSubmit.textContent = "Create account";
     authSwitchPrompt.textContent = "Already have an Account?";
     btnSwitchMode.textContent = "Sign in";
+    passwordRulesEl.hidden = false;
+    updateSignupPasswordChecklist();
+    setUsernameHint("3–30 characters: letters and numbers only, no spaces.");
   } else {
     authHeading.textContent = "Reset password";
     greetingCard.hidden = true;
@@ -276,6 +318,8 @@ function setAuthMode(mode, { keepNotice = false } = {}) {
     btnSubmit.textContent = "Send reset link";
     authSwitchPrompt.textContent = "Remembered your password?";
     btnSwitchMode.textContent = "Sign in";
+    passwordRulesEl.hidden = true;
+    setUsernameHint("");
   }
 }
 
@@ -327,6 +371,7 @@ function renderAdminUsers() {
     if (!query) return true;
     return (
       u.username.toLowerCase().includes(query) ||
+      (u.full_name || "").toLowerCase().includes(query) ||
       u.email.toLowerCase().includes(query) ||
       u.id.toLowerCase().includes(query)
     );
@@ -341,7 +386,8 @@ function renderAdminUsers() {
 
   adminUsersTbody.innerHTML = filtered
     .map((u) => {
-      const initial = (u.username || u.email || "U").charAt(0).toUpperCase();
+      const displayName = u.full_name || u.display_name || u.username || u.email || "User";
+      const initial = displayName.charAt(0).toUpperCase();
       const shortId = `${u.id.slice(0, 8)}…`;
       const isSelf = u.id === currentUserId;
       const rolePill =
@@ -358,7 +404,9 @@ function renderAdminUsers() {
             <div class="user-cell">
               <div class="user-cell__avatar" aria-hidden="true">${escapeHtml(initial)}</div>
               <div>
-                <div class="user-cell__name">${escapeHtml(u.username)}</div>
+                <div class="user-cell__name">${escapeHtml(displayName)}${
+                  u.full_name ? ` <span style="font-weight:600;color:var(--color-text-muted);font-size:0.74rem">@${escapeHtml(u.username)}</span>` : ""
+                }</div>
                 <div class="user-cell__meta">${rolePill}${confirmPill}</div>
               </div>
             </div>
@@ -483,24 +531,78 @@ document.querySelectorAll("[data-toggle-password]").forEach((btn) => {
     target.type = isHidden ? "text" : "password";
     btn.setAttribute("aria-pressed", String(isHidden));
     btn.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
+    if (btn.classList.contains("pw-toggle-inline")) {
+      btn.textContent = isHidden ? "Hide" : "Show";
+    }
   });
+});
+
+// Live password rules & debounced username availability check (Sign up mode)
+let usernameCheckTimer = null;
+let usernameCheckSeq = 0;
+
+inputUsername.addEventListener("input", () => {
+  if (authMode !== "signup") return;
+  const raw = inputUsername.value;
+  clearTimeout(usernameCheckTimer);
+
+  if (!raw) {
+    setUsernameHint("3–30 characters: letters and numbers only, no spaces.");
+    return;
+  }
+  const formatErr = validateUsername(raw);
+  if (formatErr) {
+    setUsernameHint(formatErr, "error");
+    return;
+  }
+  if (!isConfigured) return;
+
+  const seq = ++usernameCheckSeq;
+  setUsernameHint("Checking availability...");
+  usernameCheckTimer = setTimeout(async () => {
+    try {
+      const available = await isUsernameAvailable(raw);
+      if (seq !== usernameCheckSeq || authMode !== "signup") return;
+      if (available) {
+        setUsernameHint(`"${raw}" is available!`, "ok");
+      } else {
+        setUsernameHint(`"${raw}" is already taken.`, "error");
+      }
+    } catch {
+      if (seq !== usernameCheckSeq) return;
+      setUsernameHint("");
+    }
+  }, 350);
+});
+
+inputPassword.addEventListener("input", () => {
+  if (authMode === "signup") {
+    updateSignupPasswordChecklist();
+  }
 });
 
 authForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   showNotice("");
 
-  const username = (
+  const rawUsername =
     authMode === "signin" && useRememberedSignIn && rememberedUser
       ? rememberedUser.username
-      : inputUsername.value
-  ).trim();
+      : inputUsername.value;
+  const username = authMode === "signup" ? rawUsername : rawUsername.trim();
   const email = inputEmail.value.trim();
   const password = inputPassword.value;
   const confirmPassword = inputConfirm.value;
 
-  if (username.length < 2) {
-    showNotice("Please enter your username (at least 2 characters).", "error");
+  if (authMode === "signup") {
+    const usernameErr = validateUsername(username);
+    if (usernameErr) {
+      showNotice(usernameErr, "error");
+      inputUsername.focus();
+      return;
+    }
+  } else if (username.length < 2) {
+    showNotice("Please enter your username.", "error");
     inputUsername.focus();
     return;
   }
@@ -511,8 +613,15 @@ authForm.addEventListener("submit", async (event) => {
     return;
   }
 
-  if (authMode !== "forgot" && password.length < 6) {
-    showNotice("Password must be at least 6 characters long.", "error");
+  if (authMode === "signup") {
+    const passwordErr = validatePassword(password);
+    if (passwordErr) {
+      showNotice(passwordErr, "error");
+      inputPassword.focus();
+      return;
+    }
+  } else if (authMode === "signin" && password.length < 1) {
+    showNotice("Please enter your password.", "error");
     inputPassword.focus();
     return;
   }
@@ -538,19 +647,23 @@ authForm.addEventListener("submit", async (event) => {
         useRememberedSignIn && rememberedUser ? rememberedUser.email : username;
       const result = await signInWithIdentifier(identifier, password);
       setRememberedUser(
-        { email: result.email, username: result.username },
+        { email: result.email, username: result.username, fullName: result.fullName },
         inputRemember.checked
       );
       inputPassword.value = "";
-      enterSignedInDestination(result.user, result.username);
+      enterSignedInDestination(result.user, result.displayName || result.username);
     } else if (authMode === "signup") {
       const result = await signUpWithUsername(username, email, password);
-      setRememberedUser({ email: result.email, username: result.username }, true);
+      setRememberedUser(
+        { email: result.email, username: result.username, fullName: result.fullName },
+        true
+      );
       inputPassword.value = "";
       inputConfirm.value = "";
+      updateSignupPasswordChecklist();
 
       if (result.session) {
-        enterSignedInDestination(result.user, result.username);
+        enterSignedInDestination(result.user, result.displayName || result.username);
       } else {
         setAuthMode("signin", { keepNotice: true });
         showNotice(
@@ -589,6 +702,7 @@ async function handleSignOut({ notice = "", noticeType = "info" } = {}) {
   currentDisplayName = "Signed in";
   cachedAdminUsers = [];
   trakexUI.resetState();
+  accountUI.reset();
   btnGoAdmin.hidden = true;
   inputPassword.value = "";
   inputConfirm.value = "";
@@ -663,10 +777,21 @@ formAddUser.addEventListener("submit", async (e) => {
   e.preventDefault();
   setNotice(addUserError, "");
 
-  const username = document.getElementById("add-username").value.trim();
+  const username = document.getElementById("add-username").value;
   const email = document.getElementById("add-email").value.trim();
   const password = document.getElementById("add-password").value;
   const role = document.getElementById("add-role").value;
+
+  const usernameErr = validateUsername(username);
+  if (usernameErr) {
+    setNotice(addUserError, usernameErr, "error");
+    return;
+  }
+  const passwordErr = validatePassword(password);
+  if (passwordErr) {
+    setNotice(addUserError, passwordErr, "error");
+    return;
+  }
 
   btnSubmitAddUser.disabled = true;
   btnSubmitAddUser.textContent = "Creating...";
@@ -750,6 +875,12 @@ formResetPass.addEventListener("submit", async (e) => {
   if (!targetUserForAction) return;
   setNotice(resetPassError, "");
 
+  const passwordErr = validatePassword(resetNewPassword.value);
+  if (passwordErr) {
+    setNotice(resetPassError, passwordErr, "error");
+    return;
+  }
+
   btnSubmitResetPass.disabled = true;
   btnSubmitResetPass.textContent = "Saving...";
   try {
@@ -797,24 +928,28 @@ async function init() {
   applyTheme(savedTheme);
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js?v=13").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=15").catch(() => {});
   }
 
   if (isConfigured) {
     try {
       const session = await getCurrentSession();
       if (session?.user) {
-        let displayName =
+        let username =
           session.user.user_metadata?.username ||
           session.user.email?.split("@")[0] ||
           "Signed in";
+        let fullName = "";
+        let displayName = username;
         try {
           const account = await fetchUserAccount(session.user);
-          if (account?.username) displayName = account.username;
+          if (account?.username) username = account.username;
+          fullName = typeof account?.full_name === "string" ? account.full_name.trim() : "";
+          displayName = resolveDisplayName(account, session.user);
         } catch {
           // Keep metadata fallback
         }
-        setRememberedUser({ email: session.user.email, username: displayName }, true);
+        setRememberedUser({ email: session.user.email, username, fullName }, true);
         enterSignedInDestination(session.user, displayName);
       }
 
@@ -822,12 +957,19 @@ async function init() {
         if (
           nextSession?.user &&
           !screens.home.classList.contains("is-active") &&
-          !screens.admin.classList.contains("is-active")
+          !screens.admin.classList.contains("is-active") &&
+          !screens.account.classList.contains("is-active")
         ) {
-          const displayName =
+          let displayName =
             nextSession.user.user_metadata?.username ||
             nextSession.user.email?.split("@")[0] ||
             "Signed in";
+          try {
+            const account = await fetchUserAccount(nextSession.user);
+            displayName = resolveDisplayName(account, nextSession.user);
+          } catch {
+            // Keep metadata fallback
+          }
           enterSignedInDestination(nextSession.user, displayName);
         }
       });

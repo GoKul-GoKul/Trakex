@@ -134,7 +134,7 @@
      ```sql
      revoke execute on function public.resolve_login_email(text) from public, anon, authenticated;
      ```
-  3. Add user `timezone` (`text not null default 'Asia/Kolkata'`) to `public.user_accounts`. *(No `city` or `currency` fields on user accounts for now; user payment profile uses encrypted `user_upi_details` + `user_cards` added in `supabase/03_my_accounts_upi_and_cards.sql`.)*
+  3. Add user `timezone` (`text not null default 'Asia/Kolkata'`) to `public.user_accounts`. *(No `city` or `currency` fields on user accounts for now; user payment profile uses encrypted `user_upi_details` + `user_cards` added in `supabase/04_my_accounts_upi_and_cards.sql`.)*
   4. Update `js/auth.js` to call `/functions/v1/auth-login` instead of `resolve_login_email`, and compute today's default date using the user's local timezone consistently.
 - **Done check:** Calling `supabase.rpc('resolve_login_email', ...)` with the anon key returns `permission denied`; valid username login still works via Edge Function.
 

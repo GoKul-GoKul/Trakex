@@ -8,6 +8,59 @@
 const DEFAULT_SUPABASE_URL = "https://qsjuvcykrieufainibbc.supabase.co";
 const DEFAULT_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_jgaYeATDxgS-6gs53Zbj3g_2Y_hUifm";
 const REMEMBER_USER_KEY = "trakex_remembered_user";
+const USERNAME_REGEX = /^[A-Za-z0-9]{3,30}$/;
+
+/* --------------------------------------------------------------------------
+   Shared Strict Validation Helpers (Username & Password)
+   -------------------------------------------------------------------------- */
+export function validateUsername(raw) {
+  const value = String(raw ?? "");
+  if (!value) return "Please enter a username.";
+  if (/\s/.test(value)) return "Username cannot contain spaces.";
+  if (value.length < 3 || value.length > 30) {
+    return "Username must be between 3 and 30 characters.";
+  }
+  if (!USERNAME_REGEX.test(value)) {
+    return "Username can only contain letters (A-Z, a-z) and numbers (0-9).";
+  }
+  return null;
+}
+
+export function getPasswordChecks(raw) {
+  const value = String(raw ?? "");
+  return {
+    length: value.length >= 8,
+    hasLetter: /[A-Za-z]/.test(value),
+    hasNumber: /\d/.test(value),
+    hasSpecial: /[^A-Za-z0-9\s]/.test(value),
+    noSpaces: value.length > 0 && !/\s/.test(value)
+  };
+}
+
+export function validatePassword(raw) {
+  const value = String(raw ?? "");
+  if (!value) return "Please enter a password.";
+  if (/\s/.test(value)) return "Password cannot contain spaces.";
+  if (value.length < 8) return "Password must be at least 8 characters long.";
+  if (!/[A-Za-z]/.test(value) || !/\d/.test(value)) {
+    return "Password must include both letters and numbers.";
+  }
+  if (!/[^A-Za-z0-9\s]/.test(value)) {
+    return "Password must include at least one special character (e.g. !@#$%^&*).";
+  }
+  return null;
+}
+
+export function resolveDisplayName(account, user) {
+  const fullName = typeof account?.full_name === "string" ? account.full_name.trim() : "";
+  if (fullName) return fullName;
+  const username =
+    (typeof account?.username === "string" && account.username.trim()) ||
+    (typeof user?.user_metadata?.username === "string" && user.user_metadata.username.trim()) ||
+    "";
+  if (username) return username;
+  return user?.email?.split("@")[0] || "Signed in";
+}
 
 let supabaseClientPromise = null;
 
@@ -65,7 +118,8 @@ export function getRememberedUser() {
     if (parsed && parsed.email) {
       return {
         email: String(parsed.email),
-        username: String(parsed.username || parsed.email.split("@")[0])
+        username: String(parsed.username || parsed.email.split("@")[0]),
+        fullName: parsed.fullName ? String(parsed.fullName).trim() : ""
       };
     }
     return null;
@@ -78,9 +132,10 @@ export function setRememberedUser(user, remember) {
   try {
     if (remember && user?.email) {
       const username = (user.username || user.email.split("@")[0]).trim();
+      const fullName = typeof user.fullName === "string" ? user.fullName.trim() : "";
       localStorage.setItem(
         REMEMBER_USER_KEY,
-        JSON.stringify({ email: user.email, username })
+        JSON.stringify({ email: user.email, username, fullName })
       );
     } else {
       localStorage.removeItem(REMEMBER_USER_KEY);
@@ -100,12 +155,31 @@ export async function fetchUserAccount(user) {
 
   const { data, error } = await client
     .from("user_accounts")
-    .select("id, email, username")
+    .select("id, email, username, full_name")
     .eq("id", user.id)
     .maybeSingle();
 
   if (error) throw error;
   return data;
+}
+
+export async function isUsernameAvailable(username) {
+  const err = validateUsername(username);
+  if (err) throw new Error(err);
+
+  const client = await getClient();
+  if (!client) throw new Error("Supabase is not configured.");
+
+  const { data, error } = await client.rpc("is_username_available", {
+    p_username: username
+  });
+
+  // Fallback to existing RPC if migration 05 hasn't been run yet
+  if (error) {
+    const existing = await resolveEmailFromUsername(username);
+    return !existing;
+  }
+  return Boolean(data);
 }
 
 async function resolveEmailFromUsername(username) {
@@ -192,8 +266,10 @@ export async function signInWithIdentifier(identifier, password) {
     account?.username ||
     data.user?.user_metadata?.username ||
     (trimmed.includes("@") ? trimmed.split("@")[0] : trimmed);
+  const fullName = typeof account?.full_name === "string" ? account.full_name.trim() : "";
+  const displayName = resolveDisplayName(account, data.user);
 
-  return { session: data.session, user: data.user, email, username, account };
+  return { session: data.session, user: data.user, email, username, fullName, displayName, account };
 }
 
 export async function signUpWithUsername(username, email, password) {
@@ -202,12 +278,18 @@ export async function signUpWithUsername(username, email, password) {
     throw new Error("Unable to connect to Supabase.");
   }
 
-  const cleanUsername = username.trim();
+  const rawUsername = String(username ?? "");
+  const usernameErr = validateUsername(rawUsername);
+  if (usernameErr) throw new Error(usernameErr);
+
+  const passwordErr = validatePassword(password);
+  if (passwordErr) throw new Error(passwordErr);
+
   const cleanEmail = email.trim();
 
   // Check if username is already taken before creating auth account
-  const existingEmail = await resolveEmailFromUsername(cleanUsername).catch(() => null);
-  if (existingEmail) {
+  const available = await isUsernameAvailable(rawUsername);
+  if (!available) {
     throw new Error("That username is already taken. Please choose another.");
   }
 
@@ -215,7 +297,7 @@ export async function signUpWithUsername(username, email, password) {
     email: cleanEmail,
     password,
     options: {
-      data: { username: cleanUsername }
+      data: { username: rawUsername }
     }
   });
   if (error) throw error;
@@ -223,7 +305,7 @@ export async function signUpWithUsername(username, email, password) {
   let account = null;
   if (data.session && data.user) {
     try {
-      account = await ensureUsernameSaved(data.user, cleanUsername);
+      account = await ensureUsernameSaved(data.user, rawUsername);
     } catch {
       account = await fetchUserAccount(data.user).catch(() => null);
     }
@@ -233,9 +315,45 @@ export async function signUpWithUsername(username, email, password) {
     session: data.session,
     user: data.user,
     email: cleanEmail,
-    username: account?.username || cleanUsername,
+    username: account?.username || rawUsername,
+    fullName: typeof account?.full_name === "string" ? account.full_name.trim() : "",
+    displayName: resolveDisplayName(account, data.user),
     account
   };
+}
+
+export async function changeUserPassword({ email, currentPassword, newPassword }) {
+  const client = await getClient();
+  if (!client) {
+    throw new Error("Unable to connect to Supabase.");
+  }
+
+  if (!email) {
+    throw new Error("Could not determine your account email. Please sign in again.");
+  }
+  if (!currentPassword) {
+    throw new Error("Please enter your current password.");
+  }
+  const passwordErr = validatePassword(newPassword);
+  if (passwordErr) throw new Error(passwordErr);
+  if (currentPassword === newPassword) {
+    throw new Error("New password must be different from your current password.");
+  }
+
+  // Re-authenticate with current password before allowing update
+  const { error: verifyErr } = await client.auth.signInWithPassword({
+    email,
+    password: currentPassword
+  });
+  if (verifyErr) {
+    if (/invalid login credentials/i.test(verifyErr.message)) {
+      throw new Error("Current password is incorrect.");
+    }
+    throw verifyErr;
+  }
+
+  const { error: updateErr } = await client.auth.updateUser({ password: newPassword });
+  if (updateErr) throw updateErr;
 }
 
 export async function sendPasswordReset(identifier) {

@@ -33,7 +33,7 @@
     <link rel="stylesheet" href="./styles/theme.css?v=13" />
     <link rel="stylesheet" href="./styles/app.css?v=13" />
     <link rel="stylesheet" href="./styles/trakex.css?v=13" />
-    <link rel="stylesheet" href="./styles/tripex.css?v=13" />
+    <link rel="stylesheet" href="./styles/tripex.css?v=15" />
   </head>
   <body>
     <main class="app-stage" data-screen="welcome">
@@ -249,6 +249,7 @@
                     required
                   />
                 </div>
+                <p id="username-hint" class="rule-hint" hidden aria-live="polite"></p>
               </div>
 
               <!-- Email (Sign up only) -->
@@ -330,6 +331,13 @@
                     </svg>
                   </button>
                 </div>
+                <div id="password-rules" class="pw-rules" hidden aria-live="polite">
+                  <span class="pw-rule" data-pw-rule="length">8+ chars</span>
+                  <span class="pw-rule" data-pw-rule="hasLetter">Letter</span>
+                  <span class="pw-rule" data-pw-rule="hasNumber">Number</span>
+                  <span class="pw-rule" data-pw-rule="hasSpecial">Special char</span>
+                  <span class="pw-rule" data-pw-rule="noSpaces">No spaces</span>
+                </div>
               </div>
 
               <!-- Confirm Password (Sign up only) -->
@@ -357,7 +365,7 @@
                     name="confirmPassword"
                     placeholder="Re-enter your password"
                     autocomplete="new-password"
-                    minlength="6"
+                    minlength="8"
                   />
                   <button
                     type="button"
@@ -944,6 +952,7 @@
                 <div id="account-avatar" class="account-avatar" aria-hidden="true">U</div>
                 <div class="account-meta">
                   <h2 id="account-username" class="account-name">User</h2>
+                  <p id="account-handle" class="account-sub" hidden></p>
                   <p id="account-email" class="account-sub"></p>
                   <p id="account-since" class="account-sub"></p>
                 </div>
@@ -960,23 +969,8 @@
                     <input id="acc-phone" class="modal__input" type="tel" maxlength="20" placeholder="+91 98765..." />
                   </div>
                   <div class="field">
-                    <label class="field__label" for="acc-city">City</label>
-                    <input id="acc-city" class="modal__input" type="text" maxlength="60" placeholder="e.g. Coimbatore" />
-                  </div>
-                </div>
-                <div class="account-grid-2">
-                  <div class="field">
                     <label class="field__label" for="acc-dob">Date of Birth</label>
                     <input id="acc-dob" class="modal__input" type="date" />
-                  </div>
-                  <div class="field">
-                    <label class="field__label" for="acc-currency">Currency</label>
-                    <select id="acc-currency" class="modal__select">
-                      <option value="INR" selected>INR (₹)</option>
-                      <option value="USD">USD ($)</option>
-                      <option value="EUR">EUR (€)</option>
-                      <option value="GBP">GBP (£)</option>
-                    </select>
                   </div>
                 </div>
                 <div class="field">
@@ -987,6 +981,168 @@
                   Save Profile
                 </button>
               </form>
+
+              <!-- Encrypted UPI ID Section -->
+              <div class="account-form-card">
+                <div class="acc-card__head">
+                  <h3 class="acc-card__title">UPI ID</h3>
+                  <span class="enc-badge" title="Encrypted with AES-256-GCM before storage">
+                    AES-256-GCM
+                  </span>
+                </div>
+
+                <div id="upi-display-box" class="upi-display" hidden>
+                  <div class="upi-value-row">
+                    <span id="upi-value-text" class="upi-value-text">••••</span>
+                    <button
+                      type="button"
+                      id="btn-toggle-upi"
+                      class="btn-xs"
+                      aria-pressed="false"
+                    >
+                      Show
+                    </button>
+                  </div>
+                  <div class="upi-actions">
+                    <button type="button" id="btn-edit-upi" class="btn-xs">Edit</button>
+                    <button type="button" id="btn-delete-upi" class="btn-xs btn-xs--danger">Remove</button>
+                  </div>
+                </div>
+
+                <form id="form-upi" class="upi-form" novalidate>
+                  <div class="field">
+                    <label class="field__label" for="input-upi-id">UPI ID</label>
+                    <input
+                      id="input-upi-id"
+                      class="modal__input"
+                      type="text"
+                      inputmode="email"
+                      autocomplete="off"
+                      spellcheck="false"
+                      maxlength="320"
+                      placeholder="e.g. name@okaxis or 9876543210@ybl"
+                      required
+                    />
+                  </div>
+                  <div class="upi-form__actions">
+                    <button type="button" id="btn-cancel-upi" class="btn-outline" hidden>Cancel</button>
+                    <button type="submit" id="btn-save-upi" class="btn-primary btn-primary--compact">
+                      Save encrypted
+                    </button>
+                  </div>
+                </form>
+
+                <p class="acc-note">
+                  Stored encrypted with <strong>AES-256-GCM</strong> (random 96-bit IV + user-bound auth tag) and decrypted only when you open this page.
+                </p>
+              </div>
+
+              <!-- Cards Section -->
+              <div class="account-form-card">
+                <div class="acc-card__head">
+                  <h3 class="acc-card__title">
+                    Cards
+                    <span id="cards-count" class="spends-count"></span>
+                  </h3>
+                  <button
+                    type="button"
+                    id="btn-add-card"
+                    class="icon-action icon-action--add-sm"
+                  >
+                    + Add Card
+                  </button>
+                </div>
+
+                <div id="cards-list" class="cards-list">
+                  <div class="cards-empty">Loading your cards...</div>
+                </div>
+
+                <p class="acc-note">
+                  Only your <strong>bank name</strong> and <strong>card nickname</strong> are saved. Never enter card numbers, expiry dates, or CVV.
+                </p>
+              </div>
+
+              <!-- Change Password Section -->
+              <div class="account-form-card">
+                <div class="acc-card__head">
+                  <h3 class="acc-card__title">Change Password</h3>
+                </div>
+                <div id="change-pw-notice" class="notice" role="status" aria-live="polite"></div>
+                <form id="form-change-password" class="upi-form" novalidate>
+                  <div class="field">
+                    <label class="field__label" for="acc-current-password">Current Password</label>
+                    <div class="pw-input-wrap">
+                      <input
+                        id="acc-current-password"
+                        class="modal__input"
+                        type="password"
+                        autocomplete="current-password"
+                        placeholder="Enter current password"
+                        required
+                      />
+                      <button
+                        type="button"
+                        class="pw-toggle-inline"
+                        data-toggle-password="acc-current-password"
+                        aria-label="Show current password"
+                        aria-pressed="false"
+                      >Show</button>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="acc-new-password">New Password</label>
+                    <div class="pw-input-wrap">
+                      <input
+                        id="acc-new-password"
+                        class="modal__input"
+                        type="password"
+                        autocomplete="new-password"
+                        placeholder="Min 8 chars, letters, number &amp; symbol"
+                        minlength="8"
+                        required
+                      />
+                      <button
+                        type="button"
+                        class="pw-toggle-inline"
+                        data-toggle-password="acc-new-password"
+                        aria-label="Show new password"
+                        aria-pressed="false"
+                      >Show</button>
+                    </div>
+                    <div id="acc-password-rules" class="pw-rules" aria-live="polite">
+                      <span class="pw-rule" data-acc-pw-rule="length">8+ chars</span>
+                      <span class="pw-rule" data-acc-pw-rule="hasLetter">Letter</span>
+                      <span class="pw-rule" data-acc-pw-rule="hasNumber">Number</span>
+                      <span class="pw-rule" data-acc-pw-rule="hasSpecial">Special char</span>
+                      <span class="pw-rule" data-acc-pw-rule="noSpaces">No spaces</span>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="acc-confirm-password">Confirm New Password</label>
+                    <div class="pw-input-wrap">
+                      <input
+                        id="acc-confirm-password"
+                        class="modal__input"
+                        type="password"
+                        autocomplete="new-password"
+                        placeholder="Re-enter new password"
+                        minlength="8"
+                        required
+                      />
+                      <button
+                        type="button"
+                        class="pw-toggle-inline"
+                        data-toggle-password="acc-confirm-password"
+                        aria-label="Show confirm new password"
+                        aria-pressed="false"
+                      >Show</button>
+                    </div>
+                  </div>
+                  <button type="submit" id="btn-change-password" class="btn-primary">
+                    Update Password
+                  </button>
+                </form>
+              </div>
             </div>
           </div>
         </section>
@@ -1149,7 +1305,7 @@
           <div id="add-user-error" class="notice notice--error" role="alert"></div>
           <div class="field">
             <label class="field__label" for="add-username">Username</label>
-            <input id="add-username" class="modal__input" type="text" required minlength="2" maxlength="30" placeholder="e.g. rahul" />
+            <input id="add-username" class="modal__input" type="text" required minlength="3" maxlength="30" placeholder="e.g. rahul123 (letters &amp; numbers, no spaces)" />
           </div>
           <div class="field">
             <label class="field__label" for="add-email">Email (optional)</label>
@@ -1157,7 +1313,7 @@
           </div>
           <div class="field">
             <label class="field__label" for="add-password">Password</label>
-            <input id="add-password" class="modal__input" type="password" required minlength="6" placeholder="Minimum 6 characters" />
+            <input id="add-password" class="modal__input" type="password" required minlength="8" placeholder="8+ chars, letters, number &amp; special char" />
           </div>
           <div class="field">
             <label class="field__label" for="add-role">Role</label>
@@ -1188,7 +1344,7 @@
           <div id="reset-pass-error" class="notice notice--error" role="alert"></div>
           <div class="field">
             <label class="field__label" for="reset-new-password">New password</label>
-            <input id="reset-new-password" class="modal__input" type="password" required minlength="6" placeholder="Minimum 6 characters" />
+            <input id="reset-new-password" class="modal__input" type="password" required minlength="8" placeholder="8+ chars, letters, number &amp; special char" />
           </div>
           <div class="modal__actions">
             <button type="button" class="btn-outline" data-close-modal="modal-reset-password">Cancel</button>
@@ -1330,6 +1486,50 @@
       </div>
     </div>
 
-    <script type="module" src="./js/app.js?v=13"></script>
+    <!-- Modal: Add / Edit Card -->
+    <div id="modal-card" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-card-title">
+        <div class="modal__header">
+          <h3 id="modal-card-title" class="modal__title">Add Card</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-card" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <form id="form-card" class="modal__form">
+          <div id="card-modal-error" class="notice notice--error" role="alert"></div>
+
+          <div class="field">
+            <label class="field__label" for="card-bank">Bank Name</label>
+            <select id="card-bank" class="modal__select" required></select>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="card-name">Card Name</label>
+            <input
+              id="card-name"
+              class="modal__input"
+              type="text"
+              required
+              maxlength="80"
+              placeholder="e.g. Millennia Credit Card, Fuel Debit"
+            />
+          </div>
+
+          <p class="acc-note" style="margin-top:0">
+            Do <strong>not</strong> enter your card number, expiry date, or CVV.
+          </p>
+
+          <div class="modal-actions-split">
+            <button type="button" id="btn-delete-card" class="btn-danger" hidden>Delete</button>
+            <div class="modal-actions-right">
+              <button type="button" class="btn-outline" data-close-modal="modal-card">Cancel</button>
+              <button type="submit" id="btn-save-card" class="btn-primary btn-primary--compact">Save Card</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="./js/app.js?v=15"></script>
   </body>
 </html>

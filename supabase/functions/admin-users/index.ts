@@ -25,6 +25,31 @@ function getErrMessage(err: unknown): string {
   return String(err || "Unexpected server error.");
 }
 
+const USERNAME_REGEX = /^[A-Za-z0-9]{3,30}$/;
+
+function validateUsernameRule(raw: string): string | null {
+  if (!raw) return "Username is required.";
+  if (/\s/.test(raw)) return "Username cannot contain spaces.";
+  if (raw.length < 3 || raw.length > 30) return "Username must be 3 to 30 characters.";
+  if (!USERNAME_REGEX.test(raw)) {
+    return "Username can only contain letters (A-Z, a-z) and numbers (0-9).";
+  }
+  return null;
+}
+
+function validatePasswordRule(raw: string): string | null {
+  if (!raw) return "Password is required.";
+  if (/\s/.test(raw)) return "Password cannot contain spaces.";
+  if (raw.length < 8) return "Password must be at least 8 characters long.";
+  if (!/[A-Za-z]/.test(raw) || !/\d/.test(raw)) {
+    return "Password must include both letters and numbers.";
+  }
+  if (!/[^A-Za-z0-9\s]/.test(raw)) {
+    return "Password must include at least one special character (e.g. !@#$%^&*).";
+  }
+  return null;
+}
+
 function sanitizeEmail(rawEmail: string, username: string): string {
   const trimmed = rawEmail.trim().toLowerCase();
   if (trimmed) return trimmed;
@@ -87,14 +112,16 @@ Deno.serve(async (req: Request) => {
 
       const { data: accountsData, error: accErr } = await adminClient
         .from("user_accounts")
-        .select("id, username, email, created_at, updated_at");
+        .select("id, username, full_name, email, created_at, updated_at");
       if (accErr) throw accErr;
 
       const accountMap = new Map(
-        (accountsData || []).map((row: { id: string; username?: string; email?: string }) => [
-          row.id,
-          row
-        ])
+        (accountsData || []).map(
+          (row: { id: string; username?: string; full_name?: string | null; email?: string }) => [
+            row.id,
+            row
+          ]
+        )
       );
       const nowMs = Date.now();
       const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
@@ -107,9 +134,15 @@ Deno.serve(async (req: Request) => {
             acc?.username ||
             (typeof u.user_metadata?.username === "string" ? u.user_metadata.username : null) ||
             (u.email ? u.email.split("@")[0] : "user");
+          const full_name =
+            typeof acc?.full_name === "string" && acc.full_name.trim()
+              ? acc.full_name.trim()
+              : null;
           return {
             id: u.id,
             username,
+            full_name,
+            display_name: full_name || username,
             email: u.email || acc?.email || "",
             role,
             created_at: u.created_at,
@@ -140,19 +173,21 @@ Deno.serve(async (req: Request) => {
 
     if (req.method === "POST") {
       const body = await req.json();
-      const username = String(body.username || "").trim();
-      const password = String(body.password || "");
+      const username = String(body.username ?? "");
+      const password = String(body.password ?? "");
       const role = body.role === "admin" ? "admin" : "user";
-      const email = sanitizeEmail(String(body.email || ""), username);
+      const email = sanitizeEmail(String(body.email || ""), username.trim());
 
-      if (username.length < 2 || username.length > 30) {
-        return jsonResponse({ error: "Username must be 2 to 30 characters." }, 400);
+      const usernameErr = validateUsernameRule(username);
+      if (usernameErr) {
+        return jsonResponse({ error: usernameErr }, 400);
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return jsonResponse({ error: "Please enter a valid email address." }, 400);
       }
-      if (password.length < 6) {
-        return jsonResponse({ error: "Password must be at least 6 characters." }, 400);
+      const passwordErr = validatePasswordRule(password);
+      if (passwordErr) {
+        return jsonResponse({ error: passwordErr }, 400);
       }
 
       const { data: existingUsername } = await adminClient
@@ -216,8 +251,9 @@ Deno.serve(async (req: Request) => {
 
       const updates: Record<string, unknown> = {};
       if (newPassword !== undefined) {
-        if (newPassword.length < 6) {
-          return jsonResponse({ error: "New password must be at least 6 characters." }, 400);
+        const passwordErr = validatePasswordRule(newPassword);
+        if (passwordErr) {
+          return jsonResponse({ error: passwordErr }, 400);
         }
         updates.password = newPassword;
       }
