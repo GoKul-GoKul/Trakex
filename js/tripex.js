@@ -87,11 +87,6 @@ export function createTripexController() {
   const btnTripFindUser = document.getElementById("btn-trip-find-user");
   const tripUserSearchResult = document.getElementById("trip-user-search-result");
   const tripMembersChecklist = document.getElementById("trip-members-checklist");
-  const tripGuestInput = document.getElementById("trip-guest-input");
-  const btnAddGuest = document.getElementById("btn-add-guest");
-  const tripGuestsList = document.getElementById("trip-guests-list");
-  const tripLinkSection = document.getElementById("trip-link-section");
-  const tripLinkRows = document.getElementById("trip-link-rows");
   const btnDeleteTrip = document.getElementById("btn-delete-trip");
   const btnSaveTrip = document.getElementById("btn-save-trip");
 
@@ -257,7 +252,6 @@ export function createTripexController() {
   let editingTripId = null;
   let editingTripTxId = null;
   let pendingMemberIds = new Set();
-  let pendingGuestNames = [];
   let lastValidCatId = "";
   let confirmDeleteTrip = false;
   let confirmDeleteTripTx = false;
@@ -398,52 +392,6 @@ export function createTripexController() {
           </label>
         `;
       })
-      .join("");
-  }
-
-  function renderGuestChips() {
-    if (!pendingGuestNames.length) {
-      tripGuestsList.innerHTML = "";
-      return;
-    }
-    tripGuestsList.innerHTML = pendingGuestNames
-      .map(
-        (name, idx) => `
-        <span class="guest-chip">
-          <span>${escapeHtml(name)}</span>
-          <button type="button" data-remove-guest="${idx}" aria-label="Remove ${escapeHtml(name)}">&times;</button>
-        </span>
-      `
-      )
-      .join("");
-  }
-
-  function renderLinkRows() {
-    const unlinked = editingTripId
-      ? (tripMembers || []).filter((m) => !m.is_linked)
-      : [];
-    if (!unlinked.length) {
-      tripLinkSection.hidden = true;
-      return;
-    }
-    tripLinkSection.hidden = false;
-    const opts = userChoices
-      .map((u) => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.username)}</option>`)
-      .join("");
-
-    tripLinkRows.innerHTML = unlinked
-      .map(
-        (g) => `
-        <div class="link-row">
-          <span class="link-row__name">${escapeHtml(g.username)}</span>
-          <select class="modal__select modal__select--sm" data-link-select="${escapeHtml(g.member_id)}">
-            <option value="">Assign user...</option>
-            ${opts}
-          </select>
-          <button type="button" class="btn-xs" data-link-btn="${escapeHtml(g.member_id)}">Link</button>
-        </div>
-      `
-      )
       .join("");
   }
 
@@ -712,7 +660,7 @@ export function createTripexController() {
       renderTripDateLabel();
       renderTripDetail();
       if (subScreen === "charts") renderTripCharts();
-      if (!modalTrip.hidden && editingTripId) renderLinkRows();
+      if (!modalTrip.hidden) renderMemberChecklist();
     } catch (err) {
       setNotice(tripexNotice, err?.message || "Failed to load trip details.", "error");
     }
@@ -725,7 +673,6 @@ export function createTripexController() {
     tripMemberSearch.value = "";
     tripUserSearchResult.hidden = true;
     tripUserSearchResult.innerHTML = "";
-    tripGuestInput.value = "";
 
     pendingMemberIds = new Set(
       tripInfo
@@ -733,10 +680,6 @@ export function createTripexController() {
         : [currentUserId]
     );
     if (currentUserId) pendingMemberIds.add(currentUserId);
-
-    pendingGuestNames = tripInfo
-      ? tripMembers.filter((m) => !m.is_linked).map((m) => m.username)
-      : [];
 
     if (tripInfo) {
       editingTripId = tripInfo.id;
@@ -757,8 +700,6 @@ export function createTripexController() {
     }
 
     renderMemberChecklist();
-    renderGuestChips();
-    renderLinkRows();
     modalTrip.hidden = false;
     inputTripName.focus();
   }
@@ -777,12 +718,30 @@ export function createTripexController() {
     }
   }
 
+  function canEditTripTx(tx) {
+    if (!tx) return false;
+    if (tx.paid_by && tx.paid_by === currentUserId) return true;
+    const myMember = tripMembers.find((m) => m.id === currentUserId);
+    if (myMember && tx.paid_by_member_id && tx.paid_by_member_id === myMember.member_id) return true;
+    return false;
+  }
+
   function openTripTxModal(tx = null) {
+    if (tx && !canEditTripTx(tx)) {
+      setNotice(tripexNotice, "Only the person who paid for this expense can edit or delete it.", "info");
+      return;
+    }
     setNotice(tripTxErr, "");
     tripNewCatBox.hidden = true;
     tripNewCatName.value = "";
     confirmDeleteTripTx = false;
     btnDeleteTripTx.textContent = "Delete";
+
+    const tripObj = tripSnapshot?.trip || trips.find((t) => t.id === activeTripId) || null;
+    if (tripObj?.start_date) tripTxDate.min = tripObj.start_date;
+    else tripTxDate.removeAttribute("min");
+    if (tripObj?.end_date) tripTxDate.max = tripObj.end_date;
+    else tripTxDate.removeAttribute("max");
 
     tripTxPaidBy.innerHTML = tripMembers
       .map((m) => {
@@ -807,7 +766,10 @@ export function createTripexController() {
       btnSaveTripTx.textContent = "Save";
       btnDeleteTripTx.hidden = true;
       tripTxDesc.value = "";
-      tripTxDate.value = toISODate(new Date());
+      let defaultDate = toISODate(new Date());
+      if (tripObj?.start_date && defaultDate < tripObj.start_date) defaultDate = tripObj.start_date;
+      if (tripObj?.end_date && defaultDate > tripObj.end_date) defaultDate = tripObj.end_date;
+      tripTxDate.value = defaultDate;
       tripTxAmount.value = "";
       const meMember = tripMembers.find((m) => m.id === currentUserId) || tripMembers[0];
       tripTxPaidBy.value = meMember?.member_id || "";
@@ -1077,69 +1039,6 @@ export function createTripexController() {
     else pendingMemberIds.delete(cb.value);
   });
 
-  function addGuestName() {
-    const clean = tripGuestInput.value.trim();
-    if (!clean) return;
-    const exists = pendingGuestNames.some((n) => n.toLowerCase() === clean.toLowerCase());
-    if (!exists) {
-      pendingGuestNames.push(clean);
-      renderGuestChips();
-    }
-    tripGuestInput.value = "";
-    tripGuestInput.focus();
-  }
-
-  btnAddGuest.addEventListener("click", addGuestName);
-  tripGuestInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      addGuestName();
-    }
-  });
-
-  tripGuestsList.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-remove-guest]");
-    if (!btn) return;
-    pendingGuestNames.splice(Number(btn.dataset.removeGuest), 1);
-    renderGuestChips();
-  });
-
-  // Inline link unlinked guest → real Trakex user
-  tripLinkRows.addEventListener("click", async (e) => {
-    const btn = e.target.closest("[data-link-btn]");
-    if (!btn || !editingTripId) return;
-    const guestMemberId = btn.dataset.linkBtn;
-    const sel = tripLinkRows.querySelector(`[data-link-select="${guestMemberId}"]`);
-    const targetUserId = sel?.value;
-    if (!targetUserId) {
-      setNotice(tripModalErr, "Choose an app user to link this guest to.", "error");
-      return;
-    }
-    btn.disabled = true;
-    btn.textContent = "Linking...";
-    try {
-      const client = await getClient();
-      const { error } = await client.rpc("link_trip_guest_to_user", {
-        p_trip_id: editingTripId,
-        p_guest_member_id: guestMemberId,
-        p_target_user_id: targetUserId
-      });
-      if (error) throw error;
-      pendingMemberIds.add(targetUserId);
-      await loadTripSnapshot();
-      pendingGuestNames = tripMembers.filter((m) => !m.is_linked).map((m) => m.username);
-      renderMemberChecklist();
-      renderGuestChips();
-      renderLinkRows();
-      setNotice(tripModalErr, "Guest linked and expenses transferred!", "success");
-    } catch (err) {
-      setNotice(tripModalErr, err?.message || "Could not link guest.", "error");
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "Link";
-    }
-  });
-
   btnNewTrip.addEventListener("click", () => openTripModal(null));
 
   tripsGrid.addEventListener("click", (e) => {
@@ -1254,7 +1153,7 @@ export function createTripexController() {
           p_start_date: sDate,
           p_end_date: eDate,
           p_member_ids: memberIds,
-          p_guest_names: pendingGuestNames
+          p_guest_names: []
         });
         if (error) throw error;
         modalTrip.hidden = true;
@@ -1267,7 +1166,7 @@ export function createTripexController() {
           p_start_date: sDate,
           p_end_date: eDate,
           p_member_ids: memberIds,
-          p_guest_names: pendingGuestNames
+          p_guest_names: []
         });
         if (error) throw error;
         modalTrip.hidden = true;
@@ -1328,6 +1227,10 @@ export function createTripexController() {
       lastTripTapAt = 0;
       const tx = tripExpenses.find((t) => t.id === id);
       if (tx) {
+        if (!canEditTripTx(tx)) {
+          setNotice(tripexNotice, "Only the person who paid for this expense can edit or delete it.", "info");
+          return;
+        }
         selectedTripTxId = tx.id;
         openTripTxModal(tx);
       }
@@ -1351,6 +1254,10 @@ export function createTripexController() {
     lastTripTapAt = 0;
     const tx = tripExpenses.find((t) => t.id === card.dataset.tripTxId);
     if (tx) {
+      if (!canEditTripTx(tx)) {
+        setNotice(tripexNotice, "Only the person who paid for this expense can edit or delete it.", "info");
+        return;
+      }
       selectedTripTxId = tx.id;
       openTripTxModal(tx);
     }
@@ -1406,6 +1313,26 @@ export function createTripexController() {
       spent_date: tripTxDate.value,
       amount: Number(tripTxAmount.value)
     };
+    const tripObj = tripSnapshot?.trip || trips.find((t) => t.id === activeTripId) || null;
+    if (!payload.spent_date) {
+      setNotice(tripTxErr, "Choose a valid expense date.", "error");
+      return;
+    }
+    if (tripObj?.start_date && payload.spent_date < tripObj.start_date) {
+      const rangeMsg = tripObj.end_date
+        ? `${tripObj.start_date} to ${tripObj.end_date}`
+        : `on or after ${tripObj.start_date}`;
+      setNotice(tripTxErr, `Date must be within trip dates (${rangeMsg}). Update dates in Edit Trip if needed.`, "error");
+      return;
+    }
+    if (tripObj?.end_date && payload.spent_date > tripObj.end_date) {
+      setNotice(
+        tripTxErr,
+        `Date must be within trip dates (${tripObj.start_date} to ${tripObj.end_date}). Revise the end date in Edit Trip if needed.`,
+        "error"
+      );
+      return;
+    }
     if (!payload.description || !Number.isFinite(payload.amount) || payload.amount <= 0) {
       setNotice(tripTxErr, "Enter a valid description and amount > 0.", "error");
       return;
@@ -1420,13 +1347,16 @@ export function createTripexController() {
     try {
       const client = await getClient();
       if (editingTripTxId) {
+        const existing = tripExpenses.find((t) => t.id === editingTripTxId);
+        if (!canEditTripTx(existing)) {
+          setNotice(tripTxErr, "Only the person who paid for this expense can edit or delete it.", "error");
+          return;
+        }
         const { error } = await client.from("trip_expenses").update(payload).eq("id", editingTripTxId);
         if (error) throw error;
       } else {
         const { error } = await client.from("trip_expenses").insert(payload);
         if (error) throw error;
-        if (payload.spent_date < startDate) startDate = payload.spent_date;
-        if (payload.spent_date > endDate) endDate = payload.spent_date;
       }
       modalTripTx.hidden = true;
       await loadTripSnapshot();
@@ -1440,6 +1370,11 @@ export function createTripexController() {
 
   btnDeleteTripTx.addEventListener("click", async () => {
     if (!editingTripTxId) return;
+    const existing = tripExpenses.find((t) => t.id === editingTripTxId);
+    if (!canEditTripTx(existing)) {
+      setNotice(tripTxErr, "Only the person who paid for this expense can edit or delete it.", "error");
+      return;
+    }
     if (!confirmDeleteTripTx) {
       confirmDeleteTripTx = true;
       btnDeleteTripTx.textContent = "Confirm?";
