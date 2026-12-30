@@ -328,25 +328,29 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
     totalCreditEl.textContent = formatINR(totals.credit);
     totalDebitEl.textContent = formatINR(totals.debit);
     totalCcSpendsEl.textContent = formatINR(totals.cc_spends || 0);
+    // Show ONLY cash-flow transactions (Income, Cash, UPI, Debit Card, Paid CC Bills).
+    // Individual Credit Card swipes live strictly inside the CC Spends view.
+    const dailyTransactions = transactions.filter((t) => !t.is_credit_card);
+
     spendsCountEl.textContent =
-      transactions.length > 0 ? `(${transactions.length})` : "";
+      dailyTransactions.length > 0 ? `(${dailyTransactions.length})` : "";
 
     // Ensure selected transaction still exists in current range
-    if (selectedTxId && !transactions.some((t) => t.id === selectedTxId)) {
+    if (selectedTxId && !dailyTransactions.some((t) => t.id === selectedTxId)) {
       selectedTxId = null;
     }
 
-    if (transactions.length === 0) {
+    if (dailyTransactions.length === 0) {
       spendsListEl.innerHTML = `
         <div class="spends-empty">
           <strong>No spends in this range</strong>
-          <span>Tap <b>+</b> above to add your first Credit or Debit entry.</span>
+          <span>Tap <b>+</b> below to add an Income or Expense entry.</span>
         </div>
       `;
       return;
     }
 
-    spendsListEl.innerHTML = transactions
+    spendsListEl.innerHTML = dailyTransactions
       .map((t) => {
         const isCredit = t.type === "credit";
         const isSelected = t.id === selectedTxId;
@@ -1205,12 +1209,61 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
     }
   }
 
+  let lastCcTxTapId = null;
+  let lastCcTxTapAt = 0;
+
+  function openCcTxById(txId) {
+    if (!txId) return;
+    // Find full tx row (including category_id & card_id) across loaded CC cycles
+    let found = null;
+    for (const c of ccCycles) {
+      const match = (c.transactions || []).find((t) => t.id === txId);
+      if (match) {
+        found = match;
+        break;
+      }
+    }
+    if (!found) return;
+    const catMatch = categories.find(
+      (cat) => cat.name.toLowerCase() === String(found.category_name || "").toLowerCase()
+    );
+    openTxModal({
+      ...found,
+      category_id: found.category_id || catMatch?.id || "",
+      payment_type: "card",
+      card_id: activeCcCardId
+    });
+  }
+
   ccCycleTxList.addEventListener("click", (e) => {
     const payBtn = e.target.closest("[data-mark-paid-cycle]");
-    if (!payBtn) return;
-    const cycleEnd = payBtn.dataset.markPaidCycle;
-    const cycle = ccCycles.find((c) => c.cycle_end === cycleEnd);
-    handleMarkCyclePaid(cycle, payBtn);
+    if (payBtn) {
+      const cycleEnd = payBtn.dataset.markPaidCycle;
+      const cycle = ccCycles.find((c) => c.cycle_end === cycleEnd);
+      handleMarkCyclePaid(cycle, payBtn);
+      return;
+    }
+
+    const row = e.target.closest("[data-cc-tx-id]");
+    if (!row) return;
+    const id = row.dataset.ccTxId;
+    const now = Date.now();
+    if (lastCcTxTapId === id && now - lastCcTxTapAt < 400) {
+      lastCcTxTapId = null;
+      lastCcTxTapAt = 0;
+      openCcTxById(id);
+      return;
+    }
+    lastCcTxTapId = id;
+    lastCcTxTapAt = now;
+  });
+
+  ccCycleTxList.addEventListener("dblclick", (e) => {
+    const row = e.target.closest("[data-cc-tx-id]");
+    if (!row) return;
+    lastCcTxTapId = null;
+    lastCcTxTapAt = 0;
+    openCcTxById(row.dataset.ccTxId);
   });
 
   return {
