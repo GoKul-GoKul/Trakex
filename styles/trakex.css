@@ -260,8 +260,26 @@
 
 .cc-card-tab__meta {
   font-size: 0.68rem;
-  opacity: 0.82;
+  opacity: 0.88;
   white-space: nowrap;
+}
+
+.cc-tab-pay-btn {
+  margin-top: 4px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  border: none;
+  font-size: 0.66rem;
+  font-weight: 800;
+  background: var(--color-primary);
+  color: var(--color-text-on-primary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cc-card-tab.is-active .cc-tab-pay-btn {
+  background: var(--color-accent);
+  color: var(--color-primary-dark);
 }
 
 .cc-cycle-box {

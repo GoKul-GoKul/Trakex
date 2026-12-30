@@ -931,6 +931,8 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
     `;
   }
 
+  let pendingTabPayCardId = null;
+
   function renderCcCardTabs() {
     if (!creditCardsSummary.length) {
       ccCardsTabs.innerHTML = `<div class="cards-empty" style="width:100%">No credit cards saved yet. Add a Credit Card in <strong>My Account</strong> to track statement cycles.</div>`;
@@ -942,11 +944,22 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
     ccCardsTabs.innerHTML = creditCardsSummary
       .map((card) => {
         const active = card.card_id === activeCcCardId;
+        const hasUnpaid = !card.prev_is_paid && Number(card.prev_bill_amount || 0) > 0;
+        const isConfirming = pendingTabPayCardId === card.card_id;
         return `
-          <button type="button" class="cc-card-tab ${active ? "is-active" : ""}" data-cc-card-id="${escapeHtml(card.card_id)}">
+          <div class="cc-card-tab ${active ? "is-active" : ""}" data-cc-card-id="${escapeHtml(card.card_id)}" role="button" tabindex="0">
             <span class="cc-card-tab__name">${escapeHtml(card.card_name)}</span>
-            <span class="cc-card-tab__meta">${escapeHtml(formatINRCompact(card.current_amount || 0))} &middot; Stmt ${card.statement_day}</span>
-          </button>
+            ${
+              hasUnpaid
+                ? `<span class="cc-card-tab__meta">Bill: ${escapeHtml(formatINR(card.prev_bill_amount))}</span>
+                   <button
+                     type="button"
+                     class="cc-tab-pay-btn"
+                     data-tab-pay-card="${escapeHtml(card.card_id)}"
+                   >${isConfirming ? "Confirm Paid?" : "Mark as Paid"}</button>`
+                : `<span class="cc-card-tab__meta">No bill due</span>`
+            }
+          </div>
         `;
       })
       .join("");
@@ -1116,11 +1129,17 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
       const data = await fetchCreditCardCycles(cardId);
       ccCycles = data?.cycles || [];
       activeCcCycleValue = "overview";
+      // Exclude Current & Previous from individual dropdown entries since
+      // "Current & Previous" already covers both without duplication.
+      const curr = ccCycles.find((c) => c.is_current) || ccCycles[0];
+      const prev = ccCycles.find((c) => c !== curr) || null;
+      const olderOptions = ccCycles
+        .map((c, idx) => ({ c, idx }))
+        .filter(({ c }) => c !== curr && c !== prev)
+        .map(({ c, idx }) => `<option value="${idx}">${escapeHtml(formatCycleLabel(c))}</option>`)
+        .join("");
       ccCycleSelect.innerHTML =
-        `<option value="overview">Current &amp; Previous</option>` +
-        ccCycles
-          .map((c, idx) => `<option value="${idx}">${escapeHtml(formatCycleLabel(c))}</option>`)
-          .join("");
+        `<option value="overview">Current &amp; Previous</option>` + olderOptions;
       renderSelectedCcCycle();
     } catch (err) {
       showNotice(ccModalNotice, err?.message || "Run supabase/08_credit_card_cycles_and_bills.sql to enable Credit Card bills.", "error");
@@ -1167,9 +1186,42 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
     }
   });
 
-  ccCardsTabs.addEventListener("click", (e) => {
+  ccCardsTabs.addEventListener("click", async (e) => {
+    const payBtn = e.target.closest("[data-tab-pay-card]");
+    if (payBtn) {
+      e.stopPropagation();
+      const cardId = payBtn.dataset.tabPayCard;
+      const card = creditCardsSummary.find((c) => c.card_id === cardId);
+      if (!card) return;
+      if (pendingTabPayCardId !== cardId) {
+        pendingTabPayCardId = cardId;
+        renderCcCardTabs();
+        return;
+      }
+      payBtn.disabled = true;
+      payBtn.textContent = "Recording...";
+      showNotice(ccModalNotice, "");
+      try {
+        await markCreditCardBillPaid({
+          cardId: card.card_id,
+          cycleStart: card.prev_cycle_start,
+          cycleEnd: card.prev_cycle_end
+        });
+        pendingTabPayCardId = null;
+        await refresh({ quiet: true });
+        await loadCyclesForCard(activeCcCardId || card.card_id);
+        showNotice(ccModalNotice, `Bill for "${card.card_name}" marked as Paid via UPI!`, "success");
+      } catch (err) {
+        pendingTabPayCardId = null;
+        showNotice(ccModalNotice, err?.message || "Could not mark bill as paid.", "error");
+        renderCcCardTabs();
+      }
+      return;
+    }
+
     const tab = e.target.closest("[data-cc-card-id]");
     if (!tab) return;
+    pendingTabPayCardId = null;
     loadCyclesForCard(tab.dataset.ccCardId);
   });
 
