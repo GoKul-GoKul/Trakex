@@ -22,7 +22,7 @@ import {
   saveEncryptedUpi,
   searchUserForFriend,
   updateUserCard
-} from "./accounts.js?v=17";
+} from "./accounts.js?v=20";
 import { renderIndianBankOptionsHtml } from "./indian-banks.js?v=14";
 
 function escapeHtml(str) {
@@ -609,9 +609,9 @@ export function createAccountController({ onBackHome, onSignOut, onProfileUpdate
     e.preventDefault();
     setNotice(notice, "");
     const q = friendSearchInput.value.trim();
-    if (q.length < 3) {
+    if (q.length < 2) {
       friendSearchResult.hidden = false;
-      friendSearchResult.innerHTML = `<p class="friend-result-empty">Enter a mobile number, email, or username (min 3 chars).</p>`;
+      friendSearchResult.innerHTML = `<p class="friend-result-empty">Enter at least 2 characters of a username, email, or mobile number.</p>`;
       return;
     }
 
@@ -665,7 +665,13 @@ export function createAccountController({ onBackHome, onSignOut, onProfileUpdate
         );
       }
       renderFriendsList();
-      addBtn.outerHTML = `<span class="pill pill--ok">Friend</span>`;
+      const row = addBtn.closest(".friend-result-row");
+      if (row) row.remove();
+      if (!friendSearchResult.querySelector(".friend-result-row")) {
+        friendSearchResult.hidden = true;
+        friendSearchResult.innerHTML = "";
+        friendSearchInput.value = "";
+      }
       setNotice(notice, `Added "${added?.display_name || added?.username}" to your Friends!`, "success");
     } catch (err) {
       addBtn.disabled = false;
@@ -695,6 +701,16 @@ export function createAccountController({ onBackHome, onSignOut, onProfileUpdate
       renderFriendsList();
       setNotice(notice, err?.message || "Could not remove friend.", "error");
     }
+  });
+
+  // Close Friends search dropdown on click outside or Escape
+  document.addEventListener("click", (e) => {
+    if (!friendSearchResult.hidden && !e.target.closest(".friends-search-wrap")) {
+      friendSearchResult.hidden = true;
+    }
+  });
+  friendSearchInput.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") friendSearchResult.hidden = true;
   });
 
   btnDeleteCard.addEventListener("click", async () => {

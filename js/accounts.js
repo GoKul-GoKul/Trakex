@@ -162,8 +162,8 @@ export async function deleteUserCard(id) {
    -------------------------------------------------------------------------- */
 export async function searchUserForFriend(query) {
   const clean = String(query || "").trim();
-  if (clean.length < 3) {
-    throw new Error("Enter a mobile number, email address, or username (min 3 chars).");
+  if (clean.length < 2) {
+    throw new Error("Enter at least 2 characters of a username, email, or mobile number.");
   }
   const client = await getClient();
   if (!client) throw new Error("Unable to connect to Supabase.");

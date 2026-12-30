@@ -33,7 +33,7 @@
     <link rel="stylesheet" href="./styles/theme.css?v=13" />
     <link rel="stylesheet" href="./styles/app.css?v=13" />
     <link rel="stylesheet" href="./styles/trakex.css?v=13" />
-    <link rel="stylesheet" href="./styles/tripex.css?v=19" />
+    <link rel="stylesheet" href="./styles/tripex.css?v=21" />
   </head>
   <body>
     <main class="app-stage" data-screen="welcome">
@@ -1071,18 +1071,20 @@
                   </h3>
                 </div>
 
-                <form id="form-friend-search" class="friends-search-row" novalidate>
-                  <input
-                    id="friend-search-input"
-                    class="modal__input modal__input--sm"
-                    type="text"
-                    autocomplete="off"
-                    placeholder="Mobile no, email, or username"
-                  />
-                  <button type="submit" id="btn-friend-search" class="btn-outline">Find</button>
-                </form>
+                <div class="friends-search-wrap">
+                  <form id="form-friend-search" class="friends-search-row" novalidate>
+                    <input
+                      id="friend-search-input"
+                      class="modal__input modal__input--sm"
+                      type="text"
+                      autocomplete="off"
+                      placeholder="Mobile no, email, or username"
+                    />
+                    <button type="submit" id="btn-friend-search" class="btn-outline">Find</button>
+                  </form>
 
-                <div id="friend-search-result" class="friend-search-result" hidden></div>
+                  <div id="friend-search-result" class="friend-search-result" role="listbox" aria-label="Search results" hidden></div>
+                </div>
 
                 <div id="friends-list" class="cards-list">
                   <div class="cards-empty">Loading friends...</div>
@@ -1143,17 +1145,19 @@
           </div>
           <div class="field">
             <label class="field__label">Registered Users (Friends)</label>
-            <div class="friends-search-row">
-              <input
-                id="trip-member-search"
-                class="modal__input modal__input--sm"
-                type="search"
-                placeholder="Search friends or mobile / email / username"
-                autocomplete="off"
-              />
-              <button type="button" id="btn-trip-find-user" class="btn-outline">Find</button>
+            <div class="friends-search-wrap">
+              <div class="friends-search-row">
+                <input
+                  id="trip-member-search"
+                  class="modal__input modal__input--sm"
+                  type="search"
+                  placeholder="Search friends or mobile / email / username"
+                  autocomplete="off"
+                />
+                <button type="button" id="btn-trip-find-user" class="btn-outline">Find</button>
+              </div>
+              <div id="trip-user-search-result" class="friend-search-result" role="listbox" aria-label="Search results" hidden></div>
             </div>
-            <div id="trip-user-search-result" class="friend-search-result" hidden></div>
             <div id="trip-members-checklist" class="members-checklist"></div>
           </div>
           <div class="field">
@@ -1703,6 +1707,6 @@
       </div>
     </div>
 
-    <script type="module" src="./js/app.js?v=19"></script>
+    <script type="module" src="./js/app.js?v=21"></script>
   </body>
 </html>

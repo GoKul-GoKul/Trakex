@@ -61,7 +61,9 @@ create policy "Users can remove own friends"
   on public.user_friends for delete to authenticated
   using ( (select auth.uid()) = user_id );
 
--- 3. Privacy-safe exact-match search by mobile number, email, or username
+-- 3. Privacy-safe user search:
+--    - Username / Full Name: partial case-insensitive match (escaped wildcards)
+--    - Email / Mobile Number: exact / 10-digit normalized match
 --    Returns ONLY id, display_name, username, and is_friend (never leaks raw email/phone)
 create or replace function public.search_user_for_friend(p_query text)
 returns table (
@@ -77,6 +79,7 @@ set search_path = ''
 as $$
 declare
   v_clean text;
+  v_escaped text;
   v_digits text;
   v_uid uuid;
 begin
@@ -86,10 +89,11 @@ begin
   end if;
 
   v_clean := pg_catalog.btrim(coalesce(p_query, ''));
-  if pg_catalog.length(v_clean) < 3 then
+  if pg_catalog.length(v_clean) < 2 then
     return;
   end if;
 
+  v_escaped := pg_catalog.regexp_replace(v_clean, '([%_\\])', '\\\1', 'g');
   v_digits := pg_catalog.regexp_replace(v_clean, '\D', '', 'g');
 
   return query
@@ -106,7 +110,8 @@ begin
   from public.user_accounts ua
   where ua.id <> v_uid
     and (
-      lower(ua.username) = lower(v_clean)
+      ua.username ilike '%' || v_escaped || '%' escape '\'
+      or coalesce(ua.full_name, '') ilike '%' || v_escaped || '%' escape '\'
       or lower(ua.email) = lower(v_clean)
       or (
         pg_catalog.length(v_digits) >= 7
@@ -120,7 +125,14 @@ begin
         )
       )
     )
-  limit 5;
+  order by
+    case
+      when lower(ua.username) = lower(v_clean) then 0
+      when ua.username ilike v_escaped || '%' escape '\' then 1
+      else 2
+    end,
+    lower(coalesce(nullif(pg_catalog.btrim(ua.full_name), ''), ua.username)) asc
+  limit 15;
 end;
 $$;
 

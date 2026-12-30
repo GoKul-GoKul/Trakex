@@ -5,7 +5,7 @@ import {
   addFriend,
   fetchMyFriends,
   searchUserForFriend
-} from "./accounts.js?v=17";
+} from "./accounts.js?v=20";
 import {
   formatDisplayDate,
   formatINR,
@@ -595,9 +595,9 @@ export function createTripexController() {
 
   async function runTripUserSearch() {
     const q = (tripMemberSearch.value || "").trim();
-    if (q.length < 3) {
+    if (q.length < 2) {
       tripUserSearchResult.hidden = false;
-      tripUserSearchResult.innerHTML = `<p class="friend-result-empty">Enter a mobile number, email, or username (min 3 chars).</p>`;
+      tripUserSearchResult.innerHTML = `<p class="friend-result-empty">Enter at least 2 characters of a username, email, or mobile number.</p>`;
       return;
     }
     btnTripFindUser.disabled = true;
@@ -646,6 +646,14 @@ export function createTripexController() {
     if (e.key === "Enter") {
       e.preventDefault();
       runTripUserSearch();
+    } else if (e.key === "Escape") {
+      tripUserSearchResult.hidden = true;
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!tripUserSearchResult.hidden && !e.target.closest(".friends-search-wrap")) {
+      tripUserSearchResult.hidden = true;
     }
   });
 
@@ -670,7 +678,12 @@ export function createTripexController() {
       pendingMemberIds.add(uid);
       tripMemberSearch.value = "";
       renderMemberChecklist();
-      btn.outerHTML = `<span class="pill pill--ok">Included</span>`;
+      const row = btn.closest(".friend-result-row");
+      if (row) row.remove();
+      if (!tripUserSearchResult.querySelector(".friend-result-row")) {
+        tripUserSearchResult.hidden = true;
+        tripUserSearchResult.innerHTML = "";
+      }
       if (!isFriend) {
         setNotice(tripModalErr, `Added "${displayName}" to Friends and included in this trip.`, "success");
       }
