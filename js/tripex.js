@@ -679,16 +679,21 @@ export function createTripexController() {
         const tripDate = tripInfo.start_date || toISODate(new Date());
 
         let upiPayUrl = null;
+        let upiWarn = "";
         if (toUserId) {
-          const linkRes = await buildTripUpiPayLink({
-            tripId: activeTripId,
-            toUserId,
-            amount,
-            tripName,
-            tripDate
-          });
-          if (linkRes?.hasUpi && linkRes?.upiPayUrl) {
-            upiPayUrl = linkRes.upiPayUrl;
+          try {
+            const linkRes = await buildTripUpiPayLink({
+              tripId: activeTripId,
+              toUserId,
+              amount,
+              tripName,
+              tripDate
+            });
+            if (linkRes?.hasUpi && linkRes?.upiPayUrl) {
+              upiPayUrl = linkRes.upiPayUrl;
+            }
+          } catch (linkErr) {
+            upiWarn = linkErr?.message || "Could not build UPI pay link.";
           }
         }
 
@@ -705,15 +710,40 @@ export function createTripexController() {
         await loadTripSnapshot();
 
         if (upiPayUrl) {
-          window.location.href = upiPayUrl;
-          setNotice(tripexNotice, `Opening UPI app to pay ${formatINR(amount)} to ${toName}. Waiting for their approval.`, "success");
+          tripexNotice.className = "notice is-visible notice--success";
+          tripexNotice.innerHTML =
+            `Marked pending for <strong>${escapeHtml(formatINR(amount))}</strong> to ${escapeHtml(toName)}. ` +
+            `<a href="${escapeHtml(upiPayUrl)}" style="color:inherit;text-decoration:underline;font-weight:800">Open UPI App</a>`;
+          // Trigger UPI intent immediately (works on mobile; desktop users can still click/copy link)
+          try {
+            const link = document.createElement("a");
+            link.href = upiPayUrl;
+            link.style.display = "none";
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+          } catch {
+            // Keep visible "Open UPI App" link in notice
+          }
+        } else if (upiWarn) {
+          setNotice(
+            tripexNotice,
+            `Marked pending, but UPI link failed: ${upiWarn}`,
+            "info"
+          );
         } else {
-          setNotice(tripexNotice, `${toName} hasn't added a UPI ID in My Account yet. Payment marked as waiting for approval.`, "info");
+          setNotice(
+            tripexNotice,
+            `${toName} hasn't added a UPI ID in My Account yet. Marked as waiting for approval.`,
+            "info"
+          );
         }
+        tripexNotice.scrollIntoView({ behavior: "smooth", block: "nearest" });
       } catch (err) {
         payBtn.disabled = false;
         payBtn.textContent = origLabel;
         setNotice(tripexNotice, err?.message || "Could not start UPI payment.", "error");
+        tripexNotice.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
       return;
     }
