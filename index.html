@@ -1,1399 +1,1702 @@
 <!doctype html>
 <html lang="en" data-theme="teal-amber">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0f5c63" />
+    <meta
+      name="description"
+      content="Trakex — Personal expense tracker. இயற்றலும் ஈட்டலுங் காத்தலும் காத்த வகுத்தலும் வல்ல தரசு"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Trakex" />
 
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f5c63" />
-  <meta name="description"
-    content="Trakex — Personal expense tracker. இயற்றலும் ஈட்டலுங் காத்தலும் காத்த வகுத்தலும் வல்ல தரசு" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Trakex" />
+    <title>Trakex</title>
 
-  <title>Trakex</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png?v=8" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icon.svg?v=8" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=8" />
+    <link rel="manifest" href="./manifest.webmanifest?v=8" />
 
-  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png?v=8" />
-  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg?v=8" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=8" />
-  <link rel="manifest" href="./manifest.webmanifest?v=8" />
+    <!-- Webfonts (Plus Jakarta Sans + Noto Sans Tamil) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
 
-  <!-- Webfonts (Plus Jakarta Sans + Noto Sans Tamil) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet" />
-
-  <link rel="stylesheet" href="./styles/theme.css?v=13" />
-  <link rel="stylesheet" href="./styles/app.css?v=13" />
-  <link rel="stylesheet" href="./styles/trakex.css?v=25" />
-  <link rel="stylesheet" href="./styles/tripex.css?v=21" />
-</head>
-
-<body>
-  <main class="app-stage" data-screen="welcome">
-    <!-- Dynamic color theme switcher (3 distinctive palettes) -->
-    <div class="theme-dock" role="group" aria-label="Color theme">
-      <span class="theme-dock__label">Theme</span>
-      <div class="theme-dock__swatches">
-        <button type="button" class="theme-swatch" data-set-theme="teal-amber"
-          aria-label="Teal and Amber theme (default)" aria-pressed="true" title="Teal &amp; Amber"></button>
-        <button type="button" class="theme-swatch" data-set-theme="royal-violet"
-          aria-label="Royal Violet and Rose Gold theme" aria-pressed="false"
-          title="Royal Violet &amp; Rose Gold"></button>
-        <button type="button" class="theme-swatch" data-set-theme="crimson-gold" aria-label="Crimson Red and Gold theme"
-          aria-pressed="false" title="Crimson &amp; Gold"></button>
+    <link rel="stylesheet" href="./styles/theme.css?v=13" />
+    <link rel="stylesheet" href="./styles/app.css?v=13" />
+    <link rel="stylesheet" href="./styles/trakex.css?v=25" />
+    <link rel="stylesheet" href="./styles/tripex.css?v=21" />
+  </head>
+  <body>
+    <main class="app-stage" data-screen="welcome">
+      <!-- Dynamic color theme switcher (3 distinctive palettes) -->
+      <div class="theme-dock" role="group" aria-label="Color theme">
+        <span class="theme-dock__label">Theme</span>
+        <div class="theme-dock__swatches">
+          <button
+            type="button"
+            class="theme-swatch"
+            data-set-theme="teal-amber"
+            aria-label="Teal and Amber theme (default)"
+            aria-pressed="true"
+            title="Teal &amp; Amber"
+          ></button>
+          <button
+            type="button"
+            class="theme-swatch"
+            data-set-theme="royal-violet"
+            aria-label="Royal Violet and Rose Gold theme"
+            aria-pressed="false"
+            title="Royal Violet &amp; Rose Gold"
+          ></button>
+          <button
+            type="button"
+            class="theme-swatch"
+            data-set-theme="crimson-gold"
+            aria-label="Crimson Red and Gold theme"
+            aria-pressed="false"
+            title="Crimson &amp; Gold"
+          ></button>
+        </div>
       </div>
-    </div>
 
-    <div class="app-card">
-      <!-- ================================================================
+      <div class="app-card">
+        <!-- ================================================================
              SCREEN 1: WELCOME
              ================================================================ -->
-      <section id="screen-welcome" class="screen is-active" aria-label="Welcome">
-        <div class="hero hero--welcome">
-          <img class="hero__img" src="./assets/hero-coins.jpg" alt="Multi-currency coins background" />
-          <div class="hero__overlay" aria-hidden="true"></div>
+        <section
+          id="screen-welcome"
+          class="screen is-active"
+          aria-label="Welcome"
+        >
+          <div class="hero hero--welcome">
+            <img
+              class="hero__img"
+              src="./assets/hero-coins.jpg"
+              alt="Multi-currency coins background"
+            />
+            <div class="hero__overlay" aria-hidden="true"></div>
 
-          <button type="button" class="hero__brand hero__brand--btn" data-go-home aria-label="Trakex Home">
-            <span class="brand-logo brand-logo--hero" aria-hidden="true">
-              <svg viewBox="0 0 64 64" class="brand-svg">
-                <polygon class="logo-primary" points="8,28 18,15 37,15 27,28" />
-                <polygon class="logo-primary" points="26,33 36,24 36,48 26,57" />
-                <polygon class="logo-shadow" points="26,33 36,24 36,31 26,40" />
-                <path class="logo-accent"
-                  d="M26,45 C26,34.5 27.2,30.5 32.5,25.2 L42,15.7 L37,10.7 L56,7.5 L52.8,26.5 L47.8,21.5 L36.8,32.5 C31.8,37.5 28.4,40.2 26,45 Z" />
-              </svg>
-            </span>
-            <span class="hero__brand-name">Trakex</span>
-          </button>
-
-          <svg class="hero__wave" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true">
-            <path
-              d="M0,78 C210,16 395,18 615,78 C835,138 1060,185 1280,148 C1355,135 1405,112 1440,86 L1440,180 L0,180 Z" />
-          </svg>
-        </div>
-
-        <div class="panel panel--welcome">
-          <div>
-            <h1 class="welcome__title">Welcome homies</h1>
-            <span class="welcome__accent-bar" aria-hidden="true"></span>
-            <p class="welcome__subtitle" lang="ta">
-              இயற்றலும் ஈட்டலுங் காத்தலும் காத்த வகுத்தலும் வல்ல தரசு
-            </p>
-          </div>
-
-          <div class="welcome__footer">
-            <button type="button" id="btn-continue" class="continue-btn">
-              <span>Continue</span>
-              <span class="continue-btn__circle" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M5 12h14" />
-                  <path d="m13 6 6 6-6 6" />
-                </svg>
-              </span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================================================================
-             SCREEN 2: SIGN IN / SIGN UP / FORGOT PASSWORD
-             ================================================================ -->
-      <section id="screen-auth" class="screen" aria-label="Sign in">
-        <div class="hero hero--auth">
-          <img class="hero__img" src="./assets/hero-coins.jpg" alt="Multi-currency coins background" />
-          <div class="hero__overlay" aria-hidden="true"></div>
-
-          <button type="button" class="hero__brand hero__brand--btn" data-go-home aria-label="Trakex Home">
-            <span class="brand-logo brand-logo--hero" aria-hidden="true">
-              <svg viewBox="0 0 64 64" class="brand-svg">
-                <polygon class="logo-primary" points="8,28 18,15 37,15 27,28" />
-                <polygon class="logo-primary" points="26,33 36,24 36,48 26,57" />
-                <polygon class="logo-shadow" points="26,33 36,24 36,31 26,40" />
-                <path class="logo-accent"
-                  d="M26,45 C26,34.5 27.2,30.5 32.5,25.2 L42,15.7 L37,10.7 L56,7.5 L52.8,26.5 L47.8,21.5 L36.8,32.5 C31.8,37.5 28.4,40.2 26,45 Z" />
-              </svg>
-            </span>
-            <span class="hero__brand-name">Trakex</span>
-          </button>
-
-          <svg class="hero__wave" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true">
-            <path
-              d="M0,78 C210,16 395,18 615,78 C835,138 1060,185 1280,148 C1355,135 1405,112 1440,86 L1440,180 L0,180 Z" />
-          </svg>
-        </div>
-
-        <div class="panel panel--auth">
-          <div class="auth__header">
-            <h2 id="auth-heading" class="auth__title">Sign in</h2>
-            <button type="button" id="btn-back-welcome" class="auth__back-btn" aria-label="Back to welcome screen"
-              title="Back">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path d="m15 18-6-6 6-6" />
-              </svg>
-            </button>
-          </div>
-
-          <!-- Remembered-user greeting card (password-only sign in) -->
-          <div id="greeting-card" class="greeting-card" hidden>
-            <div class="greeting-card__identity">
-              <div id="greeting-avatar" class="greeting-card__avatar" aria-hidden="true">U</div>
-              <div class="greeting-card__text">
-                <p id="greeting-hello" class="greeting-card__hello">Welcome back</p>
-                <p id="greeting-email" class="greeting-card__email"></p>
-              </div>
-            </div>
-            <button type="button" id="btn-switch-account" class="text-link text-link--sm">
-              Not you?
-            </button>
-          </div>
-
-          <form id="auth-form" class="auth-form" novalidate>
-            <div id="auth-notice" class="notice" role="status" aria-live="polite"></div>
-
-            <!-- Username (Sign in & Sign up) -->
-            <div id="field-username" class="field">
-              <label id="label-username" class="field__label" for="input-username">Username</label>
-              <div class="field__control">
-                <svg class="field__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="8" r="4" />
-                  <path d="M5 20a7 7 0 0 1 14 0" />
-                </svg>
-                <span class="field__divider" aria-hidden="true"></span>
-                <input id="input-username" class="field__input" type="text" name="username"
-                  placeholder="Enter your username" autocomplete="username" minlength="2" maxlength="30" required />
-              </div>
-              <p id="username-hint" class="rule-hint" hidden aria-live="polite"></p>
-            </div>
-
-            <!-- Email (Sign up only) -->
-            <div id="field-email" class="field" hidden>
-              <label class="field__label" for="input-email">Email</label>
-              <div class="field__control">
-                <svg class="field__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="3" y="5" width="18" height="14" rx="2.5" />
-                  <path d="m3.5 7 8.5 6 8.5-6" />
-                </svg>
-                <span class="field__divider" aria-hidden="true"></span>
-                <input id="input-email" class="field__input" type="email" name="email" placeholder="you@email.com"
-                  autocomplete="email" />
-              </div>
-            </div>
-
-            <!-- Password -->
-            <div id="field-password" class="field">
-              <label class="field__label" for="input-password">Password</label>
-              <div class="field__control">
-                <svg class="field__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="5" y="11" width="14" height="9" rx="2" />
-                  <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-                </svg>
-                <span class="field__divider" aria-hidden="true"></span>
-                <input id="input-password" class="field__input" type="password" name="password"
-                  placeholder="Enter your password" autocomplete="current-password" minlength="6" required />
-                <button type="button" class="field__toggle eye-toggle" data-toggle-password="input-password"
-                  aria-label="Show password" aria-pressed="false">
-                  <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                    stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path class="eye-body" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-                    <circle class="eye-pupil" cx="12" cy="12" r="3" />
-                  </svg>
-                </button>
-              </div>
-              <p id="password-rules" class="pw-sentence" hidden aria-live="polite">
-                Use <span class="pw-phrase" data-pw-rule="length">8 or more characters</span> with <span
-                  class="pw-phrase" data-pw-rule="hasLetter">letters</span>, <span class="pw-phrase"
-                  data-pw-rule="hasNumber">a number</span>, <span class="pw-phrase" data-pw-rule="hasSpecial">a special
-                  character</span>, and <span class="pw-phrase" data-pw-rule="noSpaces">no spaces</span>.
-              </p>
-            </div>
-
-            <!-- Confirm Password (Sign up only) -->
-            <div id="field-confirm" class="field" hidden>
-              <label class="field__label" for="input-confirm">Confirm Password</label>
-              <div class="field__control">
-                <svg class="field__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-                  <path d="m9 12 2 2 4-4" />
-                </svg>
-                <span class="field__divider" aria-hidden="true"></span>
-                <input id="input-confirm" class="field__input" type="password" name="confirmPassword"
-                  placeholder="Re-enter your password" autocomplete="new-password" minlength="8" />
-                <button type="button" class="field__toggle eye-toggle" data-toggle-password="input-confirm"
-                  aria-label="Show confirm password" aria-pressed="false">
-                  <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                    stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path class="eye-body" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-                    <circle class="eye-pupil" cx="12" cy="12" r="3" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            <!-- Remember Me -->
-            <div id="form-meta" class="form-meta">
-              <label class="checkbox">
-                <input type="checkbox" id="input-remember" checked />
-                <span>Remember Me</span>
-              </label>
-            </div>
-
-            <button type="submit" id="btn-submit" class="btn-primary">
-              Sign in
-            </button>
-          </form>
-
-          <div class="auth__footer">
-            <span id="auth-switch-prompt">Don&apos;t have an Account?</span>
-            <button type="button" id="btn-switch-mode" class="text-link">
-              Sign up
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================================================================
-             SCREEN 3: BLANK HOME PAGE (POST-LOGIN ONLY)
-             ================================================================ -->
-      <section id="screen-home" class="screen" aria-label="Trakex Home">
-        <div class="home-screen">
-          <header class="home-topbar">
-            <button type="button" class="home-brand home-brand--btn" data-go-home title="Go to Home">
-              <span class="brand-logo brand-logo--lg" aria-hidden="true">
+            <button type="button" class="hero__brand hero__brand--btn" data-go-home aria-label="Trakex Home">
+              <span class="brand-logo brand-logo--hero" aria-hidden="true">
                 <svg viewBox="0 0 64 64" class="brand-svg">
                   <polygon class="logo-primary" points="8,28 18,15 37,15 27,28" />
                   <polygon class="logo-primary" points="26,33 36,24 36,48 26,57" />
                   <polygon class="logo-shadow" points="26,33 36,24 36,31 26,40" />
-                  <path class="logo-accent"
-                    d="M26,45 C26,34.5 27.2,30.5 32.5,25.2 L42,15.7 L37,10.7 L56,7.5 L52.8,26.5 L47.8,21.5 L36.8,32.5 C31.8,37.5 28.4,40.2 26,45 Z" />
+                  <path class="logo-accent" d="M26,45 C26,34.5 27.2,30.5 32.5,25.2 L42,15.7 L37,10.7 L56,7.5 L52.8,26.5 L47.8,21.5 L36.8,32.5 C31.8,37.5 28.4,40.2 26,45 Z" />
                 </svg>
               </span>
-              <span>Trakex</span>
+              <span class="hero__brand-name">Trakex</span>
             </button>
-            <div class="home-actions">
-              <button type="button" id="btn-go-admin" class="btn-outline" hidden title="Open Admin Dashboard">
-                Admin
-              </button>
-              <button type="button" id="btn-go-account" class="icon-pill-btn" title="My Account"
-                aria-label="My Account">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="8" r="4" />
-                  <path d="M5 20a7 7 0 0 1 14 0" />
-                </svg>
-              </button>
-              <button type="button" id="user-display-pill" class="user-pill user-pill--btn" title="Click to sign out"
-                aria-label="Sign out">
-                <span id="user-display-name">Signed in</span>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                  <path d="m16 17 5-5-5-5" />
-                  <path d="M21 12H9" />
-                </svg>
-              </button>
-            </div>
-          </header>
 
-          <div class="trakex-main">
-            <!-- Shared Date Range + Scrollable Month Strip (visible on Spends & Charts) -->
-            <div id="period-bar" class="period-bar">
-              <button type="button" id="btn-open-calendar" class="cal-btn" title="Pick a date or range">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="3" y="5" width="18" height="16" rx="2.5" />
-                  <path d="M16 3v4M8 3v4M3 10h18" />
-                </svg>
-                <span>Calendar</span>
-              </button>
-              <div id="month-strip" class="month-strip" role="tablist" aria-label="Months"></div>
-            </div>
-
-            <div id="range-indicator" class="range-indicator" hidden>
-              <span id="range-indicator-text"></span>
-              <button type="button" id="btn-reset-range" class="text-link text-link--sm">Reset</button>
-            </div>
-
-            <div id="tx-notice" class="notice" role="status" aria-live="polite"></div>
-
-            <!-- VIEW A: DAILY SPENDS -->
-            <div id="view-spends" class="tx-view is-active">
-              <div class="cd-summary">
-                <div class="cd-card cd-card--credit">
-                  <span class="cd-card__label">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
-                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M12 19V5" />
-                      <path d="m5 12 7-7 7 7" />
-                    </svg>
-                    Credit
-                  </span>
-                  <p id="total-credit" class="cd-card__value">₹0.00</p>
-                </div>
-                <div class="cd-card cd-card--debit">
-                  <span class="cd-card__label">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
-                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M12 5v14" />
-                      <path d="m19 12-7 7-7-7" />
-                    </svg>
-                    Debit
-                  </span>
-                  <p id="total-debit" class="cd-card__value">₹0.00</p>
-                </div>
-              </div>
-
-              <div class="spends-header">
-                <div>
-                  <h2 class="spends-title">
-                    Latest Spends
-                    <span id="spends-count" class="spends-count"></span>
-                  </h2>
-                </div>
-              </div>
-
-              <div id="spends-list" class="spends-list-wrap">
-                <div class="spends-empty">Loading your transactions...</div>
-              </div>
-
-              <button type="button" id="btn-open-charts" class="fab-switch fab-switch--left" aria-label="View charts"
-                title="View trends &amp; charts">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M3 17l6-6 4 4 8-8" />
-                  <path d="M14 7h7v7" />
-                </svg>
-              </button>
-
-              <button type="button" id="btn-add-tx" class="fab-switch fab-switch--add"
-                aria-label="Add new credit or debit" title="Add new spend">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
-                  stroke-linecap="round" aria-hidden="true">
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-              </button>
-            </div>
-
-            <!-- VIEW B: CHARTS & INSIGHTS -->
-            <div id="view-charts" class="tx-view">
-              <div class="charts-scroll">
-                <div class="chart-card">
-                  <div class="chart-card__head">
-                    <h3 class="chart-card__title">By Category</h3>
-                    <div class="mini-toggle" role="group" aria-label="Pie chart type">
-                      <button type="button" data-pie-mode="debit" class="is-active">Debit</button>
-                      <button type="button" data-pie-mode="credit">Credit</button>
-                    </div>
-                  </div>
-                  <div class="pie-layout">
-                    <div id="chart-pie" class="pie-wrap"></div>
-                    <div id="chart-pie-legend" class="pie-legend"></div>
-                  </div>
-                </div>
-
-                <div class="chart-card">
-                  <div class="chart-card__head">
-                    <h3 class="chart-card__title">Daily Credit vs Debit</h3>
-                  </div>
-                  <div id="chart-bars"></div>
-                  <div class="insight-grid">
-                    <div class="insight-pill">
-                      <p class="insight-pill__label">Net</p>
-                      <p id="insight-net" class="insight-pill__val">₹0</p>
-                    </div>
-                    <div class="insight-pill">
-                      <p class="insight-pill__label">Avg / Day</p>
-                      <p id="insight-avg" class="insight-pill__val">₹0</p>
-                    </div>
-                    <div class="insight-pill">
-                      <p class="insight-pill__label">Top</p>
-                      <p id="insight-top" class="insight-pill__val">—</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <button type="button" id="btn-open-spends" class="fab-switch fab-switch--left"
-                aria-label="Back to daily spends" title="Back to Daily Spends">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="3" y="5" width="18" height="16" rx="2.5" />
-                  <path d="M16 3v4M8 3v4M3 10h18" />
-                </svg>
-              </button>
-            </div>
-
-            <!-- VIEW C: TRIPEX (GROUP TRIPS: LIST -> DETAIL -> CHARTS) -->
-            <div id="view-tripex" class="tx-view">
-              <div id="tripex-notice" class="notice" role="status" aria-live="polite"></div>
-
-              <!-- Tripex Sub 1: Trips Grid -->
-              <div id="tripex-list-view" class="tripex-sub is-active">
-                <div class="tripex-list-head">
-                  <h2 class="tripex-heading">Your Trips</h2>
-                  <button type="button" id="btn-new-trip" class="icon-action icon-action--add"
-                    aria-label="Create new trip" title="Create trip">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
-                      stroke-linecap="round" aria-hidden="true">
-                      <path d="M12 5v14M5 12h14" />
-                    </svg>
-                  </button>
-                </div>
-                <div class="tripex-search-row">
-                  <svg class="tripex-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
-                    aria-hidden="true">
-                    <circle cx="11" cy="11" r="7" />
-                    <path d="m20 20-3.5-3.5" />
-                  </svg>
-                  <input id="trip-search-input" class="tripex-search-input" type="search"
-                    placeholder="Search trips or members..." autocomplete="off" />
-                </div>
-                <div id="trips-grid" class="trips-grid">
-                  <div class="trip-empty-state">
-                    <strong>No trips yet</strong>
-                    <span>Tap <b>+</b> above to create a group trip and add friends.</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Shared Trip Header + Period Bar (visible on Detail & Charts) -->
-              <div id="trip-period-bar" hidden style="display:flex;flex-direction:column;gap:8px;flex-shrink:0">
-                <div class="trip-banner-bar">
-                  <button type="button" id="btn-trip-back" class="auth__back-btn" aria-label="Back to trips"
-                    title="All Trips">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"
-                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="m15 18-6-6 6-6" />
-                    </svg>
-                  </button>
-                  <div class="trip-banner-info">
-                    <h3 id="trip-detail-title" class="trip-banner-title">Trip</h3>
-                    <p id="trip-detail-subtitle" class="trip-banner-sub"></p>
-                  </div>
-                  <button type="button" id="btn-edit-trip" class="auth__back-btn" aria-label="Edit trip"
-                    title="Edit Trip &amp; Members">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
-                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M12 20h9" />
-                      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                    </svg>
-                  </button>
-                </div>
-
-                <div class="trip-date-bar">
-                  <button type="button" id="btn-trip-calendar" class="trip-date-pill" title="Filter trip dates">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
-                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <rect x="3" y="5" width="18" height="16" rx="2.5" />
-                      <path d="M16 3v4M8 3v4M3 10h18" />
-                    </svg>
-                    <span id="trip-date-label">Full trip</span>
-                  </button>
-                  <button type="button" id="btn-trip-reset-range" class="text-link text-link--sm" hidden>
-                    Full trip
-                  </button>
-                </div>
-              </div>
-
-              <!-- Tripex Sub 2: Trip Detail / Spends -->
-              <div id="tripex-detail-view" class="tripex-sub">
-                <div class="cd-summary">
-                  <div class="cd-card cd-card--total">
-                    <span class="cd-card__label">Total Expense</span>
-                    <p id="trip-total-expense" class="cd-card__value">₹0.00</p>
-                  </div>
-                  <div class="cd-card cd-card--yours">
-                    <span class="cd-card__label">Your Expense</span>
-                    <p id="trip-your-expense" class="cd-card__value">₹0.00</p>
-                    <span id="trip-your-hint" class="trip-bal-hint">No expenses yet</span>
-                  </div>
-                </div>
-
-                <div class="spends-header">
-                  <h2 class="spends-title">
-                    Latest Spends
-                    <span id="trip-spends-count" class="spends-count"></span>
-                  </h2>
-                </div>
-
-                <div id="trip-spends-list" class="spends-list-wrap"></div>
-
-                <button type="button" id="btn-trip-open-charts" class="fab-switch fab-switch--left"
-                  aria-label="Trip charts" title="Trip charts &amp; splits">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M3 17l6-6 4 4 8-8" />
-                    <path d="M14 7h7v7" />
-                  </svg>
-                </button>
-
-                <button type="button" id="btn-add-trip-tx" class="fab-switch fab-switch--add"
-                  aria-label="Add trip expense" title="Add trip expense">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
-                    stroke-linecap="round" aria-hidden="true">
-                    <path d="M12 5v14M5 12h14" />
-                  </svg>
-                </button>
-              </div>
-
-              <!-- Tripex Sub 3: Trip Charts & Splits -->
-              <div id="tripex-charts-view" class="tripex-sub">
-                <div class="charts-scroll">
-                  <div class="chart-card">
-                    <div class="chart-card__head">
-                      <h3 class="chart-card__title">By Category</h3>
-                    </div>
-                    <div class="pie-layout">
-                      <div id="trip-chart-pie" class="pie-wrap"></div>
-                      <div id="trip-chart-pie-legend" class="pie-legend"></div>
-                    </div>
-                  </div>
-
-                  <div class="chart-card">
-                    <div class="chart-card__head">
-                      <h3 class="chart-card__title">Member Contributions &amp; Split</h3>
-                    </div>
-                    <div id="trip-members-chart" class="member-bars"></div>
-                    <div id="trip-settlements" class="settlements-list"></div>
-                    <div class="insight-grid">
-                      <div class="insight-pill">
-                        <p class="insight-pill__label">Avg / Spend Day</p>
-                        <p id="trip-insight-avg" class="insight-pill__val">₹0</p>
-                      </div>
-                      <div class="insight-pill">
-                        <p class="insight-pill__label">Equal Share</p>
-                        <p id="trip-insight-share" class="insight-pill__val">₹0</p>
-                      </div>
-                      <div class="insight-pill">
-                        <p class="insight-pill__label">Active Days</p>
-                        <p id="trip-insight-days" class="insight-pill__val">0</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <button type="button" id="btn-trip-open-detail" class="fab-switch fab-switch--left"
-                  aria-label="Back to trip spends" title="Back to Trip Spends">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
-                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="3" y="5" width="18" height="16" rx="2.5" />
-                    <path d="M16 3v4M8 3v4M3 10h18" />
-                  </svg>
-                </button>
-              </div>
-            </div>
+            <svg
+              class="hero__wave"
+              viewBox="0 0 1440 180"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M0,78 C210,16 395,18 615,78 C835,138 1060,185 1280,148 C1355,135 1405,112 1440,86 L1440,180 L0,180 Z"
+              />
+            </svg>
           </div>
 
-          <!-- Bottom Navigation Tabs (matches wireframe) -->
-          <nav class="bottom-nav" aria-label="Main sections">
-            <button type="button" id="tab-trakex" class="nav-tab is-active" data-nav-tab="trakex">
-              Trakex
-            </button>
-            <button type="button" id="tab-tripex" class="nav-tab" data-nav-tab="tripex">
-              Tripex
-            </button>
-          </nav>
-        </div>
-      </section>
+          <div class="panel panel--welcome">
+            <div>
+              <h1 class="welcome__title">Welcome homies</h1>
+              <span class="welcome__accent-bar" aria-hidden="true"></span>
+              <p class="welcome__subtitle" lang="ta">
+                இயற்றலும் ஈட்டலுங் காத்தலும் காத்த வகுத்தலும் வல்ல தரசு
+              </p>
+            </div>
 
-      <!-- ================================================================
-             SCREEN 4: ADMIN DASHBOARD (ROLE === 'admin' ONLY)
+            <div class="welcome__footer">
+              <button type="button" id="btn-continue" class="continue-btn">
+                <span>Continue</span>
+                <span class="continue-btn__circle" aria-hidden="true">
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M5 12h14" />
+                    <path d="m13 6 6 6-6 6" />
+                  </svg>
+                </span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             SCREEN 2: SIGN IN / SIGN UP / FORGOT PASSWORD
              ================================================================ -->
-      <section id="screen-admin" class="screen" aria-label="Trakex Admin">
-        <div class="admin-screen">
-          <header class="admin-topbar">
-            <div class="home-brand">
+        <section id="screen-auth" class="screen" aria-label="Sign in">
+          <div class="hero hero--auth">
+            <img
+              class="hero__img"
+              src="./assets/hero-coins.jpg"
+              alt="Multi-currency coins background"
+            />
+            <div class="hero__overlay" aria-hidden="true"></div>
+
+            <button type="button" class="hero__brand hero__brand--btn" data-go-home aria-label="Trakex Home">
+              <span class="brand-logo brand-logo--hero" aria-hidden="true">
+                <svg viewBox="0 0 64 64" class="brand-svg">
+                  <polygon class="logo-primary" points="8,28 18,15 37,15 27,28" />
+                  <polygon class="logo-primary" points="26,33 36,24 36,48 26,57" />
+                  <polygon class="logo-shadow" points="26,33 36,24 36,31 26,40" />
+                  <path class="logo-accent" d="M26,45 C26,34.5 27.2,30.5 32.5,25.2 L42,15.7 L37,10.7 L56,7.5 L52.8,26.5 L47.8,21.5 L36.8,32.5 C31.8,37.5 28.4,40.2 26,45 Z" />
+                </svg>
+              </span>
+              <span class="hero__brand-name">Trakex</span>
+            </button>
+
+            <svg
+              class="hero__wave"
+              viewBox="0 0 1440 180"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M0,78 C210,16 395,18 615,78 C835,138 1060,185 1280,148 C1355,135 1405,112 1440,86 L1440,180 L0,180 Z"
+              />
+            </svg>
+          </div>
+
+          <div class="panel panel--auth">
+            <div class="auth__header">
+              <h2 id="auth-heading" class="auth__title">Sign in</h2>
+              <button
+                type="button"
+                id="btn-back-welcome"
+                class="auth__back-btn"
+                aria-label="Back to welcome screen"
+                title="Back"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="m15 18-6-6 6-6" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Remembered-user greeting card (password-only sign in) -->
+            <div id="greeting-card" class="greeting-card" hidden>
+              <div class="greeting-card__identity">
+                <div id="greeting-avatar" class="greeting-card__avatar" aria-hidden="true">U</div>
+                <div class="greeting-card__text">
+                  <p id="greeting-hello" class="greeting-card__hello">Welcome back</p>
+                  <p id="greeting-email" class="greeting-card__email"></p>
+                </div>
+              </div>
+              <button type="button" id="btn-switch-account" class="text-link text-link--sm">
+                Not you?
+              </button>
+            </div>
+
+            <form id="auth-form" class="auth-form" novalidate>
+              <div id="auth-notice" class="notice" role="status" aria-live="polite"></div>
+
+              <!-- Username (Sign in & Sign up) -->
+              <div id="field-username" class="field">
+                <label id="label-username" class="field__label" for="input-username">Username</label>
+                <div class="field__control">
+                  <svg
+                    class="field__icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M5 20a7 7 0 0 1 14 0" />
+                  </svg>
+                  <span class="field__divider" aria-hidden="true"></span>
+                  <input
+                    id="input-username"
+                    class="field__input"
+                    type="text"
+                    name="username"
+                    placeholder="Enter your username"
+                    autocomplete="username"
+                    minlength="2"
+                    maxlength="30"
+                    required
+                  />
+                </div>
+                <p id="username-hint" class="rule-hint" hidden aria-live="polite"></p>
+              </div>
+
+              <!-- Email (Sign up only) -->
+              <div id="field-email" class="field" hidden>
+                <label class="field__label" for="input-email">Email</label>
+                <div class="field__control">
+                  <svg
+                    class="field__icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="5" width="18" height="14" rx="2.5" />
+                    <path d="m3.5 7 8.5 6 8.5-6" />
+                  </svg>
+                  <span class="field__divider" aria-hidden="true"></span>
+                  <input
+                    id="input-email"
+                    class="field__input"
+                    type="email"
+                    name="email"
+                    placeholder="you@email.com"
+                    autocomplete="email"
+                  />
+                </div>
+              </div>
+
+              <!-- Password -->
+              <div id="field-password" class="field">
+                <label class="field__label" for="input-password">Password</label>
+                <div class="field__control">
+                  <svg
+                    class="field__icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="5" y="11" width="14" height="9" rx="2" />
+                    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+                  </svg>
+                  <span class="field__divider" aria-hidden="true"></span>
+                  <input
+                    id="input-password"
+                    class="field__input"
+                    type="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                    minlength="6"
+                    required
+                  />
+                  <button
+                    type="button"
+                    class="field__toggle eye-toggle"
+                    data-toggle-password="input-password"
+                    aria-label="Show password"
+                    aria-pressed="false"
+                  >
+                    <svg
+                      class="eye-icon"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.9"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path class="eye-body" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                      <circle class="eye-pupil" cx="12" cy="12" r="3" />
+                    </svg>
+                  </button>
+                </div>
+                <p id="password-rules" class="pw-sentence" hidden aria-live="polite">
+                  Use <span class="pw-phrase" data-pw-rule="length">8 or more characters</span> with <span class="pw-phrase" data-pw-rule="hasLetter">letters</span>, <span class="pw-phrase" data-pw-rule="hasNumber">a number</span>, <span class="pw-phrase" data-pw-rule="hasSpecial">a special character</span>, and <span class="pw-phrase" data-pw-rule="noSpaces">no spaces</span>.
+                </p>
+              </div>
+
+              <!-- Confirm Password (Sign up only) -->
+              <div id="field-confirm" class="field" hidden>
+                <label class="field__label" for="input-confirm">Confirm Password</label>
+                <div class="field__control">
+                  <svg
+                    class="field__icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                  <span class="field__divider" aria-hidden="true"></span>
+                  <input
+                    id="input-confirm"
+                    class="field__input"
+                    type="password"
+                    name="confirmPassword"
+                    placeholder="Re-enter your password"
+                    autocomplete="new-password"
+                    minlength="8"
+                  />
+                  <button
+                    type="button"
+                    class="field__toggle eye-toggle"
+                    data-toggle-password="input-confirm"
+                    aria-label="Show confirm password"
+                    aria-pressed="false"
+                  >
+                    <svg
+                      class="eye-icon"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.9"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path class="eye-body" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                      <circle class="eye-pupil" cx="12" cy="12" r="3" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Remember Me -->
+              <div id="form-meta" class="form-meta">
+                <label class="checkbox">
+                  <input type="checkbox" id="input-remember" checked />
+                  <span>Remember Me</span>
+                </label>
+              </div>
+
+              <button type="submit" id="btn-submit" class="btn-primary">
+                Sign in
+              </button>
+            </form>
+
+            <div class="auth__footer">
+              <span id="auth-switch-prompt">Don&apos;t have an Account?</span>
+              <button type="button" id="btn-switch-mode" class="text-link">
+                Sign up
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             SCREEN 3: BLANK HOME PAGE (POST-LOGIN ONLY)
+             ================================================================ -->
+        <section id="screen-home" class="screen" aria-label="Trakex Home">
+          <div class="home-screen">
+            <header class="home-topbar">
               <button type="button" class="home-brand home-brand--btn" data-go-home title="Go to Home">
                 <span class="brand-logo brand-logo--lg" aria-hidden="true">
                   <svg viewBox="0 0 64 64" class="brand-svg">
                     <polygon class="logo-primary" points="8,28 18,15 37,15 27,28" />
                     <polygon class="logo-primary" points="26,33 36,24 36,48 26,57" />
                     <polygon class="logo-shadow" points="26,33 36,24 36,31 26,40" />
-                    <path class="logo-accent"
-                      d="M26,45 C26,34.5 27.2,30.5 32.5,25.2 L42,15.7 L37,10.7 L56,7.5 L52.8,26.5 L47.8,21.5 L36.8,32.5 C31.8,37.5 28.4,40.2 26,45 Z" />
+                    <path class="logo-accent" d="M26,45 C26,34.5 27.2,30.5 32.5,25.2 L42,15.7 L37,10.7 L56,7.5 L52.8,26.5 L47.8,21.5 L36.8,32.5 C31.8,37.5 28.4,40.2 26,45 Z" />
                   </svg>
                 </span>
                 <span>Trakex</span>
               </button>
-              <span class="admin-badge">Admin</span>
-            </div>
-            <div class="home-actions">
-              <button type="button" id="btn-admin-refresh" class="btn-outline" title="Refresh users">
-                Refresh
-              </button>
-              <button type="button" id="btn-admin-signout" class="btn-outline">
-                Sign out
-              </button>
-            </div>
-          </header>
-
-          <div class="admin-body">
-            <div id="admin-notice" class="notice" role="status" aria-live="polite"></div>
-
-            <div class="admin-stats">
-              <div class="stat-card">
-                <p class="stat-card__label">Total</p>
-                <p id="stat-total-users" class="stat-card__value">—</p>
+              <div class="home-actions">
+                <button
+                  type="button"
+                  id="btn-go-admin"
+                  class="btn-outline"
+                  hidden
+                  title="Open Admin Dashboard"
+                >
+                  Admin
+                </button>
+                <button
+                  type="button"
+                  id="btn-go-account"
+                  class="icon-pill-btn"
+                  title="My Account"
+                  aria-label="My Account"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M5 20a7 7 0 0 1 14 0" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  id="user-display-pill"
+                  class="user-pill user-pill--btn"
+                  title="Click to sign out"
+                  aria-label="Sign out"
+                >
+                  <span id="user-display-name">Signed in</span>
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <path d="m16 17 5-5-5-5" />
+                    <path d="M21 12H9" />
+                  </svg>
+                </button>
               </div>
-              <div class="stat-card">
-                <p class="stat-card__label">Active (7d)</p>
-                <p id="stat-active-users" class="stat-card__value">—</p>
+            </header>
+
+            <div class="trakex-main">
+              <!-- Shared Date Range + Scrollable Month Strip (visible on Spends & Charts) -->
+              <div id="period-bar" class="period-bar">
+                <button
+                  type="button"
+                  id="btn-open-calendar"
+                  class="cal-btn"
+                  title="Pick a date or range"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.1"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="5" width="18" height="16" rx="2.5" />
+                    <path d="M16 3v4M8 3v4M3 10h18" />
+                  </svg>
+                  <span>Calendar</span>
+                </button>
+                <div id="month-strip" class="month-strip" role="tablist" aria-label="Months"></div>
               </div>
-              <div class="stat-card">
-                <p class="stat-card__label">Confirmed</p>
-                <p id="stat-confirmed-users" class="stat-card__value">—</p>
+
+              <div id="range-indicator" class="range-indicator" hidden>
+                <span id="range-indicator-text"></span>
+                <button type="button" id="btn-reset-range" class="text-link text-link--sm">Reset</button>
               </div>
-            </div>
 
-            <div class="admin-toolbar">
-              <input id="admin-search" class="admin-search" type="search" placeholder="Search users..."
-                autocomplete="off" />
-              <button type="button" id="btn-open-add-user" class="btn-primary btn-primary--compact">
-                + Add user
-              </button>
-            </div>
+              <div id="tx-notice" class="notice" role="status" aria-live="polite"></div>
 
-            <p class="admin-security-note">
-              <strong>Password security:</strong> Supabase stores passwords as one-way
-              <strong>bcrypt</strong> hashes, so plaintext passwords cannot be viewed. Use
-              <strong>Reset</strong> on any user row to assign a new password anytime.
-            </p>
-
-            <div class="users-panel">
-              <div class="users-table-wrap">
-                <table class="users-table">
-                  <thead>
-                    <tr>
-                      <th>User</th>
-                      <th>Email</th>
-                      <th>User ID</th>
-                      <th>Password</th>
-                      <th>Created</th>
-                      <th>Last used</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody id="admin-users-tbody">
-                    <tr>
-                      <td colspan="7" class="users-empty">Loading accounts...</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <p class="admin-footer-note">
-              Trakex Admin &middot; Additional app settings will be added here later.
-            </p>
-          </div>
-        </div>
-      </section>
-      <!-- ================================================================
-             SCREEN 5: USER ACCOUNT / PROFILE PAGE
-             ================================================================ -->
-      <section id="screen-account" class="screen" aria-label="My Account">
-        <div class="admin-screen">
-          <header class="home-topbar">
-            <button type="button" id="btn-account-back" class="home-brand home-brand--btn" title="Back to Home">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"
-                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m15 18-6-6 6-6" />
-              </svg>
-              <span>My Account</span>
-            </button>
-            <button type="button" id="btn-account-signout" class="btn-outline">
-              Sign out
-            </button>
-          </header>
-
-          <div class="account-body">
-            <div id="account-notice" class="notice" role="status" aria-live="polite"></div>
-
-            <div class="account-hero-card">
-              <div id="account-avatar" class="account-avatar" aria-hidden="true">U</div>
-              <div class="account-meta">
-                <h2 id="account-username" class="account-name">User</h2>
-                <p id="account-handle" class="account-sub" hidden></p>
-                <p id="account-email" class="account-sub"></p>
-                <p id="account-since" class="account-sub"></p>
-              </div>
-            </div>
-
-            <form id="form-account" class="account-form-card">
-              <div class="field">
-                <label class="field__label" for="acc-full-name">Full Name</label>
-                <input id="acc-full-name" class="modal__input" type="text" maxlength="80"
-                  placeholder="Your full name" />
-              </div>
-              <div class="account-grid-2">
-                <div class="field">
-                  <label class="field__label" for="acc-phone">Phone</label>
-                  <input id="acc-phone" class="modal__input" type="tel" maxlength="20" placeholder="+91 98765..." />
+              <!-- VIEW A: DAILY SPENDS -->
+              <div id="view-spends" class="tx-view is-active">
+                <div class="cd-summary">
+                  <div class="cd-card cd-card--credit">
+                    <span class="cd-card__label">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 19V5" />
+                        <path d="m5 12 7-7 7 7" />
+                      </svg>
+                      Credit
+                    </span>
+                    <p id="total-credit" class="cd-card__value">₹0.00</p>
+                  </div>
+                  <div class="cd-card cd-card--debit">
+                    <span class="cd-card__label">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 5v14" />
+                        <path d="m19 12-7 7-7-7" />
+                      </svg>
+                      Debit
+                    </span>
+                    <p id="total-debit" class="cd-card__value">₹0.00</p>
+                  </div>
                 </div>
-                <div class="field">
-                  <label class="field__label" for="acc-dob">Date of Birth</label>
-                  <input id="acc-dob" class="modal__input" type="date" />
-                </div>
-              </div>
-              <div class="field">
-                <label class="field__label" for="acc-bio">About / Note</label>
-                <textarea id="acc-bio" class="account-textarea" maxlength="160"
-                  placeholder="A short line about you (optional)"></textarea>
-              </div>
-              <button type="submit" id="btn-save-account" class="btn-primary">
-                Save Profile
-              </button>
-            </form>
 
-            <!-- Encrypted UPI ID Section -->
-            <div class="account-form-card">
-              <div class="acc-card__head">
-                <h3 class="acc-card__title">UPI ID</h3>
-                <span class="enc-badge" title="Encrypted with AES-256-GCM before storage">
-                  AES-256-GCM
-                </span>
-              </div>
+                <div class="spends-header">
+                  <div>
+                    <h2 class="spends-title">
+                      Latest Spends
+                      <span id="spends-count" class="spends-count"></span>
+                    </h2>
+                  </div>
+                </div>
 
-              <div id="upi-display-box" class="upi-display" hidden>
-                <div class="upi-value-row">
-                  <span id="upi-value-text" class="upi-value-text">••••</span>
-                  <button type="button" id="btn-toggle-upi" class="btn-xs" aria-pressed="false">
-                    Show
-                  </button>
+                <div id="spends-list" class="spends-list-wrap">
+                  <div class="spends-empty">Loading your transactions...</div>
                 </div>
-                <div class="upi-actions">
-                  <button type="button" id="btn-edit-upi" class="btn-xs">Edit</button>
-                  <button type="button" id="btn-delete-upi" class="btn-xs btn-xs--danger">Remove</button>
-                </div>
-              </div>
 
-              <form id="form-upi" class="upi-form" novalidate>
-                <div class="field">
-                  <label class="field__label" for="input-upi-id">UPI ID</label>
-                  <input id="input-upi-id" class="modal__input" type="text" inputmode="email" autocomplete="off"
-                    spellcheck="false" maxlength="320" placeholder="e.g. name@okaxis or 9876543210@ybl" required />
-                </div>
-                <div class="upi-form__actions">
-                  <button type="button" id="btn-cancel-upi" class="btn-outline" hidden>Cancel</button>
-                  <button type="submit" id="btn-save-upi" class="btn-primary btn-primary--compact">
-                    Save encrypted
-                  </button>
-                </div>
-              </form>
-            </div>
+                <button
+                  type="button"
+                  id="btn-open-charts"
+                  class="fab-switch fab-switch--left"
+                  aria-label="View charts"
+                  title="View trends &amp; charts"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 17l6-6 4 4 8-8" />
+                    <path d="M14 7h7v7" />
+                  </svg>
+                </button>
 
-            <!-- Cards Section -->
-            <div class="account-form-card">
-              <div class="acc-card__head">
-                <h3 class="acc-card__title">
-                  Cards
-                  <span id="cards-count" class="spends-count"></span>
-                </h3>
-                <button type="button" id="btn-add-card" class="icon-action icon-action--add-sm">
-                  + Add Card
+                <button
+                  type="button"
+                  id="btn-add-tx"
+                  class="fab-switch fab-switch--add"
+                  aria-label="Add new credit or debit"
+                  title="Add new spend"
+                >
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
                 </button>
               </div>
 
-              <div id="cards-list" class="cards-list">
-                <div class="cards-empty">Loading your cards...</div>
+              <!-- VIEW B: CHARTS & INSIGHTS -->
+              <div id="view-charts" class="tx-view">
+                <div class="charts-scroll">
+                  <div class="chart-card">
+                    <div class="chart-card__head">
+                      <h3 class="chart-card__title">By Category</h3>
+                      <div class="mini-toggle" role="group" aria-label="Pie chart type">
+                        <button type="button" data-pie-mode="debit" class="is-active">Debit</button>
+                        <button type="button" data-pie-mode="credit">Credit</button>
+                      </div>
+                    </div>
+                    <div class="pie-layout">
+                      <div id="chart-pie" class="pie-wrap"></div>
+                      <div id="chart-pie-legend" class="pie-legend"></div>
+                    </div>
+                  </div>
+
+                  <div class="chart-card">
+                    <div class="chart-card__head">
+                      <h3 class="chart-card__title">Daily Credit vs Debit</h3>
+                    </div>
+                    <div id="chart-bars"></div>
+                    <div class="insight-grid">
+                      <div class="insight-pill">
+                        <p class="insight-pill__label">Net</p>
+                        <p id="insight-net" class="insight-pill__val">₹0</p>
+                      </div>
+                      <div class="insight-pill">
+                        <p class="insight-pill__label">Avg / Day</p>
+                        <p id="insight-avg" class="insight-pill__val">₹0</p>
+                      </div>
+                      <div class="insight-pill">
+                        <p class="insight-pill__label">Top</p>
+                        <p id="insight-top" class="insight-pill__val">—</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  id="btn-open-spends"
+                  class="fab-switch fab-switch--left"
+                  aria-label="Back to daily spends"
+                  title="Back to Daily Spends"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="5" width="18" height="16" rx="2.5" />
+                    <path d="M16 3v4M8 3v4M3 10h18" />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- VIEW C: TRIPEX (GROUP TRIPS: LIST -> DETAIL -> CHARTS) -->
+              <div id="view-tripex" class="tx-view">
+                <div id="tripex-notice" class="notice" role="status" aria-live="polite"></div>
+
+                <!-- Tripex Sub 1: Trips Grid -->
+                <div id="tripex-list-view" class="tripex-sub is-active">
+                  <div class="tripex-list-head">
+                    <h2 class="tripex-heading">Your Trips</h2>
+                    <button
+                      type="button"
+                      id="btn-new-trip"
+                      class="icon-action icon-action--add"
+                      aria-label="Create new trip"
+                      title="Create trip"
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="tripex-search-row">
+                    <svg class="tripex-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="7" />
+                      <path d="m20 20-3.5-3.5" />
+                    </svg>
+                    <input
+                      id="trip-search-input"
+                      class="tripex-search-input"
+                      type="search"
+                      placeholder="Search trips or members..."
+                      autocomplete="off"
+                    />
+                  </div>
+                  <div id="trips-grid" class="trips-grid">
+                    <div class="trip-empty-state">
+                      <strong>No trips yet</strong>
+                      <span>Tap <b>+</b> above to create a group trip and add friends.</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Shared Trip Header + Period Bar (visible on Detail & Charts) -->
+                <div id="trip-period-bar" hidden style="display:flex;flex-direction:column;gap:8px;flex-shrink:0">
+                  <div class="trip-banner-bar">
+                    <button type="button" id="btn-trip-back" class="auth__back-btn" aria-label="Back to trips" title="All Trips">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m15 18-6-6 6-6" />
+                      </svg>
+                    </button>
+                    <div class="trip-banner-info">
+                      <h3 id="trip-detail-title" class="trip-banner-title">Trip</h3>
+                      <p id="trip-detail-subtitle" class="trip-banner-sub"></p>
+                    </div>
+                    <button type="button" id="btn-edit-trip" class="auth__back-btn" aria-label="Edit trip" title="Edit Trip &amp; Members">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <div class="trip-date-bar">
+                    <button type="button" id="btn-trip-calendar" class="trip-date-pill" title="Filter trip dates">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="5" width="18" height="16" rx="2.5" />
+                        <path d="M16 3v4M8 3v4M3 10h18" />
+                      </svg>
+                      <span id="trip-date-label">Full trip</span>
+                    </button>
+                    <button type="button" id="btn-trip-reset-range" class="text-link text-link--sm" hidden>
+                      Full trip
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Tripex Sub 2: Trip Detail / Spends -->
+                <div id="tripex-detail-view" class="tripex-sub">
+                  <div class="cd-summary">
+                    <div class="cd-card cd-card--total">
+                      <span class="cd-card__label">Total Expense</span>
+                      <p id="trip-total-expense" class="cd-card__value">₹0.00</p>
+                    </div>
+                    <div class="cd-card cd-card--yours">
+                      <span class="cd-card__label">Your Expense</span>
+                      <p id="trip-your-expense" class="cd-card__value">₹0.00</p>
+                      <span id="trip-your-hint" class="trip-bal-hint">No expenses yet</span>
+                    </div>
+                  </div>
+
+                  <div class="spends-header">
+                    <h2 class="spends-title">
+                      Latest Spends
+                      <span id="trip-spends-count" class="spends-count"></span>
+                    </h2>
+                  </div>
+
+                  <div id="trip-spends-list" class="spends-list-wrap"></div>
+
+                  <button type="button" id="btn-trip-open-charts" class="fab-switch fab-switch--left" aria-label="Trip charts" title="Trip charts &amp; splits">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 17l6-6 4 4 8-8" />
+                      <path d="M14 7h7v7" />
+                    </svg>
+                  </button>
+
+                  <button type="button" id="btn-add-trip-tx" class="fab-switch fab-switch--add" aria-label="Add trip expense" title="Add trip expense">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                  </button>
+                </div>
+
+                <!-- Tripex Sub 3: Trip Charts & Splits -->
+                <div id="tripex-charts-view" class="tripex-sub">
+                  <div class="charts-scroll">
+                    <div class="chart-card">
+                      <div class="chart-card__head">
+                        <h3 class="chart-card__title">By Category</h3>
+                      </div>
+                      <div class="pie-layout">
+                        <div id="trip-chart-pie" class="pie-wrap"></div>
+                        <div id="trip-chart-pie-legend" class="pie-legend"></div>
+                      </div>
+                    </div>
+
+                    <div class="chart-card">
+                      <div class="chart-card__head">
+                        <h3 class="chart-card__title">Member Contributions &amp; Split</h3>
+                      </div>
+                      <div id="trip-members-chart" class="member-bars"></div>
+                      <div id="trip-settlements" class="settlements-list"></div>
+                      <div class="insight-grid">
+                        <div class="insight-pill">
+                          <p class="insight-pill__label">Avg / Spend Day</p>
+                          <p id="trip-insight-avg" class="insight-pill__val">₹0</p>
+                        </div>
+                        <div class="insight-pill">
+                          <p class="insight-pill__label">Equal Share</p>
+                          <p id="trip-insight-share" class="insight-pill__val">₹0</p>
+                        </div>
+                        <div class="insight-pill">
+                          <p class="insight-pill__label">Active Days</p>
+                          <p id="trip-insight-days" class="insight-pill__val">0</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button type="button" id="btn-trip-open-detail" class="fab-switch fab-switch--left" aria-label="Back to trip spends" title="Back to Trip Spends">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="5" width="18" height="16" rx="2.5" />
+                      <path d="M16 3v4M8 3v4M3 10h18" />
+                    </svg>
+                  </button>
+                </div>
               </div>
             </div>
 
-            <!-- Friends / Connections Section -->
-            <div class="account-form-card">
-              <div class="acc-card__head">
-                <h3 class="acc-card__title">
-                  Friends &amp; Connections
-                  <span id="friends-count" class="spends-count"></span>
-                </h3>
+            <!-- Bottom Navigation Tabs (matches wireframe) -->
+            <nav class="bottom-nav" aria-label="Main sections">
+              <button type="button" id="tab-trakex" class="nav-tab is-active" data-nav-tab="trakex">
+                Trakex
+              </button>
+              <button type="button" id="tab-tripex" class="nav-tab" data-nav-tab="tripex">
+                Tripex
+              </button>
+            </nav>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             SCREEN 4: ADMIN DASHBOARD (ROLE === 'admin' ONLY)
+             ================================================================ -->
+        <section id="screen-admin" class="screen" aria-label="Trakex Admin">
+          <div class="admin-screen">
+            <header class="admin-topbar">
+              <div class="home-brand">
+                <button type="button" class="home-brand home-brand--btn" data-go-home title="Go to Home">
+                  <span class="brand-logo brand-logo--lg" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" class="brand-svg">
+                      <polygon class="logo-primary" points="8,28 18,15 37,15 27,28" />
+                      <polygon class="logo-primary" points="26,33 36,24 36,48 26,57" />
+                      <polygon class="logo-shadow" points="26,33 36,24 36,31 26,40" />
+                      <path class="logo-accent" d="M26,45 C26,34.5 27.2,30.5 32.5,25.2 L42,15.7 L37,10.7 L56,7.5 L52.8,26.5 L47.8,21.5 L36.8,32.5 C31.8,37.5 28.4,40.2 26,45 Z" />
+                    </svg>
+                  </span>
+                  <span>Trakex</span>
+                </button>
+                <span class="admin-badge">Admin</span>
+              </div>
+              <div class="home-actions">
+                <button
+                  type="button"
+                  id="btn-admin-refresh"
+                  class="btn-outline"
+                  title="Refresh users"
+                >
+                  Refresh
+                </button>
+                <button type="button" id="btn-admin-signout" class="btn-outline">
+                  Sign out
+                </button>
+              </div>
+            </header>
+
+            <div class="admin-body">
+              <div id="admin-notice" class="notice" role="status" aria-live="polite"></div>
+
+              <div class="admin-stats">
+                <div class="stat-card">
+                  <p class="stat-card__label">Total</p>
+                  <p id="stat-total-users" class="stat-card__value">—</p>
+                </div>
+                <div class="stat-card">
+                  <p class="stat-card__label">Active (7d)</p>
+                  <p id="stat-active-users" class="stat-card__value">—</p>
+                </div>
+                <div class="stat-card">
+                  <p class="stat-card__label">Confirmed</p>
+                  <p id="stat-confirmed-users" class="stat-card__value">—</p>
+                </div>
               </div>
 
-              <div class="friends-search-wrap">
-                <form id="form-friend-search" class="friends-search-row" novalidate>
-                  <input id="friend-search-input" class="modal__input modal__input--sm" type="text" autocomplete="off"
-                    placeholder="Mobile no, email, or username" />
-                  <button type="submit" id="btn-friend-search" class="btn-outline">Find</button>
-                </form>
-
-                <div id="friend-search-result" class="friend-search-result" role="listbox" aria-label="Search results"
-                  hidden></div>
+              <div class="admin-toolbar">
+                <input
+                  id="admin-search"
+                  class="admin-search"
+                  type="search"
+                  placeholder="Search users..."
+                  autocomplete="off"
+                />
+                <button
+                  type="button"
+                  id="btn-open-add-user"
+                  class="btn-primary btn-primary--compact"
+                >
+                  + Add user
+                </button>
               </div>
 
-              <div id="friends-list" class="cards-list">
-                <div class="cards-empty">Loading friends...</div>
+              <p class="admin-security-note">
+                <strong>Password security:</strong> Supabase stores passwords as one-way
+                <strong>bcrypt</strong> hashes, so plaintext passwords cannot be viewed. Use
+                <strong>Reset</strong> on any user row to assign a new password anytime.
+              </p>
+
+              <div class="users-panel">
+                <div class="users-table-wrap">
+                  <table class="users-table">
+                    <thead>
+                      <tr>
+                        <th>User</th>
+                        <th>Email</th>
+                        <th>User ID</th>
+                        <th>Password</th>
+                        <th>Created</th>
+                        <th>Last used</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="admin-users-tbody">
+                      <tr>
+                        <td colspan="7" class="users-empty">Loading accounts...</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
 
-              <p class="acc-note">
-                Only friends you add here appear by default when creating a trip in <strong>Tripex</strong>.
+              <p class="admin-footer-note">
+                Trakex Admin &middot; Additional app settings will be added here later.
               </p>
             </div>
+          </div>
+        </section>
+        <!-- ================================================================
+             SCREEN 5: USER ACCOUNT / PROFILE PAGE
+             ================================================================ -->
+        <section id="screen-account" class="screen" aria-label="My Account">
+          <div class="admin-screen">
+            <header class="home-topbar">
+              <button type="button" id="btn-account-back" class="home-brand home-brand--btn" title="Back to Home">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m15 18-6-6 6-6" />
+                </svg>
+                <span>My Account</span>
+              </button>
+              <button type="button" id="btn-account-signout" class="btn-outline">
+                Sign out
+              </button>
+            </header>
 
-            <!-- Account Security Actions -->
-            <div class="account-form-card">
-              <div class="acc-card__head">
-                <h3 class="acc-card__title">Security</h3>
+            <div class="account-body">
+              <div id="account-notice" class="notice" role="status" aria-live="polite"></div>
+
+              <div class="account-hero-card">
+                <div id="account-avatar" class="account-avatar" aria-hidden="true">U</div>
+                <div class="account-meta">
+                  <h2 id="account-username" class="account-name">User</h2>
+                  <p id="account-handle" class="account-sub" hidden></p>
+                  <p id="account-email" class="account-sub"></p>
+                  <p id="account-since" class="account-sub"></p>
+                </div>
               </div>
-              <div class="security-btn-row">
-                <button type="button" id="btn-open-change-password" class="btn-outline">
-                  Change Password
+
+              <form id="form-account" class="account-form-card">
+                <div class="field">
+                  <label class="field__label" for="acc-full-name">Full Name</label>
+                  <input id="acc-full-name" class="modal__input" type="text" maxlength="80" placeholder="Your full name" />
+                </div>
+                <div class="account-grid-2">
+                  <div class="field">
+                    <label class="field__label" for="acc-phone">Phone</label>
+                    <input id="acc-phone" class="modal__input" type="tel" maxlength="20" placeholder="+91 98765..." />
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="acc-dob">Date of Birth</label>
+                    <input id="acc-dob" class="modal__input" type="date" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="acc-bio">About / Note</label>
+                  <textarea id="acc-bio" class="account-textarea" maxlength="160" placeholder="A short line about you (optional)"></textarea>
+                </div>
+                <button type="submit" id="btn-save-account" class="btn-primary">
+                  Save Profile
                 </button>
-                <button type="button" id="btn-open-delete-account" class="btn-danger">
-                  Delete Account
-                </button>
+              </form>
+
+              <!-- Encrypted UPI ID Section -->
+              <div class="account-form-card">
+                <div class="acc-card__head">
+                  <h3 class="acc-card__title">UPI ID</h3>
+                  <span class="enc-badge" title="Encrypted with AES-256-GCM before storage">
+                    AES-256-GCM
+                  </span>
+                </div>
+
+                <div id="upi-display-box" class="upi-display" hidden>
+                  <div class="upi-value-row">
+                    <span id="upi-value-text" class="upi-value-text">••••</span>
+                    <button
+                      type="button"
+                      id="btn-toggle-upi"
+                      class="btn-xs"
+                      aria-pressed="false"
+                    >
+                      Show
+                    </button>
+                  </div>
+                  <div class="upi-actions">
+                    <button type="button" id="btn-edit-upi" class="btn-xs">Edit</button>
+                    <button type="button" id="btn-delete-upi" class="btn-xs btn-xs--danger">Remove</button>
+                  </div>
+                </div>
+
+                <form id="form-upi" class="upi-form" novalidate>
+                  <div class="field">
+                    <label class="field__label" for="input-upi-id">UPI ID</label>
+                    <input
+                      id="input-upi-id"
+                      class="modal__input"
+                      type="text"
+                      inputmode="email"
+                      autocomplete="off"
+                      spellcheck="false"
+                      maxlength="320"
+                      placeholder="e.g. name@okaxis or 9876543210@ybl"
+                      required
+                    />
+                  </div>
+                  <div class="upi-form__actions">
+                    <button type="button" id="btn-cancel-upi" class="btn-outline" hidden>Cancel</button>
+                    <button type="submit" id="btn-save-upi" class="btn-primary btn-primary--compact">
+                      Save encrypted
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Cards Section -->
+              <div class="account-form-card">
+                <div class="acc-card__head">
+                  <h3 class="acc-card__title">
+                    Cards
+                    <span id="cards-count" class="spends-count"></span>
+                  </h3>
+                  <button
+                    type="button"
+                    id="btn-add-card"
+                    class="icon-action icon-action--add-sm"
+                  >
+                    + Add Card
+                  </button>
+                </div>
+
+                <div id="cards-list" class="cards-list">
+                  <div class="cards-empty">Loading your cards...</div>
+                </div>
+              </div>
+
+              <!-- Friends / Connections Section -->
+              <div class="account-form-card">
+                <div class="acc-card__head">
+                  <h3 class="acc-card__title">
+                    Friends &amp; Connections
+                    <span id="friends-count" class="spends-count"></span>
+                  </h3>
+                </div>
+
+                <div class="friends-search-wrap">
+                  <form id="form-friend-search" class="friends-search-row" novalidate>
+                    <input
+                      id="friend-search-input"
+                      class="modal__input modal__input--sm"
+                      type="text"
+                      autocomplete="off"
+                      placeholder="Mobile no, email, or username"
+                    />
+                    <button type="submit" id="btn-friend-search" class="btn-outline">Find</button>
+                  </form>
+
+                  <div id="friend-search-result" class="friend-search-result" role="listbox" aria-label="Search results" hidden></div>
+                </div>
+
+                <div id="friends-list" class="cards-list">
+                  <div class="cards-empty">Loading friends...</div>
+                </div>
+
+                <p class="acc-note">
+                  Only friends you add here appear by default when creating a trip in <strong>Tripex</strong>.
+                </p>
+              </div>
+
+              <!-- Account Security Actions -->
+              <div class="account-form-card">
+                <div class="acc-card__head">
+                  <h3 class="acc-card__title">Security</h3>
+                </div>
+                <div class="security-btn-row">
+                  <button type="button" id="btn-open-change-password" class="btn-outline">
+                    Change Password
+                  </button>
+                  <button type="button" id="btn-open-delete-account" class="btn-danger">
+                    Delete Account
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
-    </div>
-  </main>
-
-  <!-- Modal: Create / Edit Trip -->
-  <div id="modal-trip" class="modal-backdrop" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-trip-title">
-      <div class="modal__header">
-        <h3 id="modal-trip-title" class="modal__title">Create Trip</h3>
-        <button type="button" class="auth__back-btn" data-close-modal="modal-trip" aria-label="Close">
-          &times;
-        </button>
+        </section>
       </div>
-      <form id="form-trip" class="modal__form">
-        <div id="trip-modal-error" class="notice notice--error" role="alert"></div>
-        <div class="field">
-          <label class="field__label" for="trip-name-input">Trip Name</label>
-          <input id="trip-name-input" class="modal__input" type="text" required maxlength="80"
-            placeholder="e.g. Trivandrum" />
+    </main>
+
+    <!-- Modal: Create / Edit Trip -->
+    <div id="modal-trip" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-trip-title">
+        <div class="modal__header">
+          <h3 id="modal-trip-title" class="modal__title">Create Trip</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-trip" aria-label="Close">
+            &times;
+          </button>
         </div>
-        <div class="account-grid-2">
+        <form id="form-trip" class="modal__form">
+          <div id="trip-modal-error" class="notice notice--error" role="alert"></div>
           <div class="field">
-            <label class="field__label" for="trip-start-input">Start Date</label>
-            <input id="trip-start-input" class="modal__input" type="date" required />
+            <label class="field__label" for="trip-name-input">Trip Name</label>
+            <input id="trip-name-input" class="modal__input" type="text" required maxlength="80" placeholder="e.g. Trivandrum" />
           </div>
-          <div class="field">
-            <label class="field__label" for="trip-end-input">End Date (optional)</label>
-            <input id="trip-end-input" class="modal__input" type="date" />
-          </div>
-        </div>
-        <div class="field">
-          <label class="field__label">Registered Users (Friends)</label>
-          <div class="friends-search-wrap">
-            <div class="friends-search-row">
-              <input id="trip-member-search" class="modal__input modal__input--sm" type="search"
-                placeholder="Search friends or mobile / email / username" autocomplete="off" />
-              <button type="button" id="btn-trip-find-user" class="btn-outline">Find</button>
+          <div class="account-grid-2">
+            <div class="field">
+              <label class="field__label" for="trip-start-input">Start Date</label>
+              <input id="trip-start-input" class="modal__input" type="date" required />
             </div>
-            <div id="trip-user-search-result" class="friend-search-result" role="listbox" aria-label="Search results"
-              hidden></div>
-          </div>
-          <div id="trip-members-checklist" class="members-checklist"></div>
-        </div>
-        <div class="field">
-          <label class="field__label" for="trip-guest-input">Add Name (not on app yet)</label>
-          <div class="guest-add-row">
-            <input id="trip-guest-input" class="modal__input modal__input--sm" type="text" maxlength="40"
-              placeholder="Type a friend's name" />
-            <button type="button" id="btn-add-guest" class="btn-outline">Add</button>
-          </div>
-          <div id="trip-guests-list" class="guests-chips"></div>
-        </div>
-        <div id="trip-link-section" class="field" hidden>
-          <label class="field__label">Link Unlinked Guests to App Users</label>
-          <div id="trip-link-rows" class="link-rows"></div>
-        </div>
-        <div class="modal-actions-split">
-          <button type="button" id="btn-delete-trip" class="btn-danger" hidden>Delete trip</button>
-          <div class="modal-actions-right">
-            <button type="button" class="btn-outline" data-close-modal="modal-trip">Cancel</button>
-            <button type="submit" id="btn-save-trip" class="btn-primary btn-primary--compact">Create trip</button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Add / Edit Trip Expense -->
-  <div id="modal-trip-tx" class="modal-backdrop" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-trip-tx-title">
-      <div class="modal__header">
-        <h3 id="modal-trip-tx-title" class="modal__title">Add Trip Expense</h3>
-        <button type="button" class="auth__back-btn" data-close-modal="modal-trip-tx" aria-label="Close">
-          &times;
-        </button>
-      </div>
-      <form id="form-trip-tx" class="modal__form">
-        <div id="trip-tx-error" class="notice notice--error" role="alert"></div>
-        <div class="field">
-          <label class="field__label" for="trip-tx-desc">Description</label>
-          <input id="trip-tx-desc" class="modal__input" type="text" required maxlength="160"
-            placeholder="e.g. Hotel, Dinner, Fuel" />
-        </div>
-        <div class="account-grid-2">
-          <div class="field">
-            <label class="field__label" for="trip-tx-date">Date</label>
-            <input id="trip-tx-date" class="modal__input" type="date" required />
-          </div>
-          <div class="field">
-            <label class="field__label" for="trip-tx-paid-by">Paid By</label>
-            <select id="trip-tx-paid-by" class="modal__select" required></select>
-          </div>
-        </div>
-        <div class="field">
-          <label class="field__label" for="trip-tx-category">Category</label>
-          <select id="trip-tx-category" class="modal__select" required></select>
-          <div id="trip-new-cat-box" class="new-cat-box" hidden>
-            <input id="trip-new-cat-name" class="modal__input" type="text" maxlength="40"
-              placeholder="New category name (color auto-assigned)" />
-            <div class="modal__actions" style="margin-top:0">
-              <button type="button" id="btn-trip-cancel-cat" class="btn-outline">Cancel</button>
-              <button type="button" id="btn-trip-save-cat" class="btn-primary btn-primary--compact">Add
-                category</button>
+            <div class="field">
+              <label class="field__label" for="trip-end-input">End Date (optional)</label>
+              <input id="trip-end-input" class="modal__input" type="date" />
             </div>
           </div>
-        </div>
-        <div class="field">
-          <label class="field__label" for="trip-tx-amount">Amount (₹) — split equally</label>
-          <input id="trip-tx-amount" class="modal__input" type="number" inputmode="decimal" step="0.01" min="0.01"
-            required placeholder="0.00" />
-        </div>
-        <div class="modal-actions-split">
-          <button type="button" id="btn-delete-trip-tx" class="btn-danger" hidden>Delete</button>
-          <div class="modal-actions-right">
-            <button type="button" class="btn-outline" data-close-modal="modal-trip-tx">Cancel</button>
-            <button type="submit" id="btn-save-trip-tx" class="btn-primary btn-primary--compact">Save</button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Trip Calendar Range -->
-  <div id="modal-trip-calendar" class="modal-backdrop" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-trip-cal-title">
-      <div class="modal__header">
-        <h3 id="modal-trip-cal-title" class="modal__title">Select Trip Date Range</h3>
-        <button type="button" class="auth__back-btn" data-close-modal="modal-trip-calendar" aria-label="Close">
-          &times;
-        </button>
-      </div>
-      <form id="form-trip-calendar" class="modal__form">
-        <div id="trip-cal-error" class="notice notice--error" role="alert"></div>
-        <div class="field">
-          <label class="field__label" for="trip-cal-start">From</label>
-          <input id="trip-cal-start" class="modal__input" type="date" required />
-        </div>
-        <div class="field">
-          <label class="field__label" for="trip-cal-end">To</label>
-          <input id="trip-cal-end" class="modal__input" type="date" required />
-        </div>
-        <div class="modal__actions">
-          <button type="button" class="btn-outline" data-close-modal="modal-trip-calendar">Cancel</button>
-          <button type="submit" class="btn-primary btn-primary--compact">Apply</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Admin Modal: Add User -->
-  <div id="modal-add-user" class="modal-backdrop" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-add-title">
-      <div class="modal__header">
-        <h3 id="modal-add-title" class="modal__title">Add new user</h3>
-        <button type="button" class="auth__back-btn" data-close-modal="modal-add-user" aria-label="Close">
-          &times;
-        </button>
-      </div>
-      <form id="form-add-user" class="modal__form">
-        <div id="add-user-error" class="notice notice--error" role="alert"></div>
-        <div class="field">
-          <label class="field__label" for="add-username">Username</label>
-          <input id="add-username" class="modal__input" type="text" required minlength="3" maxlength="30"
-            placeholder="e.g. rahul123 (letters &amp; numbers, no spaces)" />
-        </div>
-        <div class="field">
-          <label class="field__label" for="add-email">Email (optional)</label>
-          <input id="add-email" class="modal__input" type="email" placeholder="Leave blank for internal login ID" />
-        </div>
-        <div class="field">
-          <label class="field__label" for="add-password">Password</label>
-          <input id="add-password" class="modal__input" type="password" required minlength="8"
-            placeholder="8+ chars, letters, number &amp; special char" />
-        </div>
-        <div class="field">
-          <label class="field__label" for="add-role">Role</label>
-          <select id="add-role" class="modal__select">
-            <option value="user" selected>User</option>
-            <option value="admin">Admin</option>
-          </select>
-        </div>
-        <div class="modal__actions">
-          <button type="button" class="btn-outline" data-close-modal="modal-add-user">Cancel</button>
-          <button type="submit" id="btn-submit-add-user" class="btn-primary btn-primary--compact">Create user</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Admin Modal: Reset Password -->
-  <div id="modal-reset-password" class="modal-backdrop" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-reset-title">
-      <div class="modal__header">
-        <h3 id="modal-reset-title" class="modal__title">Reset password</h3>
-        <button type="button" class="auth__back-btn" data-close-modal="modal-reset-password" aria-label="Close">
-          &times;
-        </button>
-      </div>
-      <p id="reset-user-desc" class="modal__desc">Set a new encrypted password for this account.</p>
-      <form id="form-reset-password" class="modal__form">
-        <div id="reset-pass-error" class="notice notice--error" role="alert"></div>
-        <div class="field">
-          <label class="field__label" for="reset-new-password">New password</label>
-          <input id="reset-new-password" class="modal__input" type="password" required minlength="8"
-            placeholder="8+ chars, letters, number &amp; special char" />
-        </div>
-        <div class="modal__actions">
-          <button type="button" class="btn-outline" data-close-modal="modal-reset-password">Cancel</button>
-          <button type="submit" id="btn-submit-reset-pass" class="btn-primary btn-primary--compact">Save
-            password</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Admin Modal: Confirm Delete -->
-  <div id="modal-delete-user" class="modal-backdrop" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-delete-title">
-      <div class="modal__header">
-        <h3 id="modal-delete-title" class="modal__title">Delete user?</h3>
-        <button type="button" class="auth__back-btn" data-close-modal="modal-delete-user" aria-label="Close">
-          &times;
-        </button>
-      </div>
-      <p id="delete-user-desc" class="modal__desc">This permanently removes the user account.</p>
-      <div id="delete-user-error" class="notice notice--error" role="alert"></div>
-      <div class="modal__actions">
-        <button type="button" class="btn-outline" data-close-modal="modal-delete-user">Cancel</button>
-        <button type="button" id="btn-confirm-delete-user" class="btn-danger">Delete account</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Add / Edit Transaction -->
-  <div id="modal-tx" class="modal-backdrop" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-tx-title">
-      <div class="modal__header">
-        <h3 id="modal-tx-title" class="modal__title">Add New</h3>
-        <button type="button" class="auth__back-btn" data-close-modal="modal-tx" aria-label="Close">
-          &times;
-        </button>
-      </div>
-      <form id="form-tx" class="modal__form">
-        <div id="tx-modal-error" class="notice notice--error" role="alert"></div>
-
-        <div class="field">
-          <label class="field__label" for="tx-desc">Description</label>
-          <input id="tx-desc" class="modal__input" type="text" required maxlength="160"
-            placeholder="e.g. Lunch, Petrol, Freelance payout" />
-        </div>
-
-        <div class="field">
-          <label class="field__label" for="tx-date">Date</label>
-          <input id="tx-date" class="modal__input" type="date" required />
-        </div>
-
-        <div class="field">
-          <label class="field__label" for="tx-category">Category</label>
-          <select id="tx-category" class="modal__select" required></select>
-
-          <div id="new-cat-box" class="new-cat-box" hidden>
-            <input id="new-cat-name" class="modal__input" type="text" maxlength="40"
-              placeholder="New category name (color auto-assigned)" />
-            <div class="modal__actions" style="margin-top:0">
-              <button type="button" id="btn-cancel-cat" class="btn-outline">Cancel</button>
-              <button type="button" id="btn-save-cat" class="btn-primary btn-primary--compact">Add category</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="field">
-          <label class="field__label" for="tx-amount">Amount (₹)</label>
-          <div class="amount-row">
-            <div class="type-toggle" role="group" aria-label="Credit or Debit">
-              <button type="button" class="type-btn is-active" data-tx-type="debit" aria-pressed="true"
-                title="Debit (Spent)">−</button>
-              <button type="button" class="type-btn" data-tx-type="credit" aria-pressed="false"
-                title="Credit (Received)">+</button>
-            </div>
-            <input id="tx-amount" class="modal__input" type="number" inputmode="decimal" step="0.01" min="0.01" required
-              placeholder="0.00" />
-          </div>
-          <span id="tx-type-hint" class="type-hint is-debit">Debit — money spent</span>
-        </div>
-
-        <div class="field">
-          <span class="field__label">Payment Type</span>
-          <div class="pay-type-radios" role="radiogroup" aria-label="Payment type">
-            <label class="pay-type-option">
-              <input type="radio" name="paymentType" value="cash" id="tx-pay-cash" checked />
-              <span>Cash</span>
-            </label>
-            <label class="pay-type-option">
-              <input type="radio" name="paymentType" value="upi" id="tx-pay-upi" />
-              <span>UPI</span>
-            </label>
-            <label class="pay-type-option">
-              <input type="radio" name="paymentType" value="card" id="tx-pay-card" />
-              <span>Card</span>
-            </label>
-          </div>
-        </div>
-
-        <div id="tx-card-field" class="field" hidden>
-          <label class="field__label" for="tx-card">Select Card</label>
-          <select id="tx-card" class="modal__select"></select>
-        </div>
-
-        <div class="modal-actions-split">
-          <button type="button" id="btn-delete-tx" class="btn-danger" hidden>Delete</button>
-          <div class="modal-actions-right">
-            <button type="button" class="btn-outline" data-close-modal="modal-tx">Cancel</button>
-            <button type="submit" id="btn-save-tx" class="btn-primary btn-primary--compact">Save</button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Calendar Date Range Picker -->
-  <div id="modal-calendar" class="modal-backdrop" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-cal-title">
-      <div class="modal__header">
-        <h3 id="modal-cal-title" class="modal__title">Select Date or Range</h3>
-        <button type="button" class="auth__back-btn" data-close-modal="modal-calendar" aria-label="Close">
-          &times;
-        </button>
-      </div>
-      <div class="preset-grid">
-        <button type="button" class="preset-btn" data-range-preset="today">Today</button>
-        <button type="button" class="preset-btn" data-range-preset="7d">Last 7 days</button>
-        <button type="button" class="preset-btn" data-range-preset="month">This month</button>
-        <button type="button" class="preset-btn" data-range-preset="last-month">Last month</button>
-        <button type="button" class="preset-btn" data-range-preset="all">All time</button>
-      </div>
-      <form id="form-calendar" class="modal__form">
-        <div id="cal-error" class="notice notice--error" role="alert"></div>
-        <div class="field">
-          <label class="field__label" for="cal-start">From</label>
-          <input id="cal-start" class="modal__input" type="date" required />
-        </div>
-        <div class="field">
-          <label class="field__label" for="cal-end">To</label>
-          <input id="cal-end" class="modal__input" type="date" required />
-        </div>
-        <div class="modal__actions">
-          <button type="button" class="btn-outline" data-close-modal="modal-calendar">Cancel</button>
-          <button type="submit" class="btn-primary btn-primary--compact">Apply range</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Add / Edit Card -->
-  <div id="modal-card" class="modal-backdrop" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-card-title">
-      <div class="modal__header">
-        <h3 id="modal-card-title" class="modal__title">Add Card</h3>
-        <button type="button" class="auth__back-btn" data-close-modal="modal-card" aria-label="Close">
-          &times;
-        </button>
-      </div>
-      <form id="form-card" class="modal__form">
-        <div id="card-modal-error" class="notice notice--error" role="alert"></div>
-
-        <div class="field">
-          <span class="field__label">Card Type</span>
-          <div class="card-type-radios" role="radiogroup" aria-label="Card type">
-            <label class="card-type-option">
-              <input type="radio" name="cardType" value="debit" id="card-type-debit" checked />
-              <span>Debit</span>
-            </label>
-            <label class="card-type-option">
-              <input type="radio" name="cardType" value="credit" id="card-type-credit" />
-              <span>Credit</span>
-            </label>
-          </div>
-        </div>
-
-        <div class="field">
-          <label class="field__label" for="card-bank">Bank Name</label>
-          <select id="card-bank" class="modal__select" required></select>
-        </div>
-
-        <div class="field">
-          <label class="field__label" for="card-name">Card Name</label>
-          <input id="card-name" class="modal__input" type="text" required maxlength="80"
-            placeholder="e.g. Millennia Credit Card, Fuel Debit" />
-        </div>
-
-        <div id="card-billing-fields" class="account-grid-2" hidden>
           <div class="field">
-            <label class="field__label" for="card-statement-day">Statement Date</label>
-            <input id="card-statement-day" class="modal__input" type="number" inputmode="numeric" min="1" max="31"
-              step="1" placeholder="Day (1–31)" />
+            <label class="field__label">Registered Users (Friends)</label>
+            <div class="friends-search-wrap">
+              <div class="friends-search-row">
+                <input
+                  id="trip-member-search"
+                  class="modal__input modal__input--sm"
+                  type="search"
+                  placeholder="Search friends or mobile / email / username"
+                  autocomplete="off"
+                />
+                <button type="button" id="btn-trip-find-user" class="btn-outline">Find</button>
+              </div>
+              <div id="trip-user-search-result" class="friend-search-result" role="listbox" aria-label="Search results" hidden></div>
+            </div>
+            <div id="trip-members-checklist" class="members-checklist"></div>
           </div>
           <div class="field">
-            <label class="field__label" for="card-due-day">Bill Due Date</label>
-            <input id="card-due-day" class="modal__input" type="number" inputmode="numeric" min="1" max="31" step="1"
-              placeholder="Day (1–31)" />
+            <label class="field__label" for="trip-guest-input">Add Name (not on app yet)</label>
+            <div class="guest-add-row">
+              <input
+                id="trip-guest-input"
+                class="modal__input modal__input--sm"
+                type="text"
+                maxlength="40"
+                placeholder="Type a friend's name"
+              />
+              <button type="button" id="btn-add-guest" class="btn-outline">Add</button>
+            </div>
+            <div id="trip-guests-list" class="guests-chips"></div>
           </div>
-        </div>
-
-        <p class="acc-note" style="margin-top:0">
-          Do <strong>not</strong> enter your card number, expiry date, or CVV.
-        </p>
-
-        <div class="modal-actions-split">
-          <button type="button" id="btn-delete-card" class="btn-danger" hidden>Delete</button>
-          <div class="modal-actions-right">
-            <button type="button" class="btn-outline" data-close-modal="modal-card">Cancel</button>
-            <button type="submit" id="btn-save-card" class="btn-primary btn-primary--compact">Save Card</button>
+          <div id="trip-link-section" class="field" hidden>
+            <label class="field__label">Link Unlinked Guests to App Users</label>
+            <div id="trip-link-rows" class="link-rows"></div>
           </div>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Change Password (2-Step: Confirm Current -> Set New) -->
-  <div id="modal-change-password" class="modal-backdrop" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-change-pw-title">
-      <div class="modal__header">
-        <h3 id="modal-change-pw-title" class="modal__title">Change Password</h3>
-        <button type="button" class="auth__back-btn" data-close-modal="modal-change-password" aria-label="Close">
-          &times;
-        </button>
+          <div class="modal-actions-split">
+            <button type="button" id="btn-delete-trip" class="btn-danger" hidden>Delete trip</button>
+            <div class="modal-actions-right">
+              <button type="button" class="btn-outline" data-close-modal="modal-trip">Cancel</button>
+              <button type="submit" id="btn-save-trip" class="btn-primary btn-primary--compact">Create trip</button>
+            </div>
+          </div>
+        </form>
       </div>
+    </div>
 
-      <div id="change-pw-error" class="notice notice--error" role="alert"></div>
-
-      <!-- Step 1: Confirm Current Password -->
-      <form id="form-verify-current-pw" class="modal__form" novalidate>
-        <p class="modal__desc">Step 1 of 2 &middot; Enter your current password to continue.</p>
-        <div class="field">
-          <label class="field__label" for="acc-current-password">Current Password</label>
-          <div class="pw-input-wrap">
-            <input id="acc-current-password" class="modal__input" type="password" autocomplete="current-password"
-              placeholder="Enter current password" required />
-            <button type="button" class="pw-toggle-inline eye-toggle" data-toggle-password="acc-current-password"
-              aria-label="Show current password" aria-pressed="false">
-              <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path class="eye-body" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-                <circle class="eye-pupil" cx="12" cy="12" r="3" />
-              </svg>
-            </button>
-          </div>
+    <!-- Modal: Add / Edit Trip Expense -->
+    <div id="modal-trip-tx" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-trip-tx-title">
+        <div class="modal__header">
+          <h3 id="modal-trip-tx-title" class="modal__title">Add Trip Expense</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-trip-tx" aria-label="Close">
+            &times;
+          </button>
         </div>
+        <form id="form-trip-tx" class="modal__form">
+          <div id="trip-tx-error" class="notice notice--error" role="alert"></div>
+          <div class="field">
+            <label class="field__label" for="trip-tx-desc">Description</label>
+            <input id="trip-tx-desc" class="modal__input" type="text" required maxlength="160" placeholder="e.g. Hotel, Dinner, Fuel" />
+          </div>
+          <div class="account-grid-2">
+            <div class="field">
+              <label class="field__label" for="trip-tx-date">Date</label>
+              <input id="trip-tx-date" class="modal__input" type="date" required />
+            </div>
+            <div class="field">
+              <label class="field__label" for="trip-tx-paid-by">Paid By</label>
+              <select id="trip-tx-paid-by" class="modal__select" required></select>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="trip-tx-category">Category</label>
+            <select id="trip-tx-category" class="modal__select" required></select>
+            <div id="trip-new-cat-box" class="new-cat-box" hidden>
+              <input id="trip-new-cat-name" class="modal__input" type="text" maxlength="40" placeholder="New category name (color auto-assigned)" />
+              <div class="modal__actions" style="margin-top:0">
+                <button type="button" id="btn-trip-cancel-cat" class="btn-outline">Cancel</button>
+                <button type="button" id="btn-trip-save-cat" class="btn-primary btn-primary--compact">Add category</button>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="trip-tx-amount">Amount (₹) — split equally</label>
+            <input id="trip-tx-amount" class="modal__input" type="number" inputmode="decimal" step="0.01" min="0.01" required placeholder="0.00" />
+          </div>
+          <div class="modal-actions-split">
+            <button type="button" id="btn-delete-trip-tx" class="btn-danger" hidden>Delete</button>
+            <div class="modal-actions-right">
+              <button type="button" class="btn-outline" data-close-modal="modal-trip-tx">Cancel</button>
+              <button type="submit" id="btn-save-trip-tx" class="btn-primary btn-primary--compact">Save</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Trip Calendar Range -->
+    <div id="modal-trip-calendar" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-trip-cal-title">
+        <div class="modal__header">
+          <h3 id="modal-trip-cal-title" class="modal__title">Select Trip Date Range</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-trip-calendar" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <form id="form-trip-calendar" class="modal__form">
+          <div id="trip-cal-error" class="notice notice--error" role="alert"></div>
+          <div class="field">
+            <label class="field__label" for="trip-cal-start">From</label>
+            <input id="trip-cal-start" class="modal__input" type="date" required />
+          </div>
+          <div class="field">
+            <label class="field__label" for="trip-cal-end">To</label>
+            <input id="trip-cal-end" class="modal__input" type="date" required />
+          </div>
+          <div class="modal__actions">
+            <button type="button" class="btn-outline" data-close-modal="modal-trip-calendar">Cancel</button>
+            <button type="submit" class="btn-primary btn-primary--compact">Apply</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Admin Modal: Add User -->
+    <div id="modal-add-user" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-add-title">
+        <div class="modal__header">
+          <h3 id="modal-add-title" class="modal__title">Add new user</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-add-user" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <form id="form-add-user" class="modal__form">
+          <div id="add-user-error" class="notice notice--error" role="alert"></div>
+          <div class="field">
+            <label class="field__label" for="add-username">Username</label>
+            <input id="add-username" class="modal__input" type="text" required minlength="3" maxlength="30" placeholder="e.g. rahul123 (letters &amp; numbers, no spaces)" />
+          </div>
+          <div class="field">
+            <label class="field__label" for="add-email">Email (optional)</label>
+            <input id="add-email" class="modal__input" type="email" placeholder="Leave blank for internal login ID" />
+          </div>
+          <div class="field">
+            <label class="field__label" for="add-password">Password</label>
+            <input id="add-password" class="modal__input" type="password" required minlength="8" placeholder="8+ chars, letters, number &amp; special char" />
+          </div>
+          <div class="field">
+            <label class="field__label" for="add-role">Role</label>
+            <select id="add-role" class="modal__select">
+              <option value="user" selected>User</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div class="modal__actions">
+            <button type="button" class="btn-outline" data-close-modal="modal-add-user">Cancel</button>
+            <button type="submit" id="btn-submit-add-user" class="btn-primary btn-primary--compact">Create user</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Admin Modal: Reset Password -->
+    <div id="modal-reset-password" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-reset-title">
+        <div class="modal__header">
+          <h3 id="modal-reset-title" class="modal__title">Reset password</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-reset-password" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <p id="reset-user-desc" class="modal__desc">Set a new encrypted password for this account.</p>
+        <form id="form-reset-password" class="modal__form">
+          <div id="reset-pass-error" class="notice notice--error" role="alert"></div>
+          <div class="field">
+            <label class="field__label" for="reset-new-password">New password</label>
+            <input id="reset-new-password" class="modal__input" type="password" required minlength="8" placeholder="8+ chars, letters, number &amp; special char" />
+          </div>
+          <div class="modal__actions">
+            <button type="button" class="btn-outline" data-close-modal="modal-reset-password">Cancel</button>
+            <button type="submit" id="btn-submit-reset-pass" class="btn-primary btn-primary--compact">Save password</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Admin Modal: Confirm Delete -->
+    <div id="modal-delete-user" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-delete-title">
+        <div class="modal__header">
+          <h3 id="modal-delete-title" class="modal__title">Delete user?</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-delete-user" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <p id="delete-user-desc" class="modal__desc">This permanently removes the user account.</p>
+        <div id="delete-user-error" class="notice notice--error" role="alert"></div>
         <div class="modal__actions">
-          <button type="button" class="btn-outline" data-close-modal="modal-change-password">Cancel</button>
-          <button type="submit" id="btn-verify-current-pw" class="btn-primary btn-primary--compact">Continue</button>
+          <button type="button" class="btn-outline" data-close-modal="modal-delete-user">Cancel</button>
+          <button type="button" id="btn-confirm-delete-user" class="btn-danger">Delete account</button>
         </div>
-      </form>
+      </div>
+    </div>
 
-      <!-- Step 2: New Password & Confirm -->
-      <form id="form-new-pw" class="modal__form" hidden novalidate>
-        <p class="modal__desc">Step 2 of 2 &middot; Choose a strong new password.</p>
-        <div class="field">
-          <label class="field__label" for="acc-new-password">New Password</label>
-          <div class="pw-input-wrap">
-            <input id="acc-new-password" class="modal__input" type="password" autocomplete="new-password"
-              placeholder="Enter new password" minlength="8" required />
-            <button type="button" class="pw-toggle-inline eye-toggle" data-toggle-password="acc-new-password"
-              aria-label="Show new password" aria-pressed="false">
-              <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path class="eye-body" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-                <circle class="eye-pupil" cx="12" cy="12" r="3" />
-              </svg>
-            </button>
+    <!-- Modal: Add / Edit Transaction -->
+    <div id="modal-tx" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-tx-title">
+        <div class="modal__header">
+          <h3 id="modal-tx-title" class="modal__title">Add New</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-tx" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <form id="form-tx" class="modal__form">
+          <div id="tx-modal-error" class="notice notice--error" role="alert"></div>
+
+          <div class="field">
+            <label class="field__label" for="tx-desc">Description</label>
+            <input
+              id="tx-desc"
+              class="modal__input"
+              type="text"
+              required
+              maxlength="160"
+              placeholder="e.g. Lunch, Petrol, Freelance payout"
+            />
           </div>
-          <p id="acc-password-rules" class="pw-sentence" aria-live="polite">
-            Use <span class="pw-phrase" data-acc-pw-rule="length">8 or more characters</span> with <span
-              class="pw-phrase" data-acc-pw-rule="hasLetter">letters</span>, <span class="pw-phrase"
-              data-acc-pw-rule="hasNumber">a number</span>, <span class="pw-phrase" data-acc-pw-rule="hasSpecial">a
-              special character</span>, and <span class="pw-phrase" data-acc-pw-rule="noSpaces">no spaces</span>.
+
+          <div class="field">
+            <label class="field__label" for="tx-date">Date</label>
+            <input id="tx-date" class="modal__input" type="date" required />
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="tx-category">Category</label>
+            <select id="tx-category" class="modal__select" required></select>
+
+            <div id="new-cat-box" class="new-cat-box" hidden>
+              <input
+                id="new-cat-name"
+                class="modal__input"
+                type="text"
+                maxlength="40"
+                placeholder="New category name (color auto-assigned)"
+              />
+              <div class="modal__actions" style="margin-top:0">
+                <button type="button" id="btn-cancel-cat" class="btn-outline">Cancel</button>
+                <button type="button" id="btn-save-cat" class="btn-primary btn-primary--compact">Add category</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="tx-amount">Amount (₹)</label>
+            <div class="amount-row">
+              <div class="type-toggle" role="group" aria-label="Credit or Debit">
+                <button type="button" class="type-btn is-active" data-tx-type="debit" aria-pressed="true" title="Debit (Spent)">−</button>
+                <button type="button" class="type-btn" data-tx-type="credit" aria-pressed="false" title="Credit (Received)">+</button>
+              </div>
+              <input
+                id="tx-amount"
+                class="modal__input"
+                type="number"
+                inputmode="decimal"
+                step="0.01"
+                min="0.01"
+                required
+                placeholder="0.00"
+              />
+            </div>
+            <span id="tx-type-hint" class="type-hint is-debit">Debit — money spent</span>
+          </div>
+
+          <div class="field">
+            <span class="field__label">Payment Type</span>
+            <div class="pay-type-radios" role="radiogroup" aria-label="Payment type">
+              <label class="pay-type-option">
+                <input type="radio" name="paymentType" value="cash" id="tx-pay-cash" checked />
+                <span>Cash</span>
+              </label>
+              <label class="pay-type-option">
+                <input type="radio" name="paymentType" value="upi" id="tx-pay-upi" />
+                <span>UPI</span>
+              </label>
+              <label class="pay-type-option">
+                <input type="radio" name="paymentType" value="card" id="tx-pay-card" />
+                <span>Card</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="tx-card-field" class="field" hidden>
+            <label class="field__label" for="tx-card">Select Card</label>
+            <select id="tx-card" class="modal__select"></select>
+          </div>
+
+          <div class="modal-actions-split">
+            <button type="button" id="btn-delete-tx" class="btn-danger" hidden>Delete</button>
+            <div class="modal-actions-right">
+              <button type="button" class="btn-outline" data-close-modal="modal-tx">Cancel</button>
+              <button type="submit" id="btn-save-tx" class="btn-primary btn-primary--compact">Save</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Calendar Date Range Picker -->
+    <div id="modal-calendar" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-cal-title">
+        <div class="modal__header">
+          <h3 id="modal-cal-title" class="modal__title">Select Date or Range</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-calendar" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <div class="preset-grid">
+          <button type="button" class="preset-btn" data-range-preset="today">Today</button>
+          <button type="button" class="preset-btn" data-range-preset="7d">Last 7 days</button>
+          <button type="button" class="preset-btn" data-range-preset="month">This month</button>
+          <button type="button" class="preset-btn" data-range-preset="last-month">Last month</button>
+          <button type="button" class="preset-btn" data-range-preset="all">All time</button>
+        </div>
+        <form id="form-calendar" class="modal__form">
+          <div id="cal-error" class="notice notice--error" role="alert"></div>
+          <div class="field">
+            <label class="field__label" for="cal-start">From</label>
+            <input id="cal-start" class="modal__input" type="date" required />
+          </div>
+          <div class="field">
+            <label class="field__label" for="cal-end">To</label>
+            <input id="cal-end" class="modal__input" type="date" required />
+          </div>
+          <div class="modal__actions">
+            <button type="button" class="btn-outline" data-close-modal="modal-calendar">Cancel</button>
+            <button type="submit" class="btn-primary btn-primary--compact">Apply range</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Add / Edit Card -->
+    <div id="modal-card" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-card-title">
+        <div class="modal__header">
+          <h3 id="modal-card-title" class="modal__title">Add Card</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-card" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <form id="form-card" class="modal__form">
+          <div id="card-modal-error" class="notice notice--error" role="alert"></div>
+
+          <div class="field">
+            <span class="field__label">Card Type</span>
+            <div class="card-type-radios" role="radiogroup" aria-label="Card type">
+              <label class="card-type-option">
+                <input type="radio" name="cardType" value="debit" id="card-type-debit" checked />
+                <span>Debit</span>
+              </label>
+              <label class="card-type-option">
+                <input type="radio" name="cardType" value="credit" id="card-type-credit" />
+                <span>Credit</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="card-bank">Bank Name</label>
+            <select id="card-bank" class="modal__select" required></select>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="card-name">Card Name</label>
+            <input
+              id="card-name"
+              class="modal__input"
+              type="text"
+              required
+              maxlength="80"
+              placeholder="e.g. Millennia Credit Card, Fuel Debit"
+            />
+          </div>
+
+          <div id="card-billing-fields" class="account-grid-2" hidden>
+            <div class="field">
+              <label class="field__label" for="card-statement-day">Statement Date</label>
+              <input
+                id="card-statement-day"
+                class="modal__input"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max="31"
+                step="1"
+                placeholder="Day (1–31)"
+              />
+            </div>
+            <div class="field">
+              <label class="field__label" for="card-due-day">Bill Due Date</label>
+              <input
+                id="card-due-day"
+                class="modal__input"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max="31"
+                step="1"
+                placeholder="Day (1–31)"
+              />
+            </div>
+          </div>
+
+          <p class="acc-note" style="margin-top:0">
+            Do <strong>not</strong> enter your card number, expiry date, or CVV.
           </p>
-        </div>
-        <div class="field">
-          <label class="field__label" for="acc-confirm-password">Confirm New Password</label>
-          <div class="pw-input-wrap">
-            <input id="acc-confirm-password" class="modal__input" type="password" autocomplete="new-password"
-              placeholder="Re-enter new password" minlength="8" required />
-            <button type="button" class="pw-toggle-inline eye-toggle" data-toggle-password="acc-confirm-password"
-              aria-label="Show confirm new password" aria-pressed="false">
-              <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path class="eye-body" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-                <circle class="eye-pupil" cx="12" cy="12" r="3" />
-              </svg>
-            </button>
-          </div>
-        </div>
-        <div class="modal__actions">
-          <button type="button" class="btn-outline" data-close-modal="modal-change-password">Cancel</button>
-          <button type="submit" id="btn-change-password" class="btn-primary btn-primary--compact">Update
-            Password</button>
-        </div>
-      </form>
-    </div>
-  </div>
 
-  <!-- Modal: Delete Own Account (Erases All Data) -->
-  <div id="modal-delete-account" class="modal-backdrop" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-del-self-title">
-      <div class="modal__header">
-        <h3 id="modal-del-self-title" class="modal__title">Delete Account?</h3>
-        <button type="button" class="auth__back-btn" data-close-modal="modal-delete-account" aria-label="Close">
-          &times;
-        </button>
+          <div class="modal-actions-split">
+            <button type="button" id="btn-delete-card" class="btn-danger" hidden>Delete</button>
+            <div class="modal-actions-right">
+              <button type="button" class="btn-outline" data-close-modal="modal-card">Cancel</button>
+              <button type="submit" id="btn-save-card" class="btn-primary btn-primary--compact">Save Card</button>
+            </div>
+          </div>
+        </form>
       </div>
-      <p class="modal__desc">
-        This permanently erases your account and <strong>all</strong> your data (profile, transactions, encrypted UPI
-        ID, saved cards, and Tripex records). This cannot be undone.
-      </p>
-      <form id="form-delete-account" class="modal__form" novalidate>
-        <div id="delete-account-error" class="notice notice--error" role="alert"></div>
-        <div class="field">
-          <label class="field__label" for="delete-account-password">Confirm with Current Password</label>
-          <div class="pw-input-wrap">
-            <input id="delete-account-password" class="modal__input" type="password" autocomplete="current-password"
-              placeholder="Enter your current password" required />
-            <button type="button" class="pw-toggle-inline eye-toggle" data-toggle-password="delete-account-password"
-              aria-label="Show password" aria-pressed="false">
-              <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path class="eye-body" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-                <circle class="eye-pupil" cx="12" cy="12" r="3" />
-              </svg>
-            </button>
-          </div>
-        </div>
-        <div class="modal__actions">
-          <button type="button" class="btn-outline" data-close-modal="modal-delete-account">Cancel</button>
-          <button type="submit" id="btn-confirm-delete-account" class="btn-danger">Permanently Delete</button>
-        </div>
-      </form>
     </div>
-  </div>
 
-  <script type="module" src="./js/app.js?v=25"></script>
-</body>
+    <!-- Modal: Change Password (2-Step: Confirm Current -> Set New) -->
+    <div id="modal-change-password" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-change-pw-title">
+        <div class="modal__header">
+          <h3 id="modal-change-pw-title" class="modal__title">Change Password</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-change-password" aria-label="Close">
+            &times;
+          </button>
+        </div>
 
+        <div id="change-pw-error" class="notice notice--error" role="alert"></div>
+
+        <!-- Step 1: Confirm Current Password -->
+        <form id="form-verify-current-pw" class="modal__form" novalidate>
+          <p class="modal__desc">Step 1 of 2 &middot; Enter your current password to continue.</p>
+          <div class="field">
+            <label class="field__label" for="acc-current-password">Current Password</label>
+            <div class="pw-input-wrap">
+              <input
+                id="acc-current-password"
+                class="modal__input"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Enter current password"
+                required
+              />
+              <button
+                type="button"
+                class="pw-toggle-inline eye-toggle"
+                data-toggle-password="acc-current-password"
+                aria-label="Show current password"
+                aria-pressed="false"
+              >
+                <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path class="eye-body" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                  <circle class="eye-pupil" cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="modal__actions">
+            <button type="button" class="btn-outline" data-close-modal="modal-change-password">Cancel</button>
+            <button type="submit" id="btn-verify-current-pw" class="btn-primary btn-primary--compact">Continue</button>
+          </div>
+        </form>
+
+        <!-- Step 2: New Password & Confirm -->
+        <form id="form-new-pw" class="modal__form" hidden novalidate>
+          <p class="modal__desc">Step 2 of 2 &middot; Choose a strong new password.</p>
+          <div class="field">
+            <label class="field__label" for="acc-new-password">New Password</label>
+            <div class="pw-input-wrap">
+              <input
+                id="acc-new-password"
+                class="modal__input"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Enter new password"
+                minlength="8"
+                required
+              />
+              <button
+                type="button"
+                class="pw-toggle-inline eye-toggle"
+                data-toggle-password="acc-new-password"
+                aria-label="Show new password"
+                aria-pressed="false"
+              >
+                <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path class="eye-body" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                  <circle class="eye-pupil" cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
+            <p id="acc-password-rules" class="pw-sentence" aria-live="polite">
+              Use <span class="pw-phrase" data-acc-pw-rule="length">8 or more characters</span> with <span class="pw-phrase" data-acc-pw-rule="hasLetter">letters</span>, <span class="pw-phrase" data-acc-pw-rule="hasNumber">a number</span>, <span class="pw-phrase" data-acc-pw-rule="hasSpecial">a special character</span>, and <span class="pw-phrase" data-acc-pw-rule="noSpaces">no spaces</span>.
+            </p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="acc-confirm-password">Confirm New Password</label>
+            <div class="pw-input-wrap">
+              <input
+                id="acc-confirm-password"
+                class="modal__input"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Re-enter new password"
+                minlength="8"
+                required
+              />
+              <button
+                type="button"
+                class="pw-toggle-inline eye-toggle"
+                data-toggle-password="acc-confirm-password"
+                aria-label="Show confirm new password"
+                aria-pressed="false"
+              >
+                <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path class="eye-body" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                  <circle class="eye-pupil" cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="modal__actions">
+            <button type="button" class="btn-outline" data-close-modal="modal-change-password">Cancel</button>
+            <button type="submit" id="btn-change-password" class="btn-primary btn-primary--compact">Update Password</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Delete Own Account (Erases All Data) -->
+    <div id="modal-delete-account" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-del-self-title">
+        <div class="modal__header">
+          <h3 id="modal-del-self-title" class="modal__title">Delete Account?</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-delete-account" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <p class="modal__desc">
+          This permanently erases your account and <strong>all</strong> your data (profile, transactions, encrypted UPI ID, saved cards, and Tripex records). This cannot be undone.
+        </p>
+        <form id="form-delete-account" class="modal__form" novalidate>
+          <div id="delete-account-error" class="notice notice--error" role="alert"></div>
+          <div class="field">
+            <label class="field__label" for="delete-account-password">Confirm with Current Password</label>
+            <div class="pw-input-wrap">
+              <input
+                id="delete-account-password"
+                class="modal__input"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Enter your current password"
+                required
+              />
+              <button
+                type="button"
+                class="pw-toggle-inline eye-toggle"
+                data-toggle-password="delete-account-password"
+                aria-label="Show password"
+                aria-pressed="false"
+              >
+                <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path class="eye-body" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                  <circle class="eye-pupil" cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="modal__actions">
+            <button type="button" class="btn-outline" data-close-modal="modal-delete-account">Cancel</button>
+            <button type="submit" id="btn-confirm-delete-account" class="btn-danger">Permanently Delete</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="./js/app.js?v=25"></script>
+  </body>
 </html>
