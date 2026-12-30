@@ -83,8 +83,8 @@ export function buildMonthStripKeys(availableMonths = []) {
   const now = new Date();
   const keys = new Set();
 
-  // Always include previous, current, and next month
-  for (let offset = -1; offset <= 1; offset += 1) {
+  // Always show previous 2 months and current month (current month last)
+  for (let offset = -2; offset <= 0; offset += 1) {
     keys.add(getMonthKey(new Date(now.getFullYear(), now.getMonth() + offset, 1)));
   }
 
@@ -142,9 +142,19 @@ export async function getOrCreateCategory(name) {
   return data;
 }
 
-export async function createTransaction({ description, category_id, type, amount, spent_date }) {
+export async function createTransaction({
+  description,
+  category_id,
+  type,
+  amount,
+  spent_date,
+  payment_type = "cash",
+  card_id = null
+}) {
   const client = await getClient();
   if (!client) throw new Error("Unable to connect to Supabase.");
+
+  const safePayType = ["cash", "upi", "card"].includes(payment_type) ? payment_type : "cash";
 
   const { data, error } = await client
     .from("transactions")
@@ -153,7 +163,9 @@ export async function createTransaction({ description, category_id, type, amount
       category_id: category_id || null,
       type,
       amount: Number(amount),
-      spent_date
+      spent_date,
+      payment_type: safePayType,
+      card_id: safePayType === "card" ? card_id || null : null
     })
     .select("id")
     .single();
@@ -162,9 +174,14 @@ export async function createTransaction({ description, category_id, type, amount
   return data;
 }
 
-export async function updateTransaction(id, { description, category_id, type, amount, spent_date }) {
+export async function updateTransaction(
+  id,
+  { description, category_id, type, amount, spent_date, payment_type = "cash", card_id = null }
+) {
   const client = await getClient();
   if (!client) throw new Error("Unable to connect to Supabase.");
+
+  const safePayType = ["cash", "upi", "card"].includes(payment_type) ? payment_type : "cash";
 
   const { data, error } = await client
     .from("transactions")
@@ -173,7 +190,9 @@ export async function updateTransaction(id, { description, category_id, type, am
       category_id: category_id || null,
       type,
       amount: Number(amount),
-      spent_date
+      spent_date,
+      payment_type: safePayType,
+      card_id: safePayType === "card" ? card_id || null : null
     })
     .eq("id", id)
     .select("id")

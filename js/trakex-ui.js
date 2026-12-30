@@ -15,7 +15,8 @@ import {
   renderDailyBars,
   toISODate,
   updateTransaction
-} from "./trakex.js?v=16";
+} from "./trakex.js?v=25";
+import { fetchUserCards } from "./accounts.js?v=20";
 
 const ADD_NEW_CAT_VALUE = "__ADD_NEW_CATEGORY__";
 
@@ -74,6 +75,11 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
   const txAmount = document.getElementById("tx-amount");
   const txTypeHint = document.getElementById("tx-type-hint");
   const typeBtns = document.querySelectorAll("[data-tx-type]");
+  const txPayCash = document.getElementById("tx-pay-cash");
+  const txPayUpi = document.getElementById("tx-pay-upi");
+  const txPayCard = document.getElementById("tx-pay-card");
+  const txCardField = document.getElementById("tx-card-field");
+  const txCardSelect = document.getElementById("tx-card");
   const btnDeleteTx = document.getElementById("btn-delete-tx");
   const btnSaveTx = document.getElementById("btn-save-tx");
 
@@ -106,6 +112,7 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
   let snapshot = null;
   let categories = [];
   let transactions = [];
+  let savedCards = [];
   let selectedTxId = null;
   let editingTxId = null;
   let pendingDeleteConfirm = false;
@@ -244,7 +251,18 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
         const isCredit = t.type === "credit";
         const isSelected = t.id === selectedTxId;
         const sign = isCredit ? "+" : "−";
-        return `
+        const payLabel =
+        t.payment_type === "card"
+          ? t.card_name
+            ? `Card (${t.card_name})`
+            : "Card"
+          : t.payment_type === "upi"
+            ? "UPI"
+            : t.payment_type === "cash"
+              ? "Cash"
+              : "";
+      const metaTail = payLabel ? ` &middot; ${escapeHtml(payLabel)}` : "";
+      return `
           <button
             type="button"
             class="spend-card ${isSelected ? "is-selected" : ""}"
@@ -255,7 +273,7 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
               <span class="spend-dot" style="background:${escapeHtml(t.category_color || "#64748b")}"></span>
               <div class="spend-card__info">
                 <div class="spend-card__desc">${escapeHtml(t.description)}</div>
-                <div class="spend-card__meta">${escapeHtml(t.category_name || "Misc")} &middot; ${escapeHtml(formatDisplayDate(t.spent_date))}</div>
+                <div class="spend-card__meta">${escapeHtml(t.category_name || "Misc")} &middot; ${escapeHtml(formatDisplayDate(t.spent_date))}${metaTail}</div>
               </div>
             </div>
             <span class="spend-card__amount ${isCredit ? "is-credit" : "is-debit"}">
@@ -316,6 +334,44 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
     }
   }
 
+  function populateCardSelect(selectedCardId = "") {
+    if (!savedCards.length) {
+      txCardSelect.innerHTML = `<option value="">No saved cards — add one in My Account</option>`;
+      return;
+    }
+    const placeholder = `<option value="" ${selectedCardId ? "" : "selected"} disabled>Select a saved card</option>`;
+    const opts = savedCards
+      .map((c) => {
+        const typeLabel = c.card_type === "credit" ? "Credit" : "Debit";
+        return `<option value="${escapeHtml(c.id)}" ${c.id === selectedCardId ? "selected" : ""}>${escapeHtml(c.card_name)} — ${escapeHtml(c.bank_name)} (${typeLabel})</option>`;
+      })
+      .join("");
+    txCardSelect.innerHTML = placeholder + opts;
+  }
+
+  function getSelectedPaymentType() {
+    if (txPayCard.checked) return "card";
+    if (txPayUpi.checked) return "upi";
+    return "cash";
+  }
+
+  function syncPaymentCardVisibility() {
+    const isCard = txPayCard.checked;
+    txCardField.hidden = !isCard;
+    if (!isCard) {
+      txCardSelect.value = "";
+    }
+  }
+
+  async function refreshSavedCardsForModal(selectedCardId = "") {
+    try {
+      savedCards = await fetchUserCards();
+    } catch {
+      savedCards = [];
+    }
+    populateCardSelect(selectedCardId);
+  }
+
   function openTxModal(txToEdit = null) {
     showNotice(txModalError, "");
     newCatBox.hidden = true;
@@ -333,6 +389,13 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
       txAmount.value = Number(txToEdit.amount).toFixed(2);
       setTxType(txToEdit.type);
       populateCategorySelect(txToEdit.category_id);
+      const pt = txToEdit.payment_type || "cash";
+      txPayCash.checked = pt === "cash";
+      txPayUpi.checked = pt === "upi";
+      txPayCard.checked = pt === "card";
+      populateCardSelect(txToEdit.card_id || "");
+      syncPaymentCardVisibility();
+      refreshSavedCardsForModal(txToEdit.card_id || "");
     } else {
       editingTxId = null;
       modalTxTitle.textContent = "Add New";
@@ -343,6 +406,12 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
       txAmount.value = "";
       setTxType("debit");
       populateCategorySelect();
+      txPayCash.checked = true;
+      txPayUpi.checked = false;
+      txPayCard.checked = false;
+      populateCardSelect("");
+      syncPaymentCardVisibility();
+      refreshSavedCardsForModal("");
     }
 
     modalTx.hidden = false;
@@ -512,9 +581,12 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
 
   btnAddTx.addEventListener("click", () => openTxModal(null));
 
-  // Type toggle (- Debit / + Credit)
+  // Type toggle (- Debit / + Credit) & Payment Type radios
   typeBtns.forEach((btn) => {
     btn.addEventListener("click", () => setTxType(btn.dataset.txType));
+  });
+  [txPayCash, txPayUpi, txPayCard].forEach((radio) => {
+    radio.addEventListener("change", syncPaymentCardVisibility);
   });
 
   // Category dropdown -> inline Add New category
@@ -569,6 +641,8 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
     const spent_date = txDate.value;
     const category_id = txCategory.value;
     const amount = Number(txAmount.value);
+    const payment_type = getSelectedPaymentType();
+    const card_id = payment_type === "card" ? txCardSelect.value || null : null;
 
     if (!description) {
       showNotice(txModalError, "Please enter a description.", "error");
@@ -586,6 +660,11 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
       showNotice(txModalError, "Enter an amount greater than 0.", "error");
       return;
     }
+    if (payment_type === "card" && savedCards.length > 0 && !card_id) {
+      showNotice(txModalError, "Please select a saved card.", "error");
+      txCardSelect.focus();
+      return;
+    }
 
     btnSaveTx.disabled = true;
     const prevLabel = editingTxId ? "Update" : "Save";
@@ -597,7 +676,9 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
           category_id,
           type: txType,
           amount,
-          spent_date
+          spent_date,
+          payment_type,
+          card_id
         });
       } else {
         await createTransaction({
@@ -605,7 +686,9 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
           category_id,
           type: txType,
           amount,
-          spent_date
+          spent_date,
+          payment_type,
+          card_id
         });
         // If user added an entry in a different month than currently viewed, jump cleanly to that month
         const txMonthKey = spent_date.slice(0, 7);

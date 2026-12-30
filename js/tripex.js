@@ -15,7 +15,7 @@ import {
   getOrCreateCategory,
   renderCategoryPie,
   toISODate
-} from "./trakex.js?v=16";
+} from "./trakex.js?v=25";
 
 const ADD_NEW_CAT_VALUE = "__ADD_NEW_CATEGORY__";
 

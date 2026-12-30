@@ -452,6 +452,40 @@
   white-space: nowrap;
 }
 
+/* Payment Type Picker (Cash | UPI | Card) */
+.pay-type-radios {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pay-type-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface-subtle);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: border-color var(--duration-fast), background var(--duration-fast);
+}
+
+.pay-type-option input[type="radio"] {
+  accent-color: var(--color-primary);
+  margin: 0;
+}
+
+.pay-type-option:has(input:checked) {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
 /* Charts View */
 .charts-scroll {
   flex: 1 1 0;
