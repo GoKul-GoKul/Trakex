@@ -69,6 +69,7 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
   const ccSubCharts = document.getElementById("cc-sub-charts");
   const ccCyclePanel = document.getElementById("cc-cycle-panel");
   const ccCycleSelect = document.getElementById("cc-cycle-select");
+  const ccOverviewPair = document.getElementById("cc-overview-pair");
   const ccCycleSummary = document.getElementById("cc-cycle-summary");
   const ccCycleTxList = document.getElementById("cc-cycle-tx-list");
   const btnCcToggleCharts = document.getElementById("btn-cc-toggle-charts");
@@ -1000,7 +1001,71 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
     renderCategoryPie(ccChartCardPie, ccChartCardLegend, byCard, "cc");
   }
 
+  function renderCcOverviewPair() {
+    const curr = ccCycles.find((c) => c.is_current) || ccCycles[0];
+    const prev = ccCycles.find((c) => !c.is_current) || null;
+    if (!curr) {
+      ccOverviewPair.hidden = true;
+      ccOverviewPair.innerHTML = "";
+      return;
+    }
+
+    const fmtShort = (iso) => formatDisplayDate(iso).replace(/\s+\d{4}$/, "");
+    const currIdx = ccCycles.indexOf(curr);
+    const prevIdx = prev ? ccCycles.indexOf(prev) : -1;
+
+    const currHtml = `
+      <div class="cc-ov-card ${activeCcCycleIndex === currIdx ? "is-active" : ""}" data-ov-cycle-idx="${currIdx}" role="button" tabindex="0">
+        <div class="cc-ov-head">
+          <span class="cc-ov-label">Current</span>
+          <span class="cc-status-pill cc-status-pill--current">Open</span>
+        </div>
+        <p class="cc-ov-amount">${escapeHtml(formatINR(curr.net_amount || 0))}</p>
+        <p class="cc-ov-dates">${escapeHtml(fmtShort(curr.cycle_start))} – ${escapeHtml(formatDisplayDate(curr.cycle_end))}</p>
+      </div>
+    `;
+
+    let prevHtml = `
+      <div class="cc-ov-card">
+        <div class="cc-ov-head"><span class="cc-ov-label">Previous</span></div>
+        <p class="cc-ov-dates">No previous cycle yet</p>
+      </div>
+    `;
+    if (prev) {
+      const prevNet = Number(prev.net_amount || 0);
+      const prevDisplay = prev.is_paid && prev.paid_amount != null ? Number(prev.paid_amount) : prevNet;
+      const prevPill = prev.is_paid
+        ? `<span class="cc-status-pill cc-status-pill--paid">Paid</span>`
+        : prevNet > 0
+          ? `<span class="cc-status-pill cc-status-pill--unpaid">Unpaid</span>`
+          : `<span class="cc-status-pill cc-status-pill--paid">Zero</span>`;
+      const canPayPrev = prev.is_closed && !prev.is_paid && prevNet > 0;
+      const isConfirming = pendingMarkPaidCycleEnd === prev.cycle_end;
+      prevHtml = `
+        <div class="cc-ov-card ${activeCcCycleIndex === prevIdx ? "is-active" : ""}" data-ov-cycle-idx="${prevIdx}" role="button" tabindex="0">
+          <div class="cc-ov-head">
+            <span class="cc-ov-label">Previous</span>
+            ${prevPill}
+          </div>
+          <p class="cc-ov-amount">${escapeHtml(formatINR(prevDisplay))}</p>
+          <p class="cc-ov-dates">${escapeHtml(fmtShort(prev.cycle_start))} – ${escapeHtml(formatDisplayDate(prev.cycle_end))}</p>
+          ${
+            canPayPrev
+              ? `<button type="button" class="cc-ov-pay-btn" data-ov-mark-paid="${escapeHtml(prev.cycle_end)}">${
+                  isConfirming ? "Confirm Paid?" : "Mark as Paid"
+                }</button>`
+              : ""
+          }
+        </div>
+      `;
+    }
+
+    ccOverviewPair.hidden = false;
+    ccOverviewPair.innerHTML = currHtml + prevHtml;
+  }
+
   function renderSelectedCcCycle() {
+    renderCcOverviewPair();
     const cycle = ccCycles[activeCcCycleIndex];
     if (!cycle) {
       ccCyclePanel.hidden = true;
@@ -1029,13 +1094,13 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
 
     ccCycleSummary.innerHTML = `
       <div class="cc-cycle-top">
-        <p class="cc-cycle-amount">${escapeHtml(formatINR(displayAmt))}</p>
+        <p class="cc-cycle-heading">${escapeHtml(formatDisplayDate(cycle.cycle_start))} – ${escapeHtml(formatDisplayDate(cycle.cycle_end))}</p>
         ${statusHtml}
       </div>
-      <p class="cc-cycle-dates">
-        ${escapeHtml(formatDisplayDate(cycle.cycle_start))} – ${escapeHtml(formatDisplayDate(cycle.cycle_end))}
-        &middot; Due <strong>${escapeHtml(formatDisplayDate(cycle.due_date))}</strong>
-      </p>
+      <div class="cc-cycle-top">
+        <p class="cc-cycle-amount">${escapeHtml(formatINR(displayAmt))}</p>
+        <p class="cc-cycle-dates">Due <strong>${escapeHtml(formatDisplayDate(cycle.due_date))}</strong></p>
+      </div>
       ${paidLine}
       ${
         canMarkPaid
@@ -1152,20 +1217,18 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
     renderSelectedCcCycle();
   });
 
-  ccCycleSummary.addEventListener("click", async (e) => {
-    const btn = e.target.closest("#btn-mark-cc-paid");
-    if (!btn) return;
-    const cycle = ccCycles[activeCcCycleIndex];
+  async function handleMarkCyclePaid(cycle, triggerBtn) {
     if (!cycle || !activeCcCardId) return;
-
     if (pendingMarkPaidCycleEnd !== cycle.cycle_end) {
       pendingMarkPaidCycleEnd = cycle.cycle_end;
       renderSelectedCcCycle();
       return;
     }
 
-    btn.disabled = true;
-    btn.textContent = "Recording...";
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.textContent = "Recording...";
+    }
     showNotice(ccModalNotice, "");
     try {
       await markCreditCardBillPaid({
@@ -1182,6 +1245,29 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
       showNotice(ccModalNotice, err?.message || "Could not mark bill as paid.", "error");
       renderSelectedCcCycle();
     }
+  }
+
+  ccOverviewPair.addEventListener("click", (e) => {
+    const payBtn = e.target.closest("[data-ov-mark-paid]");
+    if (payBtn) {
+      e.stopPropagation();
+      const cycleEnd = payBtn.dataset.ovMarkPaid;
+      const cycle = ccCycles.find((c) => c.cycle_end === cycleEnd);
+      handleMarkCyclePaid(cycle, payBtn);
+      return;
+    }
+    const cardEl = e.target.closest("[data-ov-cycle-idx]");
+    if (!cardEl) return;
+    pendingMarkPaidCycleEnd = null;
+    activeCcCycleIndex = Number(cardEl.dataset.ovCycleIdx) || 0;
+    ccCycleSelect.value = String(activeCcCycleIndex);
+    renderSelectedCcCycle();
+  });
+
+  ccCycleSummary.addEventListener("click", (e) => {
+    const btn = e.target.closest("#btn-mark-cc-paid");
+    if (!btn) return;
+    handleMarkCyclePaid(ccCycles[activeCcCycleIndex], btn);
   });
 
   return {

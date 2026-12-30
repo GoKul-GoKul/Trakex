@@ -483,6 +483,89 @@
   color: var(--color-error);
 }
 
+/* Current & Previous Statement Cards Side by Side */
+.cc-overview-grid {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cc-overview-grid[hidden] {
+  display: none;
+}
+
+.cc-ov-card {
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--duration-fast), background var(--duration-fast);
+}
+
+.cc-ov-card.is-active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.cc-ov-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.cc-ov-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.cc-ov-amount {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.cc-ov-dates {
+  margin: 0;
+  font-size: 0.66rem;
+  color: var(--color-text-muted);
+  line-height: 1.25;
+}
+
+.cc-ov-pay-btn {
+  margin-top: 2px;
+  width: 100%;
+  padding: 5px 8px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  border-radius: 8px;
+  border: none;
+  background: var(--color-primary);
+  color: var(--color-text-on-primary);
+  cursor: pointer;
+}
+
+.cc-ov-pay-btn:hover {
+  background: var(--color-primary-mid);
+}
+
+.cc-cycle-heading {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
 .cd-card {
   border-radius: 16px;
   padding: 12px 14px;

@@ -22,7 +22,7 @@ import {
   validateUsername
 } from "./auth.js?v=15";
 
-import { createTrakexController } from "./trakex-ui.js?v=27";
+import { createTrakexController } from "./trakex-ui.js?v=28";
 import { createTripexController } from "./tripex.js?v=27";
 import { createAccountController } from "./account-ui.js?v=21";
 
@@ -934,7 +934,7 @@ async function init() {
   applyTheme(savedTheme);
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js?v=27").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=28").catch(() => {});
   }
 
   if (isConfigured) {
