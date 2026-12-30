@@ -652,6 +652,70 @@
   color: var(--color-success);
 }
 
+/* iOS UPI App Picker Grid */
+.upi-apps-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.upi-app-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface-subtle);
+  color: var(--color-text);
+  font-size: 0.84rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color var(--duration-fast), background var(--duration-fast), color var(--duration-fast);
+}
+
+.upi-app-btn:hover,
+.upi-app-btn:active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.upi-qr-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1.5px solid var(--color-border);
+}
+
+.upi-qr-wrap[hidden] {
+  display: none;
+}
+
+.upi-qr-canvas {
+  display: block;
+  width: 210px;
+  height: 210px;
+  border-radius: 8px;
+}
+
+.upi-qr-meta {
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-align: center;
+  line-height: 1.4;
+}
+
 /* My Account — Encrypted UPI ID & Cards */
 .acc-card__head {
   display: flex;

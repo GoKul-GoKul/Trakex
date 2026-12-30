@@ -119,6 +119,129 @@ export function createTripexController() {
   const tripCalStart = document.getElementById("trip-cal-start");
   const tripCalEnd = document.getElementById("trip-cal-end");
 
+  // iOS UPI App Picker / Desktop QR Modal
+  const modalUpiApps = document.getElementById("modal-upi-apps");
+  const modalUpiAppsTitle = document.getElementById("modal-upi-apps-title");
+  const upiAppsDesc = document.getElementById("upi-apps-desc");
+  const upiQrWrap = document.getElementById("upi-qr-wrap");
+  const upiQrCanvas = document.getElementById("upi-qr-canvas");
+  const upiQrMeta = document.getElementById("upi-qr-meta");
+  const upiAppsGrid = document.getElementById("upi-apps-grid");
+  const btnCopyUpiUrl = document.getElementById("btn-copy-upi-url");
+  let activeUpiPayUrl = "";
+  let qrModulePromise = null;
+
+  function isIOSDevice() {
+    const ua = navigator.userAgent || "";
+    return (
+      /iPhone|iPad|iPod/i.test(ua) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+    );
+  }
+
+  function isAndroidDevice() {
+    return /Android/i.test(navigator.userAgent || "");
+  }
+
+  async function loadQrModule() {
+    if (!qrModulePromise) {
+      qrModulePromise = import("https://esm.sh/qrcode@1.5.4")
+        .then((mod) => mod.default || mod)
+        .catch(() =>
+          import("https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm").then(
+            (mod) => mod.default || mod
+          )
+        );
+    }
+    return qrModulePromise;
+  }
+
+  async function openUpiQrModal(upiPayUrl, amount, receiverName) {
+    activeUpiPayUrl = upiPayUrl;
+    modalUpiAppsTitle.textContent = "Scan to Pay via UPI";
+    upiAppsDesc.textContent = `Scan with any UPI app on your phone to pay ${formatINR(amount)} to ${receiverName}.`;
+    upiAppsGrid.innerHTML = "";
+    upiAppsGrid.hidden = true;
+    upiQrWrap.hidden = false;
+    upiQrMeta.textContent = `Once paid, ask ${receiverName} to tap Approve.`;
+    btnCopyUpiUrl.textContent = "Copy UPI Link";
+    modalUpiApps.hidden = false;
+
+    try {
+      const QRCode = await loadQrModule();
+      await QRCode.toCanvas(upiQrCanvas, upiPayUrl, {
+        width: 210,
+        margin: 1,
+        color: { dark: "#0f292c", light: "#ffffff" }
+      });
+    } catch {
+      upiQrMeta.textContent =
+        "Could not load QR generator offline. Use Copy UPI Link below.";
+    }
+  }
+
+  function openUpiAppPicker(upiPayUrl, amount, receiverName) {
+    const qIndex = upiPayUrl.indexOf("?");
+    const query = qIndex >= 0 ? upiPayUrl.slice(qIndex + 1) : "";
+    activeUpiPayUrl = upiPayUrl;
+    modalUpiAppsTitle.textContent = "Choose UPI App";
+    upiAppsDesc.textContent = `Pay ${formatINR(amount)} to ${receiverName} using:`;
+    upiQrWrap.hidden = true;
+    upiAppsGrid.hidden = false;
+    btnCopyUpiUrl.textContent = "Copy UPI Link";
+
+    const apps = [
+      { name: "Google Pay", href: `tez://upi/pay?${query}` },
+      { name: "PhonePe", href: `phonepe://pay?${query}` },
+      { name: "Paytm", href: `paytmmp://pay?${query}` },
+      { name: "BHIM", href: `bhim://pay?${query}` },
+      { name: "Amazon Pay", href: `amazonpay://upi/pay?${query}` },
+      { name: "CRED", href: `credpay://upi/pay?${query}` },
+      { name: "Other UPI App", href: upiPayUrl }
+    ];
+
+    upiAppsGrid.innerHTML = apps
+      .map(
+        (app) =>
+          `<a class="upi-app-btn" href="${escapeHtml(app.href)}">${escapeHtml(app.name)}</a>`
+      )
+      .join("");
+    modalUpiApps.hidden = false;
+  }
+
+  function launchUpiForDevice(upiPayUrl, amount, receiverName) {
+    if (isIOSDevice()) {
+      openUpiAppPicker(upiPayUrl, amount, receiverName);
+    } else if (isAndroidDevice()) {
+      try {
+        const link = document.createElement("a");
+        link.href = upiPayUrl;
+        link.style.display = "none";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      } catch {
+        // Fallback link stays in notice
+      }
+    } else {
+      // Windows / Mac / Linux desktop: render a private client-side QR code
+      openUpiQrModal(upiPayUrl, amount, receiverName);
+    }
+  }
+
+  btnCopyUpiUrl.addEventListener("click", async () => {
+    if (!activeUpiPayUrl) return;
+    try {
+      await navigator.clipboard.writeText(activeUpiPayUrl);
+      btnCopyUpiUrl.textContent = "Copied!";
+      setTimeout(() => {
+        btnCopyUpiUrl.textContent = "Copy UPI Link";
+      }, 1800);
+    } catch {
+      btnCopyUpiUrl.textContent = "Copy failed";
+    }
+  });
+
   // State
   let currentUserId = null;
   let subScreen = "list";
@@ -756,18 +879,15 @@ export function createTripexController() {
           tripexNotice.className = "notice is-visible notice--success";
           tripexNotice.innerHTML =
             `Marked pending for <strong>${escapeHtml(formatINR(amount))}</strong> to ${escapeHtml(toName)}. ` +
-            `<a href="${escapeHtml(upiPayUrl)}" style="color:inherit;text-decoration:underline;font-weight:800">Open UPI App</a>`;
-          // Trigger UPI intent immediately (works on mobile; desktop users can still click/copy link)
-          try {
-            const link = document.createElement("a");
-            link.href = upiPayUrl;
-            link.style.display = "none";
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-          } catch {
-            // Keep visible "Open UPI App" link in notice
+            `<button type="button" class="text-link text-link--sm" id="btn-reopen-upi-picker" style="color:inherit;text-decoration:underline;font-weight:800">Open UPI App</button>`;
+          const reopenBtn = tripexNotice.querySelector("#btn-reopen-upi-picker");
+          if (reopenBtn) {
+            reopenBtn.addEventListener("click", () => {
+              launchUpiForDevice(upiPayUrl, amount, toName);
+            });
           }
+
+          launchUpiForDevice(upiPayUrl, amount, toName);
         } else if (upiWarn) {
           setNotice(
             tripexNotice,

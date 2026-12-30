@@ -33,7 +33,7 @@
     <link rel="stylesheet" href="./styles/theme.css?v=13" />
     <link rel="stylesheet" href="./styles/app.css?v=13" />
     <link rel="stylesheet" href="./styles/trakex.css?v=31" />
-    <link rel="stylesheet" href="./styles/tripex.css?v=34" />
+    <link rel="stylesheet" href="./styles/tripex.css?v=40" />
   </head>
   <body>
     <main class="app-stage" data-screen="welcome">
@@ -1813,6 +1813,28 @@
       </div>
     </div>
 
-    <script type="module" src="./js/app.js?v=38"></script>
+    <!-- Modal: Choose UPI App (iOS) / Scan Payment QR (Windows & Mac Desktop) -->
+    <div id="modal-upi-apps" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-upi-apps-title">
+        <div class="modal__header">
+          <h3 id="modal-upi-apps-title" class="modal__title">Choose UPI App</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-upi-apps" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <p id="upi-apps-desc" class="modal__desc">Pick which app should open this payment.</p>
+        <div id="upi-qr-wrap" class="upi-qr-wrap" hidden>
+          <canvas id="upi-qr-canvas" class="upi-qr-canvas" width="210" height="210" aria-label="UPI payment QR code"></canvas>
+          <p id="upi-qr-meta" class="upi-qr-meta"></p>
+        </div>
+        <div id="upi-apps-grid" class="upi-apps-grid"></div>
+        <div class="modal__actions">
+          <button type="button" id="btn-copy-upi-url" class="btn-outline">Copy UPI Link</button>
+          <button type="button" class="btn-outline" data-close-modal="modal-upi-apps">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./js/app.js?v=40"></script>
   </body>
 </html>
