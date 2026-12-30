@@ -22,8 +22,8 @@ import {
   validateUsername
 } from "./auth.js?v=15";
 
-import { createTrakexController } from "./trakex-ui.js?v=32";
-import { createTripexController } from "./tripex.js?v=47";
+import { createTrakexController } from "./trakex-ui.js?v=51";
+import { createTripexController } from "./tripex.js?v=51";
 import { createAccountController } from "./account-ui.js?v=32";
 
 const THEME_STORAGE_KEY = "trakex_theme";
@@ -171,6 +171,7 @@ window.TrakexTheme = {
    Screen Navigation & Notices
    -------------------------------------------------------------------------- */
 function showScreen(name) {
+  hideAllPasswordFields();
   Object.entries(screens).forEach(([key, el]) => {
     el.classList.toggle("is-active", key === name);
   });
@@ -259,6 +260,7 @@ function updateRememberedGreetingUI() {
 }
 
 function setAuthMode(mode, { keepNotice = false } = {}) {
+  hideAllPasswordFields();
   authMode = mode;
   rememberedUser = getRememberedUser();
   useRememberedSignIn = mode === "signin" && Boolean(rememberedUser);
@@ -532,15 +534,56 @@ btnSwitchAccount.addEventListener("click", () => {
   inputUsername.focus();
 });
 
-document.querySelectorAll("[data-toggle-password]").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const target = document.getElementById(btn.dataset.togglePassword);
-    if (!target) return;
-    const isHidden = target.type === "password";
-    target.type = isHidden ? "text" : "password";
-    btn.setAttribute("aria-pressed", String(isHidden));
-    btn.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
+const PW_AUTO_HIDE_MS = 5000;
+const pwHideTimers = new Map();
+
+function hidePasswordField(btn) {
+  const targetId = btn?.dataset?.togglePassword;
+  if (!targetId) return;
+  const existing = pwHideTimers.get(targetId);
+  if (existing) {
+    clearTimeout(existing);
+    pwHideTimers.delete(targetId);
+  }
+  const target = document.getElementById(targetId);
+  if (target) target.type = "password";
+  btn.setAttribute("aria-pressed", "false");
+  btn.setAttribute("aria-label", "Show password");
+}
+
+function hideAllPasswordFields() {
+  document.querySelectorAll("[data-toggle-password]").forEach((btn) => {
+    hidePasswordField(btn);
   });
+}
+
+document.querySelectorAll("[data-toggle-password]").forEach((btn) => {
+  const targetId = btn.dataset.togglePassword;
+  btn.addEventListener("click", () => {
+    const target = document.getElementById(targetId);
+    if (!target) return;
+    if (target.type === "password") {
+      target.type = "text";
+      btn.setAttribute("aria-pressed", "true");
+      btn.setAttribute("aria-label", "Hide password");
+      const prev = pwHideTimers.get(targetId);
+      if (prev) clearTimeout(prev);
+      pwHideTimers.set(
+        targetId,
+        setTimeout(() => hidePasswordField(btn), PW_AUTO_HIDE_MS)
+      );
+    } else {
+      hidePasswordField(btn);
+    }
+  });
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) hideAllPasswordFields();
+});
+
+document.addEventListener("submit", () => {
+  hideAllPasswordFields();
 });
 
 // Live password rules & debounced username availability check (Sign up mode)
@@ -934,7 +977,7 @@ async function init() {
   applyTheme(savedTheme);
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js?v=47").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=55").catch(() => {});
   }
 
   if (isConfigured) {

@@ -31,9 +31,9 @@
     />
 
     <link rel="stylesheet" href="./styles/theme.css?v=13" />
-    <link rel="stylesheet" href="./styles/app.css?v=44" />
-    <link rel="stylesheet" href="./styles/trakex.css?v=44" />
-    <link rel="stylesheet" href="./styles/tripex.css?v=44" />
+    <link rel="stylesheet" href="./styles/app.css?v=52" />
+    <link rel="stylesheet" href="./styles/trakex.css?v=54" />
+    <link rel="stylesheet" href="./styles/tripex.css?v=52" />
   </head>
   <body>
     <main class="app-stage" data-screen="welcome">
@@ -607,10 +607,18 @@
 
                   <div class="chart-card">
                     <div class="chart-card__head">
+                      <h3 class="chart-card__title">By Payment Mode</h3>
+                    </div>
+                    <div id="chart-pay-modes" class="member-bars"></div>
+                  </div>
+
+                  <div class="chart-card chart-card--wide">
+                    <div class="chart-card__head">
                       <h3 class="chart-card__title">Daily Income vs Expense</h3>
+                      <span id="insight-mom" class="mom-pill" hidden></span>
                     </div>
                     <div id="chart-bars"></div>
-                    <div class="insight-grid">
+                    <div class="insight-grid insight-grid--6">
                       <div class="insight-pill">
                         <p class="insight-pill__label">Net</p>
                         <p id="insight-net" class="insight-pill__val">₹0</p>
@@ -622,6 +630,18 @@
                       <div class="insight-pill">
                         <p class="insight-pill__label">Top</p>
                         <p id="insight-top" class="insight-pill__val">—</p>
+                      </div>
+                      <div class="insight-pill">
+                        <p class="insight-pill__label">Savings Rate</p>
+                        <p id="insight-savings" class="insight-pill__val">—</p>
+                      </div>
+                      <div class="insight-pill">
+                        <p class="insight-pill__label">Peak Day</p>
+                        <p id="insight-peak" class="insight-pill__val">—</p>
+                      </div>
+                      <div class="insight-pill">
+                        <p class="insight-pill__label">Transactions</p>
+                        <p id="insight-txns" class="insight-pill__val">0</p>
                       </div>
                     </div>
                   </div>
@@ -635,8 +655,9 @@
                   title="Back to Daily Spends"
                 >
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="3" y="5" width="18" height="16" rx="2.5" />
-                    <path d="M16 3v4M8 3v4M3 10h18" />
+                    <path d="M3 10.5L12 3l9 7.5" />
+                    <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+                    <path d="M9.5 21v-6h5v6" />
                   </svg>
                 </button>
               </div>
@@ -874,11 +895,19 @@
 
                     <div class="chart-card">
                       <div class="chart-card__head">
+                        <h3 class="chart-card__title">Daily Trip Spend</h3>
+                      </div>
+                      <div id="trip-chart-bars"></div>
+                    </div>
+
+                    <div class="chart-card chart-card--wide">
+                      <div class="chart-card__head">
                         <h3 class="chart-card__title">Member Contributions &amp; Split</h3>
+                        <span class="fair-share-legend" title="Dashed line marks equal fair share per member">Fair share</span>
                       </div>
                       <div id="trip-members-chart" class="member-bars"></div>
                       <div id="trip-settlements" class="settlements-list"></div>
-                      <div class="insight-grid">
+                      <div class="insight-grid insight-grid--5">
                         <div class="insight-pill">
                           <p class="insight-pill__label">Avg / Spend Day</p>
                           <p id="trip-insight-avg" class="insight-pill__val">₹0</p>
@@ -891,14 +920,23 @@
                           <p class="insight-pill__label">Active Days</p>
                           <p id="trip-insight-days" class="insight-pill__val">0</p>
                         </div>
+                        <div class="insight-pill">
+                          <p class="insight-pill__label">Top Category</p>
+                          <p id="trip-insight-top-cat" class="insight-pill__val">—</p>
+                        </div>
+                        <div class="insight-pill">
+                          <p class="insight-pill__label">Biggest Expense</p>
+                          <p id="trip-insight-biggest" class="insight-pill__val">—</p>
+                        </div>
                       </div>
                     </div>
                   </div>
 
                   <button type="button" id="btn-trip-open-detail" class="fab-switch fab-switch--left" aria-label="Back to trip spends" title="Back to Trip Spends">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <rect x="3" y="5" width="18" height="16" rx="2.5" />
-                      <path d="M16 3v4M8 3v4M3 10h18" />
+                      <path d="M3 10.5L12 3l9 7.5" />
+                      <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+                      <path d="M9.5 21v-6h5v6" />
                     </svg>
                   </button>
                 </div>
@@ -1817,6 +1855,6 @@
       </div>
     </div>
 
-    <script type="module" src="./js/app.js?v=47"></script>
+    <script type="module" src="./js/app.js?v=55"></script>
   </body>
 </html>

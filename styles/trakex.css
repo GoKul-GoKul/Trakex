@@ -971,14 +971,20 @@
 @media (min-width: 900px) {
   .charts-scroll {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
+    align-items: stretch;
     gap: 14px;
+  }
+
+  .chart-card--wide {
+    grid-column: 1 / -1;
   }
 }
 
 .chart-card {
   flex-shrink: 0;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 16px;
@@ -1200,6 +1206,22 @@
   }
 }
 
+@media (min-width: 381px) and (max-width: 899px) {
+  .insight-grid--5 .insight-pill:last-child {
+    grid-column: span 2;
+  }
+}
+
+@media (min-width: 900px) {
+  .insight-grid--6 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .insight-grid--5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
 .insight-pill {
   padding: 8px 9px;
   border-radius: 11px;
@@ -1225,6 +1247,43 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.insight-pill--span2 {
+  grid-column: span 2;
+}
+
+@media (max-width: 380px) {
+  .insight-pill--span2 {
+    grid-column: 1 / -1;
+  }
+}
+
+.mom-pill {
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  background: var(--color-surface-subtle);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+}
+
+.mom-pill[hidden] {
+  display: none;
+}
+
+.mom-pill.is-up {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  border-color: rgba(185, 28, 28, 0.25);
+}
+
+.mom-pill.is-down {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  border-color: rgba(4, 120, 87, 0.25);
 }
 
 /* Tripex Placeholder Screen */

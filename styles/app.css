@@ -955,7 +955,7 @@ textarea:focus-visible {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  flex-shrink: 0;
+  flex: 0 1 auto;
 }
 
 .hero__brand--btn {
@@ -981,7 +981,8 @@ textarea:focus-visible {
 }
 
 .user-pill {
-  max-width: clamp(78px, 28vw, 170px);
+  max-width: min(360px, 58vw);
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1001,7 +1002,7 @@ textarea:focus-visible {
   }
 
   .user-pill {
-    max-width: 96px;
+    max-width: min(220px, 52vw);
     padding: 5px 8px;
     font-size: 0.72rem;
   }

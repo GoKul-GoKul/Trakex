@@ -15,6 +15,7 @@ import {
   getMonthKey,
   getOrCreateCategory,
   renderCategoryPie,
+  renderDailyBars,
   toISODate
 } from "./trakex.js?v=27";
 
@@ -73,6 +74,9 @@ export function createTripexController() {
   const tripAvgEl = document.getElementById("trip-insight-avg");
   const tripShareEl = document.getElementById("trip-insight-share");
   const tripDaysEl = document.getElementById("trip-insight-days");
+  const tripTopCatEl = document.getElementById("trip-insight-top-cat");
+  const tripBiggestEl = document.getElementById("trip-insight-biggest");
+  const tripBarsWrap = document.getElementById("trip-chart-bars");
   const btnTripOpenDetail = document.getElementById("btn-trip-open-detail");
 
   // Create / Edit Trip Modal
@@ -546,7 +550,9 @@ export function createTripexController() {
 
     renderCategoryPie(tripPieWrap, tripPieLegend, byCategory, "debit");
 
-    const maxPaid = Math.max(1, ...memberRows.map((m) => Number(m.paid || 0)), Number(totals.equal_share || 0));
+    const equalShare = Number(totals.equal_share || 0);
+    const maxPaid = Math.max(1, ...memberRows.map((m) => Number(m.paid || 0)), equalShare);
+    const sharePct = equalShare > 0 ? Math.min(100, (equalShare / maxPaid) * 100).toFixed(1) : null;
     tripMembersChart.innerHTML = memberRows
       .map((m) => {
         const paid = Number(m.paid || 0);
@@ -555,13 +561,16 @@ export function createTripexController() {
         const balClass = bal > 0.01 ? "is-pos" : bal < -0.01 ? "is-neg" : "";
         const balText = Math.abs(bal) < 0.01 ? "Settled" : bal > 0 ? `+${formatINRCompact(bal)}` : `−${formatINRCompact(Math.abs(bal))}`;
         const guestTag = m.is_linked ? "" : ` <span class="guest-tag">Unlinked</span>`;
+        const shareMark = sharePct !== null
+          ? `<span class="member-bar-share-mark" style="left:${sharePct}%" title="Fair share: ${escapeHtml(formatINR(equalShare))}"></span>`
+          : "";
         return `
           <div class="member-bar-row">
             <div class="member-bar-top">
               <span class="member-bar-name">${escapeHtml(m.username)}${guestTag}</span>
               <span class="member-bar-vals">${escapeHtml(formatINR(paid))} <em class="${balClass}">(${balText})</em></span>
             </div>
-            <div class="member-bar-track"><div class="member-bar-fill" style="width:${pct}%"></div></div>
+            <div class="member-bar-track"><div class="member-bar-fill" style="width:${pct}%"></div>${shareMark}</div>
           </div>
         `;
       })
@@ -577,13 +586,19 @@ export function createTripexController() {
           .map((s) => {
             const key = `${s.fromKey}::${s.toKey}`;
             const rec = settleMap.get(key);
-            const status = rec?.status || "unpaid";
+            const hasRec = Boolean(rec);
+            const recMatches = hasRec && Math.abs(Number(rec.amount || 0) - Number(s.amount || 0)) < 0.01;
+            const status = recMatches ? (rec.status || "unpaid") : "unpaid";
             const amtLabel = formatINR(s.amount);
             const isPayer = Boolean(s.fromUserId && s.fromUserId === currentUserId);
             const isReceiver = Boolean(s.toUserId && s.toUserId === currentUserId);
 
+            let rowClass = "settle-row";
             let actionHtml = "";
-            if (status === "approved") {
+            if (hasRec && !recMatches && (rec.status === "pending" || rec.status === "approved")) {
+              rowClass = "settle-row settle-row--mismatch";
+              actionHtml = `<span class="settle-pill settle-pill--pending" title="Saved settlement is for ${escapeHtml(formatINR(rec.amount))} on full trip">${escapeHtml(amtLabel)} (Filtered)</span>`;
+            } else if (status === "approved") {
               actionHtml = `<span class="settle-pill settle-pill--paid">Paid ${escapeHtml(amtLabel)}</span>`;
             } else if (status === "pending") {
               if (isReceiver) {
@@ -601,7 +616,7 @@ export function createTripexController() {
               }
             }
 
-            return `<div class="settle-row"><span><strong>${escapeHtml(s.from)}</strong> pays <strong>${escapeHtml(s.to)}</strong></span>${actionHtml}</div>`;
+            return `<div class="${rowClass}"><span><strong>${escapeHtml(s.from)}</strong> pays <strong>${escapeHtml(s.to)}</strong></span>${actionHtml}</div>`;
           })
           .join("")
       : `<p class="settle-empty">Everyone is settled for this date range.</p>`;
@@ -610,6 +625,38 @@ export function createTripexController() {
     tripAvgEl.textContent = formatINRCompact(activeDays > 0 ? Number(totals.total_expense || 0) / activeDays : 0);
     tripShareEl.textContent = formatINRCompact(totals.equal_share || 0);
     tripDaysEl.textContent = String(activeDays);
+
+    if (tripTopCatEl) {
+      const topCat = [...byCategory]
+        .filter((c) => Number(c.debit || 0) > 0)
+        .sort((a, b) => Number(b.debit) - Number(a.debit))[0];
+      tripTopCatEl.textContent = topCat ? topCat.category_name : "—";
+      tripTopCatEl.title = topCat ? `${topCat.category_name}: ${formatINR(topCat.debit)}` : "";
+    }
+
+    if (tripBiggestEl) {
+      const biggest = [...(tripExpenses || [])].sort((a, b) => Number(b.amount || 0) - Number(a.amount || 0))[0];
+      if (biggest) {
+        tripBiggestEl.textContent = `${biggest.description} · ${formatINRCompact(biggest.amount)}`;
+        tripBiggestEl.title = `${biggest.description}: ${formatINR(biggest.amount)} (${formatDisplayDate(biggest.spent_date)})`;
+      } else {
+        tripBiggestEl.textContent = "—";
+        tripBiggestEl.title = "";
+      }
+    }
+
+    if (tripBarsWrap) {
+      const dailyMap = new Map();
+      for (const tx of tripExpenses || []) {
+        const d = tx.spent_date;
+        if (!d) continue;
+        dailyMap.set(d, (dailyMap.get(d) || 0) + Number(tx.amount || 0));
+      }
+      const dailySeries = Array.from(dailyMap.entries())
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([date, debit]) => ({ date, credit: 0, debit }));
+      renderDailyBars(tripBarsWrap, dailySeries);
+    }
   }
 
   async function loadTripSnapshot() {

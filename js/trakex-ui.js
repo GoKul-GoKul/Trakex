@@ -90,6 +90,13 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
   const insightNet = document.getElementById("insight-net");
   const insightAvg = document.getElementById("insight-avg");
   const insightTop = document.getElementById("insight-top");
+  const insightMom = document.getElementById("insight-mom");
+  const insightSavings = document.getElementById("insight-savings");
+  const insightPeak = document.getElementById("insight-peak");
+  const insightTxns = document.getElementById("insight-txns");
+  const payModesWrap = document.getElementById("chart-pay-modes");
+  const momCache = new Map();
+  let momSeq = 0;
   const pieModeBtns = document.querySelectorAll("[data-pie-mode]");
 
   // Add/Edit Modal
@@ -390,31 +397,179 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
       .join("");
   }
 
+  function getPrevMonthKey(mk) {
+    const [y, m] = String(mk).split("-").map(Number);
+    if (!y || !m) return null;
+    const prev = new Date(y, m - 2, 1);
+    return getMonthKey(prev);
+  }
+
+  function renderPayModes(container, txs = []) {
+    if (!container) return;
+    const debitTxs = txs.filter((t) => t.type === "debit");
+    if (!debitTxs.length) {
+      container.innerHTML = `<p class="chart-empty-note">No expense transactions in this range.</p>`;
+      return;
+    }
+    const buckets = {
+      upi: { label: "UPI", total: 0, count: 0 },
+      cash: { label: "Cash", total: 0, count: 0 },
+      card: { label: "Debit Card", total: 0, count: 0 }
+    };
+    let grand = 0;
+    for (const t of debitTxs) {
+      const key = t.payment_type === "cash" ? "cash" : t.payment_type === "card" ? "card" : "upi";
+      const amt = Number(t.amount || 0);
+      buckets[key].total += amt;
+      buckets[key].count += 1;
+      grand += amt;
+    }
+    const rows = Object.values(buckets)
+      .filter((b) => b.total > 0)
+      .sort((a, b) => b.total - a.total);
+    if (!rows.length) {
+      container.innerHTML = `<p class="chart-empty-note">No expense transactions in this range.</p>`;
+      return;
+    }
+    container.innerHTML = rows
+      .map((b) => {
+        const pct = grand > 0 ? (b.total / grand) * 100 : 0;
+        return `
+          <div class="member-bar-row">
+            <div class="member-bar-top">
+              <span class="member-bar-name">${escapeHtml(b.label)} <em style="font-style:normal;color:var(--color-text-muted);font-weight:600">(${b.count})</em></span>
+              <span class="member-bar-vals">${escapeHtml(formatINR(b.total))} · ${pct.toFixed(0)}%</span>
+            </div>
+            <div class="member-bar-track"><div class="member-bar-fill" style="width:${pct.toFixed(1)}%"></div></div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  async function updateMomBadge(mk, currentDebit) {
+    if (!insightMom) return;
+    const seq = ++momSeq;
+    insightMom.hidden = true;
+    insightMom.className = "mom-pill";
+    if (customRange || !mk) return;
+    const prevKey = getPrevMonthKey(mk);
+    if (!prevKey) return;
+    const prevLabel = new Date(Number(prevKey.slice(0, 4)), Number(prevKey.slice(5, 7)) - 1, 1)
+      .toLocaleDateString("en-IN", { month: "short" });
+    try {
+      let prevDebit = momCache.get(prevKey);
+      if (prevDebit === undefined) {
+        const b = getMonthBoundsFromKey(prevKey);
+        const prevSnap = await fetchSnapshot(b.startDate, b.endDate);
+        prevDebit = Number(prevSnap?.totals?.debit || 0);
+        momCache.set(prevKey, prevDebit);
+      }
+      if (seq !== momSeq || prevKey !== getPrevMonthKey(activeMonthKey) || customRange) return;
+      if (prevDebit <= 0) return;
+
+      if (prevDebit < 100 || Math.abs((currentDebit - prevDebit) / prevDebit) > 9.99) {
+        insightMom.textContent = `${prevLabel}: ${formatINRCompact(prevDebit)}`;
+        insightMom.title = `This month: ${formatINR(currentDebit)} · ${prevLabel}: ${formatINR(prevDebit)}`;
+        insightMom.hidden = false;
+        return;
+      }
+
+      const diffPct = ((currentDebit - prevDebit) / prevDebit) * 100;
+      const rounded = Math.round(Math.abs(diffPct));
+      if (rounded === 0) {
+        insightMom.textContent = `≈ same as ${prevLabel}`;
+      } else if (diffPct > 0) {
+        insightMom.textContent = `↑ ${rounded}% vs ${prevLabel}`;
+        insightMom.classList.add("is-up");
+      } else {
+        insightMom.textContent = `↓ ${rounded}% vs ${prevLabel}`;
+        insightMom.classList.add("is-down");
+      }
+      insightMom.title = `This month: ${formatINR(currentDebit)} · ${prevLabel}: ${formatINR(prevDebit)}`;
+      insightMom.hidden = false;
+    } catch {
+      if (seq === momSeq) insightMom.hidden = true;
+    }
+  }
+
   function renderCharts() {
     const byCategory = snapshot?.by_category || [];
     const dailySeries = snapshot?.daily_series || [];
     const totals = snapshot?.totals || { credit: 0, debit: 0, net: 0 };
+    const txs = transactions || [];
 
     renderCategoryPie(pieWrap, pieLegend, byCategory, pieMode);
     renderDailyBars(barsWrap, dailySeries);
+    renderPayModes(payModesWrap, txs);
 
+    const credit = Number(totals.credit || 0);
+    const debit = Number(totals.debit || 0);
     const net = Number(totals.net || 0);
     insightNet.textContent = `${net >= 0 ? "+" : "−"}${formatINRCompact(Math.abs(net))}`;
     insightNet.style.color = net >= 0 ? "var(--color-credit)" : "var(--color-debit)";
 
-    // Average debit ONLY across days that actually had a debit payment
-    const activeDebitDays = dailySeries.filter((d) => Number(d.debit || 0) > 0).length;
-    const avgDaily = activeDebitDays > 0 ? Number(totals.debit || 0) / activeDebitDays : 0;
-    insightAvg.textContent = formatINRCompact(avgDaily);
-    insightAvg.title =
-      activeDebitDays > 0
-        ? `Average across ${activeDebitDays} active spend day${activeDebitDays === 1 ? "" : "s"}`
-        : "No debit payments in this range";
+    // Average daily spend excluding lump-sum Credit Card Bill payments when present
+    const nonBillDebits = txs.filter(
+      (t) => t.type === "debit" && String(t.category_name || "").toLowerCase() !== "credit card bill"
+    );
+    const billDebitsTotal = txs
+      .filter((t) => t.type === "debit" && String(t.category_name || "").toLowerCase() === "credit card bill")
+      .reduce((s, t) => s + Number(t.amount || 0), 0);
+
+    if (billDebitsTotal > 0 && nonBillDebits.length > 0) {
+      const regularTotal = nonBillDebits.reduce((s, t) => s + Number(t.amount || 0), 0);
+      const regularDays = new Set(nonBillDebits.map((t) => t.spent_date)).size;
+      const avgExcl = regularDays > 0 ? regularTotal / regularDays : 0;
+      insightAvg.textContent = formatINRCompact(avgExcl);
+      insightAvg.title = `Excl. ${formatINR(billDebitsTotal)} CC bill payment(s) across ${regularDays} day${regularDays === 1 ? "" : "s"}`;
+    } else {
+      const activeDebitDays = dailySeries.filter((d) => Number(d.debit || 0) > 0).length;
+      const avgDaily = activeDebitDays > 0 ? debit / activeDebitDays : 0;
+      insightAvg.textContent = formatINRCompact(avgDaily);
+      insightAvg.title =
+        activeDebitDays > 0
+          ? `Average across ${activeDebitDays} active spend day${activeDebitDays === 1 ? "" : "s"}`
+          : "No debit payments in this range";
+    }
 
     const topDebit = [...byCategory]
       .filter((c) => Number(c.debit || 0) > 0)
       .sort((a, b) => Number(b.debit) - Number(a.debit))[0];
     insightTop.textContent = topDebit ? topDebit.category_name : "—";
+
+    if (insightSavings) {
+      if (credit > 0) {
+        const rate = ((credit - debit) / credit) * 100;
+        insightSavings.textContent = `${rate.toFixed(0)}%`;
+        insightSavings.style.color = rate >= 0 ? "var(--color-credit)" : "var(--color-debit)";
+        insightSavings.title = `Saved ${formatINR(credit - debit)} of ${formatINR(credit)} income`;
+      } else {
+        insightSavings.textContent = "—";
+        insightSavings.style.color = "";
+        insightSavings.title = "No income recorded in this range";
+      }
+    }
+
+    if (insightPeak) {
+      const peak = [...dailySeries]
+        .filter((d) => Number(d.debit || 0) > 0 && d.date)
+        .sort((a, b) => Number(b.debit) - Number(a.debit))[0];
+      if (peak) {
+        const dLabel = formatDisplayDate(peak.date).replace(/\s+\d{4}$/, "");
+        insightPeak.textContent = `${dLabel} · ${formatINRCompact(peak.debit)}`;
+        insightPeak.title = `${formatDisplayDate(peak.date)}: ${formatINR(peak.debit)}`;
+      } else {
+        insightPeak.textContent = "—";
+        insightPeak.title = "";
+      }
+    }
+
+    if (insightTxns) {
+      insightTxns.textContent = String(txs.length);
+    }
+
+    updateMomBadge(activeMonthKey, debit);
   }
 
   async function refresh({ quiet = false } = {}) {
