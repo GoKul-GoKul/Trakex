@@ -48,8 +48,12 @@ create policy "Users can delete own cc bill payments"
   on public.credit_card_bill_payments for delete to authenticated
   using ( (select auth.uid()) = user_id );
 
--- 3. Helper: safely clamp a billing day (1..31) to the last day of any month
-create or replace function private.clamped_month_date(p_month_start date, p_day smallint)
+-- 3. Pure immutable date helper: clamp billing day (1..31) to last day of month
+--    (Placed in public so security-invoker RPCs can call it while `private` stays locked.)
+drop function if exists private.cc_cycle_for_date(date, smallint, smallint);
+drop function if exists private.clamped_month_date(date, smallint);
+
+create or replace function public.clamped_month_date(p_month_start date, p_day smallint)
 returns date
 language sql
 immutable
@@ -66,10 +70,11 @@ as $$
   )::date;
 $$;
 
-revoke execute on function private.clamped_month_date(date, smallint) from public, anon, authenticated;
+revoke all on function public.clamped_month_date(date, smallint) from public, anon;
+grant execute on function public.clamped_month_date(date, smallint) to authenticated;
 
--- 4. Helper: compute the statement cycle (start, end, due_date) containing p_ref_date
-create or replace function private.cc_cycle_for_date(
+-- 4. Pure immutable helper: compute statement cycle (start, end, due_date) containing p_ref_date
+create or replace function public.cc_cycle_for_date(
   p_ref_date date,
   p_statement_day smallint,
   p_due_day smallint
@@ -81,7 +86,7 @@ set search_path = ''
 as $$
 declare
   v_this_month date := pg_catalog.date_trunc('month', p_ref_date)::date;
-  v_this_stmt date := private.clamped_month_date(v_this_month, p_statement_day);
+  v_this_stmt date := public.clamped_month_date(v_this_month, p_statement_day);
   v_end_month date;
   v_start date;
   v_end date;
@@ -90,10 +95,10 @@ begin
   if p_ref_date <= v_this_stmt then
     v_end := v_this_stmt;
     v_end_month := v_this_month;
-    v_start := private.clamped_month_date((v_this_month - interval '1 month')::date, p_statement_day) + 1;
+    v_start := public.clamped_month_date((v_this_month - interval '1 month')::date, p_statement_day) + 1;
   else
     v_end_month := (v_this_month + interval '1 month')::date;
-    v_end := private.clamped_month_date(v_end_month, p_statement_day);
+    v_end := public.clamped_month_date(v_end_month, p_statement_day);
     v_start := v_this_stmt + 1;
   end if;
 
@@ -105,12 +110,13 @@ begin
 
   cycle_start := v_start;
   cycle_end := v_end;
-  due_date := private.clamped_month_date(v_due_month, p_due_day);
+  due_date := public.clamped_month_date(v_due_month, p_due_day);
   return next;
 end;
 $$;
 
-revoke execute on function private.cc_cycle_for_date(date, smallint, smallint) from public, anon, authenticated;
+revoke all on function public.cc_cycle_for_date(date, smallint, smallint) from public, anon;
+grant execute on function public.cc_cycle_for_date(date, smallint, smallint) to authenticated;
 
 -- 5. Updated snapshot RPC:
 --    - Income  = credit entries (excluding credit-card refunds)
@@ -165,10 +171,37 @@ cc_current as (
         and t.payment_type = 'card'
         and t.spent_date >= cy.cycle_start
         and t.spent_date <= cy.cycle_end
-    ), 0)::numeric(14,2) as current_amount
+    ), 0)::numeric(14,2) as current_amount,
+    pcy.cycle_start as prev_cycle_start,
+    pcy.cycle_end as prev_cycle_end,
+    pcy.due_date as prev_due_date,
+    coalesce((
+      select
+        coalesce(sum(t.amount) filter (where t.type = 'debit'), 0)
+        - coalesce(sum(t.amount) filter (where t.type = 'credit'), 0)
+      from public.transactions t
+      where t.card_id = uc.id
+        and t.payment_type = 'card'
+        and t.spent_date >= pcy.cycle_start
+        and t.spent_date <= pcy.cycle_end
+    ), 0)::numeric(14,2) as prev_bill_amount,
+    exists (
+      select 1
+      from public.credit_card_bill_payments bp
+      where bp.card_id = uc.id
+        and bp.cycle_end = pcy.cycle_end
+    ) as prev_is_paid
   from public.user_cards uc
-  cross join lateral private.cc_cycle_for_date(p_as_of_date, uc.statement_day, uc.due_day) cy
+  cross join lateral public.cc_cycle_for_date(p_as_of_date, uc.statement_day, uc.due_day) cy
+  cross join lateral public.cc_cycle_for_date((cy.cycle_start - 1)::date, uc.statement_day, uc.due_day) pcy
   where uc.card_type = 'credit'
+),
+cc_month_total as (
+  select
+    coalesce(sum(amount) filter (where type = 'debit'), 0)
+    - coalesce(sum(amount) filter (where type = 'credit'), 0) as month_cc_spends
+  from filtered
+  where is_credit_card
 ),
 cc_totals as (
   select
@@ -178,7 +211,10 @@ cc_totals as (
       'card_id', card_id, 'card_name', card_name, 'bank_name', bank_name,
       'statement_day', statement_day, 'due_day', due_day,
       'cycle_start', cycle_start, 'cycle_end', cycle_end, 'due_date', due_date,
-      'current_amount', current_amount
+      'current_amount', current_amount,
+      'prev_cycle_start', prev_cycle_start, 'prev_cycle_end', prev_cycle_end,
+      'prev_due_date', prev_due_date, 'prev_bill_amount', prev_bill_amount,
+      'prev_is_paid', prev_is_paid
     ) order by lower(card_name) asc), '[]'::jsonb) as cards
   from cc_current
 ),
@@ -239,7 +275,8 @@ select jsonb_build_object(
     'debit', totals.debit,
     'net', (totals.credit - totals.debit)::numeric(14,2),
     'count', totals.tx_count,
-    'cc_spends', cc_totals.total_current,
+    'cc_spends', coalesce(cc_month_total.month_cc_spends, 0)::numeric(14,2),
+    'cc_unbilled_total', cc_totals.total_current,
     'cc_card_count', cc_totals.card_count
   ),
   'credit_cards', cc_totals.cards,
@@ -249,7 +286,7 @@ select jsonb_build_object(
   'categories', all_categories.items,
   'available_months', months.items
 )
-from totals, cc_totals, tx_list, cat_breakdown, daily_series, all_categories, months;
+from totals, cc_totals, cc_month_total, tx_list, cat_breakdown, daily_series, all_categories, months;
 $$;
 
 revoke all on function public.get_trakex_snapshot(date, date, date) from public, anon;
@@ -285,7 +322,7 @@ begin
 
   select cycle_start, cycle_end
     into v_curr_start, v_curr_end
-    from private.cc_cycle_for_date(p_as_of_date, v_card.statement_day, v_card.due_day);
+    from public.cc_cycle_for_date(p_as_of_date, v_card.statement_day, v_card.due_day);
 
   select min(t.spent_date) into v_earliest
     from public.transactions t
@@ -298,7 +335,7 @@ begin
   else
     select pg_catalog.date_trunc('month', cycle_end)::date
       into v_first_month
-      from private.cc_cycle_for_date(v_earliest, v_card.statement_day, v_card.due_day);
+      from public.cc_cycle_for_date(v_earliest, v_card.statement_day, v_card.due_day);
     v_first_month := least(v_first_month, (v_last_month - interval '2 months')::date);
   end if;
 
@@ -348,8 +385,8 @@ begin
       bp.paid_date,
       bp.bill_amount as paid_amount
     from months
-    cross join lateral private.cc_cycle_for_date(
-      private.clamped_month_date(months.m, v_card.statement_day),
+    cross join lateral public.cc_cycle_for_date(
+      public.clamped_month_date(months.m, v_card.statement_day),
       v_card.statement_day,
       v_card.due_day
     ) cy

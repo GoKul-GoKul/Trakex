@@ -32,7 +32,7 @@
 
     <link rel="stylesheet" href="./styles/theme.css?v=13" />
     <link rel="stylesheet" href="./styles/app.css?v=13" />
-    <link rel="stylesheet" href="./styles/trakex.css?v=26" />
+    <link rel="stylesheet" href="./styles/trakex.css?v=27" />
     <link rel="stylesheet" href="./styles/tripex.css?v=21" />
   </head>
   <body>
@@ -595,8 +595,8 @@
                     <div class="chart-card__head">
                       <h3 class="chart-card__title">By Category</h3>
                       <div class="mini-toggle" role="group" aria-label="Pie chart type">
-                        <button type="button" data-pie-mode="debit" class="is-active">Debit</button>
-                        <button type="button" data-pie-mode="credit">Credit</button>
+                        <button type="button" data-pie-mode="debit" class="is-active">Expense</button>
+                        <button type="button" data-pie-mode="credit">Income</button>
                       </div>
                     </div>
                     <div class="pie-layout">
@@ -607,7 +607,7 @@
 
                   <div class="chart-card">
                     <div class="chart-card__head">
-                      <h3 class="chart-card__title">Daily Credit vs Debit</h3>
+                      <h3 class="chart-card__title">Daily Income vs Expense</h3>
                     </div>
                     <div id="chart-bars"></div>
                     <div class="insight-grid">
@@ -637,6 +637,114 @@
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <rect x="3" y="5" width="18" height="16" rx="2.5" />
                     <path d="M16 3v4M8 3v4M3 10h18" />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- VIEW B2: DEDICATED CREDIT CARD SPENDS (STATEMENT CYCLES & INSIGHTS) -->
+              <div id="view-cc" class="tx-view">
+                <div class="trip-banner-bar">
+                  <button type="button" id="btn-cc-back" class="auth__back-btn" aria-label="Back to Daily Spends" title="Back">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m15 18-6-6 6-6" />
+                    </svg>
+                  </button>
+                  <div class="trip-banner-info">
+                    <h2 class="trip-banner-title">CC Spends</h2>
+                    <p id="cc-view-subtitle" class="trip-banner-sub">Statement cycles &amp; bills</p>
+                  </div>
+                </div>
+
+                <div id="cc-view-notice" class="notice" role="status" aria-live="polite"></div>
+
+                <!-- Scrollable Credit Cards Strip (supports click-and-drag on desktop!) -->
+                <div id="cc-view-cards-strip" class="cc-card-tabs cc-drag-scroll" aria-label="Credit cards"></div>
+
+                <!-- Upcoming Bill Due Banner (based on current date) -->
+                <div id="cc-upcoming-banner" class="cc-upcoming-banner" hidden></div>
+
+                <!-- CC Sub 1: Statement Cycle Spends -->
+                <div id="cc-sub-spends" class="cc-sub is-active">
+                  <div id="cc-cycle-panel" class="cc-cycle-panel" hidden>
+                    <div class="field" style="flex-shrink:0">
+                      <label class="field__label" for="cc-cycle-select">Statement Cycle</label>
+                      <select id="cc-cycle-select" class="modal__select"></select>
+                    </div>
+
+                    <div id="cc-cycle-summary" class="cc-cycle-box"></div>
+
+                    <div id="cc-cycle-tx-list" class="spends-list-wrap cc-cycle-tx-scroll"></div>
+                  </div>
+                </div>
+
+                <!-- CC Sub 2: Credit Card Insights & Trends -->
+                <div id="cc-sub-charts" class="cc-sub">
+                  <div class="charts-scroll">
+                    <div class="chart-card">
+                      <div class="chart-card__head">
+                        <h3 class="chart-card__title">Cycle-over-Cycle Bill Trend</h3>
+                      </div>
+                      <div id="cc-trend-bars"></div>
+                      <div class="insight-grid">
+                        <div class="insight-pill">
+                          <p class="insight-pill__label">All Unbilled</p>
+                          <p id="cc-insight-unbilled" class="insight-pill__val">₹0</p>
+                        </div>
+                        <div class="insight-pill">
+                          <p class="insight-pill__label">Avg / Tx</p>
+                          <p id="cc-insight-avg-tx" class="insight-pill__val">₹0</p>
+                        </div>
+                        <div class="insight-pill">
+                          <p class="insight-pill__label">Top Cat</p>
+                          <p id="cc-insight-top-cat" class="insight-pill__val">—</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="chart-card">
+                      <div class="chart-card__head">
+                        <h3 class="chart-card__title">By Category (This Cycle)</h3>
+                      </div>
+                      <div class="pie-layout">
+                        <div id="cc-chart-cat-pie" class="pie-wrap"></div>
+                        <div id="cc-chart-cat-legend" class="pie-legend"></div>
+                      </div>
+                    </div>
+
+                    <div class="chart-card">
+                      <div class="chart-card__head">
+                        <h3 class="chart-card__title">By Card (Current Cycles)</h3>
+                      </div>
+                      <div class="pie-layout">
+                        <div id="cc-chart-card-pie" class="pie-wrap"></div>
+                        <div id="cc-chart-card-legend" class="pie-legend"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  id="btn-cc-toggle-charts"
+                  class="fab-switch fab-switch--left"
+                  aria-label="Toggle CC insights and spends"
+                  title="CC Trends &amp; Insights"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 17l6-6 4 4 8-8" />
+                    <path d="M14 7h7v7" />
+                  </svg>
+                </button>
+
+                <button
+                  type="button"
+                  id="btn-cc-add-tx"
+                  class="fab-switch fab-switch--add"
+                  aria-label="Add credit card spend"
+                  title="Add credit card spend"
+                >
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14" />
                   </svg>
                 </button>
               </div>
@@ -1707,33 +1815,6 @@
       </div>
     </div>
 
-    <!-- Modal: Credit Card Statement Cycles & Bills -->
-    <div id="modal-cc-bills" class="modal-backdrop" hidden>
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-cc-title">
-        <div class="modal__header">
-          <h3 id="modal-cc-title" class="modal__title">Credit Card Spends</h3>
-          <button type="button" class="auth__back-btn" data-close-modal="modal-cc-bills" aria-label="Close">
-            &times;
-          </button>
-        </div>
-
-        <div id="cc-modal-notice" class="notice" role="status" aria-live="polite"></div>
-
-        <div id="cc-cards-tabs" class="cc-card-tabs"></div>
-
-        <div id="cc-cycle-panel" hidden>
-          <div class="field">
-            <label class="field__label" for="cc-cycle-select">Statement Cycle</label>
-            <select id="cc-cycle-select" class="modal__select"></select>
-          </div>
-
-          <div id="cc-cycle-summary" class="cc-cycle-box"></div>
-
-          <div id="cc-cycle-tx-list" class="cc-tx-list"></div>
-        </div>
-      </div>
-    </div>
-
-    <script type="module" src="./js/app.js?v=26"></script>
+    <script type="module" src="./js/app.js?v=27"></script>
   </body>
 </html>

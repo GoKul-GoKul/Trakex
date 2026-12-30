@@ -241,6 +241,7 @@ export async function deleteTransaction(id) {
    Crisp Zero-Dependency SVG Charts (Pie/Donut + Daily Credit/Debit Bars)
    -------------------------------------------------------------------------- */
 export function renderCategoryPie(svgContainer, legendContainer, byCategory = [], mode = "debit") {
+  const modeLabel = mode === "credit" ? "Income" : mode === "cc" ? "CC Spends" : "Expense";
   const rows = (byCategory || [])
     .map((item) => ({
       name: item.category_name || "Misc",
@@ -256,10 +257,10 @@ export function renderCategoryPie(svgContainer, legendContainer, byCategory = []
   if (total <= 0) {
     svgContainer.innerHTML = `
       <div class="chart-empty-ring">
-        <span>No ${mode === "credit" ? "credit" : "debit"} yet</span>
+        <span>No ${escapeHtml(modeLabel.toLowerCase())} yet</span>
       </div>
     `;
-    legendContainer.innerHTML = `<p class="chart-empty-note">Add a ${mode} entry in this range to see the category breakdown.</p>`;
+    legendContainer.innerHTML = `<p class="chart-empty-note">Add a ${escapeHtml(modeLabel.toLowerCase())} entry in this range to see the breakdown.</p>`;
     return;
   }
 
@@ -298,7 +299,7 @@ export function renderCategoryPie(svgContainer, legendContainer, byCategory = []
     <svg class="pie-svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="${mode} by category pie chart">
       <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--color-surface-subtle)" stroke-width="28" />
       ${slices}
-      <text x="${cx}" y="${cy - 4}" text-anchor="middle" class="pie-center-label">${mode === "credit" ? "Credit" : "Debit"}</text>
+      <text x="${cx}" y="${cy - 4}" text-anchor="middle" class="pie-center-label">${escapeHtml(modeLabel)}</text>
       <text x="${cx}" y="${cy + 14}" text-anchor="middle" class="pie-center-value">${escapeHtml(formatINRCompact(total))}</text>
     </svg>
   `;
@@ -369,14 +370,14 @@ export function renderDailyBars(container, dailySeries = []) {
           ${
             creditH > 0
               ? `<rect x="${(cx - barW - 1.5).toFixed(1)}" y="${(padTop + plotH - creditH).toFixed(1)}" width="${barW}" height="${creditH.toFixed(1)}" rx="3" fill="var(--color-credit)">
-                   <title>${escapeHtml(formatDisplayDate(row.date))} — Credit: ${escapeHtml(formatINR(row.credit))}</title>
+                   <title>${escapeHtml(formatDisplayDate(row.date))} — Income: ${escapeHtml(formatINR(row.credit))}</title>
                  </rect>`
               : ""
           }
           ${
             debitH > 0
               ? `<rect x="${(cx + 1.5).toFixed(1)}" y="${(padTop + plotH - debitH).toFixed(1)}" width="${barW}" height="${debitH.toFixed(1)}" rx="3" fill="var(--color-debit)">
-                   <title>${escapeHtml(formatDisplayDate(row.date))} — Debit: ${escapeHtml(formatINR(row.debit))}</title>
+                   <title>${escapeHtml(formatDisplayDate(row.date))} — Expense: ${escapeHtml(formatINR(row.debit))}</title>
                  </rect>`
               : ""
           }
@@ -388,15 +389,81 @@ export function renderDailyBars(container, dailySeries = []) {
 
   container.innerHTML = `
     <div class="bar-scroll">
-      <svg class="bar-svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Daily credit and debit bar chart">
+      <svg class="bar-svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Daily income and expense bar chart">
         ${gridLines}
         ${bars}
       </svg>
     </div>
     <div class="bar-key">
-      <span><i style="background:var(--color-credit)"></i>Credit</span>
-      <span><i style="background:var(--color-debit)"></i>Debit</span>
+      <span><i style="background:var(--color-credit)"></i>Income</span>
+      <span><i style="background:var(--color-debit)"></i>Expense</span>
       <span class="bar-key__max">Peak ${escapeHtml(formatINRCompact(maxVal))}</span>
+    </div>
+  `;
+}
+
+export function renderCycleTrendBars(container, items = []) {
+  const rows = (items || []).slice(-12);
+  if (!rows.length) {
+    container.innerHTML = `<div class="chart-empty-bar">No statement cycles to compare yet.</div>`;
+    return;
+  }
+
+  const maxVal = Math.max(1, ...rows.map((r) => Math.max(0, Number(r.value || 0))));
+  const width = Math.max(280, rows.length * 56);
+  const height = 156;
+  const padTop = 22;
+  const padBottom = 34;
+  const plotH = height - padTop - padBottom;
+  const groupW = width / rows.length;
+  const barW = Math.min(26, Math.max(14, groupW * 0.48));
+
+  const gridLines = [0, 0.5, 1]
+    .map((frac) => {
+      const y = padTop + plotH * (1 - frac);
+      return `<line x1="0" y1="${y.toFixed(1)}" x2="${width}" y2="${y.toFixed(1)}" stroke="var(--color-border)" stroke-dasharray="${frac === 0 ? "0" : "3 4"}" stroke-width="1" />`;
+    })
+    .join("");
+
+  const bars = rows
+    .map((row, idx) => {
+      const val = Math.max(0, Number(row.value || 0));
+      const cx = idx * groupW + groupW / 2;
+      const barH = val > 0 ? Math.max(4, (val / maxVal) * plotH) : 0;
+      const color = row.isCurrent
+        ? "var(--color-accent)"
+        : row.isPaid
+          ? "var(--color-credit)"
+          : val > 0
+            ? "var(--color-debit)"
+            : "var(--color-border)";
+      return `
+        <g>
+          ${
+            barH > 0
+              ? `<rect x="${(cx - barW / 2).toFixed(1)}" y="${(padTop + plotH - barH).toFixed(1)}" width="${barW}" height="${barH.toFixed(1)}" rx="5" fill="${color}">
+                   <title>${escapeHtml(row.fullLabel)}: ${escapeHtml(formatINR(val))}</title>
+                 </rect>
+                 <text x="${cx.toFixed(1)}" y="${(padTop + plotH - barH - 5).toFixed(1)}" text-anchor="middle" class="bar-axis-label">${escapeHtml(formatINRCompact(val))}</text>`
+              : ""
+          }
+          <text x="${cx.toFixed(1)}" y="${height - 12}" text-anchor="middle" class="bar-axis-label">${escapeHtml(row.label)}</text>
+        </g>
+      `;
+    })
+    .join("");
+
+  container.innerHTML = `
+    <div class="bar-scroll">
+      <svg class="bar-svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Credit card statement cycle trend">
+        ${gridLines}
+        ${bars}
+      </svg>
+    </div>
+    <div class="bar-key">
+      <span><i style="background:var(--color-accent)"></i>Current</span>
+      <span><i style="background:var(--color-debit)"></i>Unpaid</span>
+      <span><i style="background:var(--color-credit)"></i>Paid</span>
     </div>
   `;
 }
