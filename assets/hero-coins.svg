@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" role="img" aria-label="Multi-currency gold coins on emerald wave background">
+  <defs>
+    <!-- Deep emerald / teal radial backdrop -->
+    <radialGradient id="bg-glow" cx="68%" cy="18%" r="90%" fx="68%" fy="14%">
+      <stop offset="0%" stop-color="#0f6c5c"/>
+      <stop offset="38%" stop-color="#0a4f44"/>
+      <stop offset="72%" stop-color="#063732"/>
+      <stop offset="100%" stop-color="#03211e"/>
+    </radialGradient>
+    <radialGradient id="bg-vignette" cx="50%" cy="50%" r="72%">
+      <stop offset="55%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#021311" stop-opacity="0.58"/>
+    </radialGradient>
+    <linearGradient id="wave-gold" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#d4a947" stop-opacity="0.06"/>
+      <stop offset="30%" stop-color="#e5be62" stop-opacity="0.34"/>
+      <stop offset="65%" stop-color="#f2d27d" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#d4a947" stop-opacity="0.48"/>
+    </linearGradient>
+    <linearGradient id="wave-teal" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2bb89f" stop-opacity="0.06"/>
+      <stop offset="45%" stop-color="#48d1b5" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#6ae5ca" stop-opacity="0.14"/>
+    </linearGradient>
+    <!-- 3D gold coin gradients -->
+    <linearGradient id="coin-edge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#b87e1b"/>
+      <stop offset="42%" stop-color="#8c5a0d"/>
+      <stop offset="78%" stop-color="#c98e25"/>
+      <stop offset="100%" stop-color="#6e4407"/>
+    </linearGradient>
+    <linearGradient id="coin-rim" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#fff1b5"/>
+      <stop offset="34%" stop-color="#f2c451"/>
+      <stop offset="72%" stop-color="#d79628"/>
+      <stop offset="100%" stop-color="#a86d12"/>
+    </linearGradient>
+    <radialGradient id="coin-face" cx="34%" cy="28%" r="76%">
+      <stop offset="0%" stop-color="#fae08a"/>
+      <stop offset="45%" stop-color="#ebb441"/>
+      <stop offset="85%" stop-color="#cf8d22"/>
+      <stop offset="100%" stop-color="#b37313"/>
+    </radialGradient>
+    <linearGradient id="coin-glyph" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fff5c8"/>
+      <stop offset="55%" stop-color="#f0c14f"/>
+      <stop offset="100%" stop-color="#c7881e"/>
+    </linearGradient>
+    <filter id="coin-shadow" x="-30%" y="-30%" width="160%" height="180%">
+      <feDropShadow dx="4" dy="18" stdDeviation="16" flood-color="#021412" flood-opacity="0.52"/>
+    </filter>
+    <filter id="glyph-emboss" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="1.8" dy="2.6" stdDeviation="0.8" flood-color="#7c4c08" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="900" fill="url(#bg-glow)"/>
+  <rect width="1200" height="900" fill="url(#bg-vignette)"/>
+
+  <!-- Flowing contour wave ribbons -->
+  <g fill="none" stroke-linecap="round">
+    <!-- Teal harmonic waves -->
+    <path d="M-40,330 C160,460 320,160 540,260 C720,342 840,560 1240,210" stroke="url(#wave-teal)" stroke-width="1.5"/>
+    <path d="M-40,358 C170,485 330,188 550,285 C730,364 850,582 1240,238" stroke="url(#wave-teal)" stroke-width="1.2"/>
+    <path d="M-40,386 C180,512 340,218 560,312 C740,388 860,602 1240,266" stroke="url(#wave-teal)" stroke-width="1.1"/>
+    <path d="M-40,414 C190,538 350,248 570,338 C750,412 870,620 1240,294" stroke="url(#wave-teal)" stroke-width="1"/>
+    <path d="M-40,442 C200,566 360,280 580,365 C760,435 880,636 1240,322" stroke="url(#wave-teal)" stroke-width="0.9"/>
+
+    <!-- Fine gold contour lines -->
+    <path d="M-40,415 C180,490 360,610 540,440 C690,298 830,395 1010,270 C1085,218 1165,155 1240,148" stroke="url(#wave-gold)" stroke-width="2.2"/>
+    <path d="M-40,448 C170,518 350,635 530,468 C680,328 820,425 1000,300 C1080,244 1160,185 1240,178" stroke="url(#wave-gold)" stroke-width="1.3"/>
+    <path d="M-40,478 C165,542 340,656 520,494 C670,356 810,452 990,328 C1075,270 1155,214 1240,206" stroke="url(#wave-gold)" stroke-width="1.1"/>
+    <path d="M-40,508 C160,568 330,678 510,520 C660,384 800,478 980,356 C1070,296 1150,244 1240,235" stroke="url(#wave-gold)" stroke-width="1"/>
+    <path d="M-40,536 C155,590 320,698 500,545 C650,410 790,504 970,384 C1065,322 1145,272 1240,264" stroke="url(#wave-gold)" stroke-width="0.9"/>
+
+    <!-- Upper crest gold arcs -->
+    <path d="M120,255 C280,140 440,360 660,210 C820,100 960,260 1240,120" stroke="url(#wave-gold)" stroke-width="1.4" opacity="0.55"/>
+    <path d="M140,278 C300,165 460,382 680,232 C840,122 980,282 1240,144" stroke="url(#wave-gold)" stroke-width="1.0" opacity="0.4"/>
+  </g>
+
+  <!-- Floating subtle gold sparkle dots -->
+  <g fill="#f2cf75">
+    <circle cx="318" cy="184" r="3" opacity="0.55"/>
+    <circle cx="362" cy="178" r="2.2" opacity="0.42"/>
+    <circle cx="348" cy="206" r="1.8" opacity="0.38"/>
+    <circle cx="192" cy="558" r="5" opacity="0.42"/>
+    <circle cx="642" cy="476" r="2.6" opacity="0.5"/>
+    <circle cx="798" cy="350" r="4" opacity="0.52"/>
+    <circle cx="998" cy="182" r="5.5" opacity="0.44"/>
+    <circle cx="1058" cy="222" r="2.5" opacity="0.38"/>
+  </g>
+
+  <!-- COIN 1: Rupee (₹) -->
+  <g transform="translate(222, 232) rotate(-22)" filter="url(#coin-shadow)">
+    <ellipse cx="-10" cy="12" rx="76" ry="82" fill="url(#coin-edge)"/>
+    <ellipse cx="0" cy="0" rx="76" ry="82" fill="url(#coin-rim)"/>
+    <ellipse cx="0" cy="0" rx="64" ry="70" fill="url(#coin-face)" stroke="#b37517" stroke-width="2.5"/>
+    <text x="0" y="29" text-anchor="middle" font-family="'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif" font-size="94" font-weight="800" fill="url(#coin-glyph)" filter="url(#glyph-emboss)">₹</text>
+  </g>
+
+  <!-- COIN 2: Pound (£) -->
+  <g transform="translate(382, 444) rotate(-18)" filter="url(#coin-shadow)">
+    <ellipse cx="-10" cy="12" rx="76" ry="82" fill="url(#coin-edge)"/>
+    <ellipse cx="0" cy="0" rx="76" ry="82" fill="url(#coin-rim)"/>
+    <ellipse cx="0" cy="0" rx="64" ry="70" fill="url(#coin-face)" stroke="#b37517" stroke-width="2.5"/>
+    <text x="0" y="30" text-anchor="middle" font-family="'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif" font-size="94" font-weight="800" fill="url(#coin-glyph)" filter="url(#glyph-emboss)">£</text>
+  </g>
+
+  <!-- COIN 3: Euro (€) -->
+  <g transform="translate(614, 330) rotate(14)" filter="url(#coin-shadow)">
+    <ellipse cx="9" cy="12" rx="76" ry="82" fill="url(#coin-edge)"/>
+    <ellipse cx="0" cy="0" rx="76" ry="82" fill="url(#coin-rim)"/>
+    <ellipse cx="0" cy="0" rx="64" ry="70" fill="url(#coin-face)" stroke="#b37517" stroke-width="2.5"/>
+    <text x="-2" y="30" text-anchor="middle" font-family="'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif" font-size="94" font-weight="800" fill="url(#coin-glyph)" filter="url(#glyph-emboss)">€</text>
+  </g>
+
+  <!-- COIN 4: Dollar ($) -->
+  <g transform="translate(852, 186) rotate(18)" filter="url(#coin-shadow)">
+    <ellipse cx="9" cy="12" rx="72" ry="78" fill="url(#coin-edge)"/>
+    <ellipse cx="0" cy="0" rx="72" ry="78" fill="url(#coin-rim)"/>
+    <ellipse cx="0" cy="0" rx="60" ry="66" fill="url(#coin-face)" stroke="#b37517" stroke-width="2.5"/>
+    <text x="0" y="29" text-anchor="middle" font-family="'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif" font-size="90" font-weight="800" fill="url(#coin-glyph)" filter="url(#glyph-emboss)">$</text>
+  </g>
+
+  <!-- COIN 5: Yen (¥) -->
+  <g transform="translate(978, 460) rotate(24)" filter="url(#coin-shadow)">
+    <ellipse cx="9" cy="12" rx="76" ry="82" fill="url(#coin-edge)"/>
+    <ellipse cx="0" cy="0" rx="76" ry="82" fill="url(#coin-rim)"/>
+    <ellipse cx="0" cy="0" rx="64" ry="70" fill="url(#coin-face)" stroke="#b37517" stroke-width="2.5"/>
+    <text x="0" y="30" text-anchor="middle" font-family="'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif" font-size="94" font-weight="800" fill="url(#coin-glyph)" filter="url(#glyph-emboss)">¥</text>
+  </g>
+</svg>

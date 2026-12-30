@@ -248,8 +248,8 @@ function updateRememberedGreetingUI() {
     const loginName = rememberedUser.username || rememberedUser.email.split("@")[0];
     const displayName = rememberedUser.fullName || loginName;
     greetingAvatar.textContent = displayName.charAt(0).toUpperCase() || "U";
-    greetingHello.textContent = `Welcome back, ${displayName}`;
-    greetingSub.textContent = "Enter your password to continue";
+    greetingHello.textContent = "Welcome back";
+    greetingSub.textContent = displayName;
     fieldUsername.hidden = true;
     inputUsername.required = false;
     inputUsername.value = loginName;
@@ -977,7 +977,7 @@ async function init() {
   applyTheme(savedTheme);
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js?v=55").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=57").catch(() => {});
   }
 
   if (isConfigured) {

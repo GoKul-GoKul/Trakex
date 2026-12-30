@@ -1,11 +1,11 @@
-// Trakex service worker v55
-const CACHE_NAME = "trakex-shell-v55";
+// Trakex service worker v57
+const CACHE_NAME = "trakex-shell-v57";
 const STATIC_ASSETS = [
   "./assets/icon.svg?v=8",
   "./assets/icon-192.png?v=8",
   "./assets/icon-512.png?v=8",
   "./assets/apple-touch-icon.png?v=8",
-  "./assets/hero-coins.jpg"
+  "./assets/hero-coins.svg"
 ];
 
 self.addEventListener("install", (event) => {
