@@ -4,7 +4,7 @@
 // - Cards: bank_name + card_name nickname ONLY (never card numbers/expiry/CVV),
 //   strictly isolated per user via Postgres RLS on public.user_cards.
 
-import { getClient, getConfig } from "./auth.js?v=14";
+import { getClient, getConfig } from "./auth.js?v=15";
 
 const UPI_REGEX = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/;
 
@@ -12,7 +12,7 @@ export function isValidUpiId(value) {
   return UPI_REGEX.test(String(value || "").trim());
 }
 
-async function callMyAccountEndpoint(method, body, { isRetry = false } = {}) {
+async function callMyAccountEndpoint(method, body, { isRetry = false, query = "" } = {}) {
   const { url, anonKey } = getConfig();
   const client = await getClient();
   if (!client) throw new Error("Unable to connect to Supabase.");
@@ -25,7 +25,7 @@ async function callMyAccountEndpoint(method, body, { isRetry = false } = {}) {
     throw err;
   }
 
-  const response = await fetch(`${url}/functions/v1/my-account`, {
+  const response = await fetch(`${url}/functions/v1/my-account${query}`, {
     method,
     cache: "no-store",
     headers: {
@@ -36,10 +36,10 @@ async function callMyAccountEndpoint(method, body, { isRetry = false } = {}) {
     body: body ? JSON.stringify(body) : undefined
   });
 
-  if (response.status === 401 && !isRetry) {
+  if (response.status === 401 && !isRetry && query !== "?target=account") {
     const { data: refreshed, error: refreshErr } = await client.auth.refreshSession();
     if (!refreshErr && refreshed?.session?.access_token) {
-      return callMyAccountEndpoint(method, body, { isRetry: true });
+      return callMyAccountEndpoint(method, body, { isRetry: true, query });
     }
   }
 
@@ -69,6 +69,13 @@ export async function saveEncryptedUpi(upiId) {
 
 export async function deleteUpi() {
   return callMyAccountEndpoint("DELETE");
+}
+
+export async function deleteMyAccount(currentPassword) {
+  if (!currentPassword) {
+    throw new Error("Please enter your current password to delete your account.");
+  }
+  return callMyAccountEndpoint("DELETE", { currentPassword }, { query: "?target=account" });
 }
 
 /* --------------------------------------------------------------------------

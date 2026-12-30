@@ -322,38 +322,49 @@ export async function signUpWithUsername(username, email, password) {
   };
 }
 
-export async function changeUserPassword({ email, currentPassword, newPassword }) {
+export async function verifyCurrentPassword({ email, currentPassword }) {
   const client = await getClient();
   if (!client) {
     throw new Error("Unable to connect to Supabase.");
   }
-
   if (!email) {
     throw new Error("Could not determine your account email. Please sign in again.");
   }
   if (!currentPassword) {
     throw new Error("Please enter your current password.");
   }
-  const passwordErr = validatePassword(newPassword);
-  if (passwordErr) throw new Error(passwordErr);
-  if (currentPassword === newPassword) {
-    throw new Error("New password must be different from your current password.");
-  }
 
-  // Re-authenticate with current password before allowing update
-  const { error: verifyErr } = await client.auth.signInWithPassword({
+  const { error } = await client.auth.signInWithPassword({
     email,
     password: currentPassword
   });
-  if (verifyErr) {
-    if (/invalid login credentials/i.test(verifyErr.message)) {
+  if (error) {
+    if (/invalid login credentials/i.test(error.message)) {
       throw new Error("Current password is incorrect.");
     }
-    throw verifyErr;
+    throw error;
+  }
+  return true;
+}
+
+export async function updateAccountPassword({ newPassword, currentPassword = "" }) {
+  const client = await getClient();
+  if (!client) {
+    throw new Error("Unable to connect to Supabase.");
+  }
+  const passwordErr = validatePassword(newPassword);
+  if (passwordErr) throw new Error(passwordErr);
+  if (currentPassword && currentPassword === newPassword) {
+    throw new Error("New password must be different from your current password.");
   }
 
-  const { error: updateErr } = await client.auth.updateUser({ password: newPassword });
-  if (updateErr) throw updateErr;
+  const { error } = await client.auth.updateUser({ password: newPassword });
+  if (error) throw error;
+}
+
+export async function changeUserPassword({ email, currentPassword, newPassword }) {
+  await verifyCurrentPassword({ email, currentPassword });
+  await updateAccountPassword({ newPassword, currentPassword });
 }
 
 export async function sendPasswordReset(identifier) {

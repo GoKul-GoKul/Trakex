@@ -20,11 +20,11 @@ import {
   signUpWithUsername,
   validatePassword,
   validateUsername
-} from "./auth.js?v=14";
+} from "./auth.js?v=15";
 
-import { createTrakexController } from "./trakex-ui.js?v=15";
-import { createTripexController } from "./tripex.js?v=15";
-import { createAccountController } from "./account-ui.js?v=15";
+import { createTrakexController } from "./trakex-ui.js?v=16";
+import { createTripexController } from "./tripex.js?v=16";
+import { createAccountController } from "./account-ui.js?v=16";
 
 const THEME_STORAGE_KEY = "trakex_theme";
 const VALID_THEMES = ["teal-amber", "royal-violet", "crimson-gold"];
@@ -117,6 +117,15 @@ const trakexUI = createTrakexController({
 const accountUI = createAccountController({
   onBackHome: () => enterHomeScreen(),
   onSignOut: () => handleSignOut(),
+  onAccountDeleted: () => {
+    setRememberedUser(null, false);
+    rememberedUser = null;
+    useRememberedSignIn = false;
+    handleSignOut({
+      notice: "Your account and all associated data have been permanently deleted.",
+      noticeType: "success"
+    });
+  },
   onProfileUpdated: ({ username, fullName, email }) => {
     const display = (fullName || "").trim() || username || email?.split("@")[0] || "Signed in";
     currentDisplayName = display;
@@ -928,7 +937,7 @@ async function init() {
   applyTheme(savedTheme);
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js?v=15").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=16").catch(() => {});
   }
 
   if (isConfigured) {

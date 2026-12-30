@@ -1,6 +1,6 @@
 // Tripex Group Trips Controller
 // Supports registered app users + typed guest names (linkable to app users later!) + Search.
-import { getClient } from "./auth.js?v=14";
+import { getClient } from "./auth.js?v=15";
 import {
   formatDisplayDate,
   formatINR,
@@ -10,7 +10,7 @@ import {
   getOrCreateCategory,
   renderCategoryPie,
   toISODate
-} from "./trakex.js?v=15";
+} from "./trakex.js?v=16";
 
 const ADD_NEW_CAT_VALUE = "__ADD_NEW_CATEGORY__";
 

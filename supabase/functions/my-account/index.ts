@@ -313,6 +313,39 @@ Deno.serve(async (req: Request) => {
     }
 
     if (req.method === "DELETE") {
+      const url = new URL(req.url);
+      const target = url.searchParams.get("target");
+
+      if (target === "account") {
+        const body = await req.json().catch(() => ({}));
+        const currentPassword = String(body.currentPassword ?? "");
+        if (!currentPassword) {
+          return jsonResponse(req, { error: "Please enter your current password to confirm deletion." }, 400);
+        }
+        if (!caller.email) {
+          return jsonResponse(req, { error: "Could not verify account email." }, 400);
+        }
+
+        // Re-verify caller's current password server-side before permanent deletion
+        const verifyClient = createClient(supabaseUrl, anonKey, {
+          auth: { persistSession: false, autoRefreshToken: false }
+        });
+        const { error: verifyErr } = await verifyClient.auth.signInWithPassword({
+          email: caller.email,
+          password: currentPassword
+        });
+        if (verifyErr) {
+          return jsonResponse(req, { error: "Current password is incorrect." }, 401);
+        }
+
+        // Deletes auth.users row; cascades to user_accounts, transactions,
+        // user_upi_details, user_cards, and Tripex records automatically.
+        const { error: deleteErr } = await adminClient.auth.admin.deleteUser(caller.id);
+        if (deleteErr) throw deleteErr;
+
+        return jsonResponse(req, { ok: true, deleted: true });
+      }
+
       const { error } = await adminClient
         .from("user_upi_details")
         .delete()

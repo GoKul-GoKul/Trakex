@@ -3,20 +3,22 @@
 // - Encrypted UPI ID via my-account Edge Function (AES-256-GCM + user_id AAD).
 // - Saved Cards (bank name + card nickname only) in public.user_cards (RLS: own rows only).
 import {
-  changeUserPassword,
   getClient,
   getPasswordChecks,
-  validatePassword
-} from "./auth.js?v=14";
+  updateAccountPassword,
+  validatePassword,
+  verifyCurrentPassword
+} from "./auth.js?v=15";
 import {
   createUserCard,
+  deleteMyAccount,
   deleteUpi,
   deleteUserCard,
   fetchDecryptedUpi,
   fetchUserCards,
   saveEncryptedUpi,
   updateUserCard
-} from "./accounts.js?v=14";
+} from "./accounts.js?v=16";
 import { renderIndianBankOptionsHtml } from "./indian-banks.js?v=14";
 
 function escapeHtml(str) {
@@ -38,7 +40,7 @@ function setNotice(el, message, type = "info") {
   el.className = `notice is-visible notice--${type}`;
 }
 
-export function createAccountController({ onBackHome, onSignOut, onProfileUpdated }) {
+export function createAccountController({ onBackHome, onSignOut, onProfileUpdated, onAccountDeleted }) {
   const notice = document.getElementById("account-notice");
   const avatar = document.getElementById("account-avatar");
   const usernameEl = document.getElementById("account-username");
@@ -54,14 +56,26 @@ export function createAccountController({ onBackHome, onSignOut, onProfileUpdate
   const inputBio = document.getElementById("acc-bio");
   const btnSave = document.getElementById("btn-save-account");
 
-  // Change Password controls
-  const changePwNotice = document.getElementById("change-pw-notice");
-  const formChangePw = document.getElementById("form-change-password");
+  // Security buttons & 2-step Change Password + Delete Account modals
+  const btnOpenChangePw = document.getElementById("btn-open-change-password");
+  const btnOpenDeleteAcc = document.getElementById("btn-open-delete-account");
+
+  const modalChangePw = document.getElementById("modal-change-password");
+  const changePwError = document.getElementById("change-pw-error");
+  const formVerifyPw = document.getElementById("form-verify-current-pw");
   const inputCurrentPw = document.getElementById("acc-current-password");
+  const btnVerifyPw = document.getElementById("btn-verify-current-pw");
+  const formNewPw = document.getElementById("form-new-pw");
   const inputNewPw = document.getElementById("acc-new-password");
   const inputConfirmPw = document.getElementById("acc-confirm-password");
   const btnChangePw = document.getElementById("btn-change-password");
   const accPwRuleEls = document.querySelectorAll("[data-acc-pw-rule]");
+
+  const modalDeleteAcc = document.getElementById("modal-delete-account");
+  const formDeleteAcc = document.getElementById("form-delete-account");
+  const deleteAccError = document.getElementById("delete-account-error");
+  const inputDeleteAccPw = document.getElementById("delete-account-password");
+  const btnConfirmDeleteAcc = document.getElementById("btn-confirm-delete-account");
 
   // Encrypted UPI ID controls
   const upiDisplayBox = document.getElementById("upi-display-box");
@@ -91,6 +105,7 @@ export function createAccountController({ onBackHome, onSignOut, onProfileUpdate
   let activeUserId = null;
   let activeUsername = "";
   let activeEmail = "";
+  let verifiedCurrentPw = "";
   let upiState = { hasUpi: false, upiId: null, upiMasked: null };
   let showFullUpi = false;
   let pendingUpiDeleteConfirm = false;
@@ -281,6 +296,7 @@ export function createAccountController({ onBackHome, onSignOut, onProfileUpdate
     activeUserId = null;
     activeUsername = "";
     activeEmail = "";
+    verifiedCurrentPw = "";
     upiState = { hasUpi: false, upiId: null, upiMasked: null };
     showFullUpi = false;
     pendingUpiDeleteConfirm = false;
@@ -290,9 +306,14 @@ export function createAccountController({ onBackHome, onSignOut, onProfileUpdate
     renderUpiState({ editing: false });
     cardsListEl.innerHTML = "";
     cardsCountEl.textContent = "";
-    formChangePw.reset();
+    formVerifyPw.reset();
+    formNewPw.reset();
+    formDeleteAcc.reset();
+    modalChangePw.hidden = true;
+    modalDeleteAcc.hidden = true;
     updateAccPasswordChecklist();
-    setNotice(changePwNotice, "");
+    setNotice(changePwError, "");
+    setNotice(deleteAccError, "");
     setNotice(notice, "");
   }
 
@@ -485,38 +506,72 @@ export function createAccountController({ onBackHome, onSignOut, onProfileUpdate
     }
   });
 
-  // Change Password events (verifies current password first)
-  inputNewPw.addEventListener("input", updateAccPasswordChecklist);
+  // 2-Step Change Password modal (Step 1: verify current -> Step 2: new & confirm)
+  function openChangePasswordModal() {
+    verifiedCurrentPw = "";
+    formVerifyPw.reset();
+    formNewPw.reset();
+    formVerifyPw.hidden = false;
+    formNewPw.hidden = true;
+    updateAccPasswordChecklist();
+    setNotice(changePwError, "");
+    modalChangePw.hidden = false;
+    inputCurrentPw.focus();
+  }
 
-  formChangePw.addEventListener("submit", async (e) => {
+  btnOpenChangePw.addEventListener("click", openChangePasswordModal);
+
+  formVerifyPw.addEventListener("submit", async (e) => {
     e.preventDefault();
-    setNotice(changePwNotice, "");
+    setNotice(changePwError, "");
 
     const currentPassword = inputCurrentPw.value;
-    const newPassword = inputNewPw.value;
-    const confirmPassword = inputConfirmPw.value;
-
     if (!currentPassword) {
-      setNotice(changePwNotice, "Please enter your current password.", "error");
+      setNotice(changePwError, "Please enter your current password.", "error");
       inputCurrentPw.focus();
       return;
     }
 
+    btnVerifyPw.disabled = true;
+    btnVerifyPw.textContent = "Checking...";
+    try {
+      await verifyCurrentPassword({ email: activeEmail, currentPassword });
+      verifiedCurrentPw = currentPassword;
+      inputCurrentPw.value = "";
+      formVerifyPw.hidden = true;
+      formNewPw.hidden = false;
+      updateAccPasswordChecklist();
+      inputNewPw.focus();
+    } catch (err) {
+      setNotice(changePwError, err?.message || "Current password is incorrect.", "error");
+    } finally {
+      btnVerifyPw.disabled = false;
+      btnVerifyPw.textContent = "Continue";
+    }
+  });
+
+  inputNewPw.addEventListener("input", updateAccPasswordChecklist);
+
+  formNewPw.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    setNotice(changePwError, "");
+
+    const newPassword = inputNewPw.value;
+    const confirmPassword = inputConfirmPw.value;
+
     const pwErr = validatePassword(newPassword);
     if (pwErr) {
-      setNotice(changePwNotice, pwErr, "error");
+      setNotice(changePwError, pwErr, "error");
       inputNewPw.focus();
       return;
     }
-
     if (newPassword !== confirmPassword) {
-      setNotice(changePwNotice, "New passwords do not match.", "error");
+      setNotice(changePwError, "New passwords do not match.", "error");
       inputConfirmPw.focus();
       return;
     }
-
-    if (currentPassword === newPassword) {
-      setNotice(changePwNotice, "New password must be different from your current password.", "error");
+    if (verifiedCurrentPw && verifiedCurrentPw === newPassword) {
+      setNotice(changePwError, "New password must be different from your current password.", "error");
       inputNewPw.focus();
       return;
     }
@@ -524,19 +579,51 @@ export function createAccountController({ onBackHome, onSignOut, onProfileUpdate
     btnChangePw.disabled = true;
     btnChangePw.textContent = "Updating...";
     try {
-      await changeUserPassword({
-        email: activeEmail,
-        currentPassword,
-        newPassword
-      });
-      formChangePw.reset();
+      await updateAccountPassword({ newPassword, currentPassword: verifiedCurrentPw });
+      verifiedCurrentPw = "";
+      formNewPw.reset();
       updateAccPasswordChecklist();
-      setNotice(changePwNotice, "Password updated successfully!", "success");
+      modalChangePw.hidden = true;
+      setNotice(notice, "Password updated successfully!", "success");
     } catch (err) {
-      setNotice(changePwNotice, err?.message || "Could not update password.", "error");
+      setNotice(changePwError, err?.message || "Could not update password.", "error");
     } finally {
       btnChangePw.disabled = false;
       btnChangePw.textContent = "Update Password";
+    }
+  });
+
+  // Delete Own Account modal (verifies password on server and cascades all data)
+  btnOpenDeleteAcc.addEventListener("click", () => {
+    formDeleteAcc.reset();
+    setNotice(deleteAccError, "");
+    modalDeleteAcc.hidden = false;
+    inputDeleteAccPw.focus();
+  });
+
+  formDeleteAcc.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    setNotice(deleteAccError, "");
+
+    const currentPassword = inputDeleteAccPw.value;
+    if (!currentPassword) {
+      setNotice(deleteAccError, "Please enter your current password to confirm.", "error");
+      inputDeleteAccPw.focus();
+      return;
+    }
+
+    btnConfirmDeleteAcc.disabled = true;
+    btnConfirmDeleteAcc.textContent = "Deleting...";
+    try {
+      await deleteMyAccount(currentPassword);
+      formDeleteAcc.reset();
+      modalDeleteAcc.hidden = true;
+      onAccountDeleted?.();
+    } catch (err) {
+      setNotice(deleteAccError, err?.message || "Could not delete account.", "error");
+    } finally {
+      btnConfirmDeleteAcc.disabled = false;
+      btnConfirmDeleteAcc.textContent = "Permanently Delete";
     }
   });
 

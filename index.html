@@ -33,7 +33,7 @@
     <link rel="stylesheet" href="./styles/theme.css?v=13" />
     <link rel="stylesheet" href="./styles/app.css?v=13" />
     <link rel="stylesheet" href="./styles/trakex.css?v=13" />
-    <link rel="stylesheet" href="./styles/tripex.css?v=15" />
+    <link rel="stylesheet" href="./styles/tripex.css?v=16" />
   </head>
   <body>
     <main class="app-stage" data-screen="welcome">
@@ -331,13 +331,9 @@
                     </svg>
                   </button>
                 </div>
-                <div id="password-rules" class="pw-rules" hidden aria-live="polite">
-                  <span class="pw-rule" data-pw-rule="length">8+ chars</span>
-                  <span class="pw-rule" data-pw-rule="hasLetter">Letter</span>
-                  <span class="pw-rule" data-pw-rule="hasNumber">Number</span>
-                  <span class="pw-rule" data-pw-rule="hasSpecial">Special char</span>
-                  <span class="pw-rule" data-pw-rule="noSpaces">No spaces</span>
-                </div>
+                <p id="password-rules" class="pw-sentence" hidden aria-live="polite">
+                  Use <span class="pw-phrase" data-pw-rule="length">8 or more characters</span> with <span class="pw-phrase" data-pw-rule="hasLetter">letters</span>, <span class="pw-phrase" data-pw-rule="hasNumber">a number</span>, <span class="pw-phrase" data-pw-rule="hasSpecial">a special character</span>, and <span class="pw-phrase" data-pw-rule="noSpaces">no spaces</span>.
+                </p>
               </div>
 
               <!-- Confirm Password (Sign up only) -->
@@ -1062,86 +1058,22 @@
                 </p>
               </div>
 
-              <!-- Change Password Section -->
+              <!-- Account Security Actions -->
               <div class="account-form-card">
                 <div class="acc-card__head">
-                  <h3 class="acc-card__title">Change Password</h3>
+                  <h3 class="acc-card__title">Security</h3>
                 </div>
-                <div id="change-pw-notice" class="notice" role="status" aria-live="polite"></div>
-                <form id="form-change-password" class="upi-form" novalidate>
-                  <div class="field">
-                    <label class="field__label" for="acc-current-password">Current Password</label>
-                    <div class="pw-input-wrap">
-                      <input
-                        id="acc-current-password"
-                        class="modal__input"
-                        type="password"
-                        autocomplete="current-password"
-                        placeholder="Enter current password"
-                        required
-                      />
-                      <button
-                        type="button"
-                        class="pw-toggle-inline"
-                        data-toggle-password="acc-current-password"
-                        aria-label="Show current password"
-                        aria-pressed="false"
-                      >Show</button>
-                    </div>
-                  </div>
-                  <div class="field">
-                    <label class="field__label" for="acc-new-password">New Password</label>
-                    <div class="pw-input-wrap">
-                      <input
-                        id="acc-new-password"
-                        class="modal__input"
-                        type="password"
-                        autocomplete="new-password"
-                        placeholder="Min 8 chars, letters, number &amp; symbol"
-                        minlength="8"
-                        required
-                      />
-                      <button
-                        type="button"
-                        class="pw-toggle-inline"
-                        data-toggle-password="acc-new-password"
-                        aria-label="Show new password"
-                        aria-pressed="false"
-                      >Show</button>
-                    </div>
-                    <div id="acc-password-rules" class="pw-rules" aria-live="polite">
-                      <span class="pw-rule" data-acc-pw-rule="length">8+ chars</span>
-                      <span class="pw-rule" data-acc-pw-rule="hasLetter">Letter</span>
-                      <span class="pw-rule" data-acc-pw-rule="hasNumber">Number</span>
-                      <span class="pw-rule" data-acc-pw-rule="hasSpecial">Special char</span>
-                      <span class="pw-rule" data-acc-pw-rule="noSpaces">No spaces</span>
-                    </div>
-                  </div>
-                  <div class="field">
-                    <label class="field__label" for="acc-confirm-password">Confirm New Password</label>
-                    <div class="pw-input-wrap">
-                      <input
-                        id="acc-confirm-password"
-                        class="modal__input"
-                        type="password"
-                        autocomplete="new-password"
-                        placeholder="Re-enter new password"
-                        minlength="8"
-                        required
-                      />
-                      <button
-                        type="button"
-                        class="pw-toggle-inline"
-                        data-toggle-password="acc-confirm-password"
-                        aria-label="Show confirm new password"
-                        aria-pressed="false"
-                      >Show</button>
-                    </div>
-                  </div>
-                  <button type="submit" id="btn-change-password" class="btn-primary">
-                    Update Password
+                <div class="security-btn-row">
+                  <button type="button" id="btn-open-change-password" class="btn-outline">
+                    Change Password
                   </button>
-                </form>
+                  <button type="button" id="btn-open-delete-account" class="btn-danger">
+                    Delete Account
+                  </button>
+                </div>
+                <p class="acc-note">
+                  Deleting your account permanently erases your profile, transactions, encrypted UPI ID, cards, and Tripex data.
+                </p>
               </div>
             </div>
           </div>
@@ -1530,6 +1462,145 @@
       </div>
     </div>
 
-    <script type="module" src="./js/app.js?v=15"></script>
+    <!-- Modal: Change Password (2-Step: Confirm Current -> Set New) -->
+    <div id="modal-change-password" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-change-pw-title">
+        <div class="modal__header">
+          <h3 id="modal-change-pw-title" class="modal__title">Change Password</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-change-password" aria-label="Close">
+            &times;
+          </button>
+        </div>
+
+        <div id="change-pw-error" class="notice notice--error" role="alert"></div>
+
+        <!-- Step 1: Confirm Current Password -->
+        <form id="form-verify-current-pw" class="modal__form" novalidate>
+          <p class="modal__desc">Step 1 of 2 &middot; Enter your current password to continue.</p>
+          <div class="field">
+            <label class="field__label" for="acc-current-password">Current Password</label>
+            <div class="pw-input-wrap">
+              <input
+                id="acc-current-password"
+                class="modal__input"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Enter current password"
+                required
+              />
+              <button
+                type="button"
+                class="pw-toggle-inline"
+                data-toggle-password="acc-current-password"
+                aria-label="Show current password"
+                aria-pressed="false"
+              >Show</button>
+            </div>
+          </div>
+          <div class="modal__actions">
+            <button type="button" class="btn-outline" data-close-modal="modal-change-password">Cancel</button>
+            <button type="submit" id="btn-verify-current-pw" class="btn-primary btn-primary--compact">Continue</button>
+          </div>
+        </form>
+
+        <!-- Step 2: New Password & Confirm -->
+        <form id="form-new-pw" class="modal__form" hidden novalidate>
+          <p class="modal__desc">Step 2 of 2 &middot; Choose a strong new password.</p>
+          <div class="field">
+            <label class="field__label" for="acc-new-password">New Password</label>
+            <div class="pw-input-wrap">
+              <input
+                id="acc-new-password"
+                class="modal__input"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Enter new password"
+                minlength="8"
+                required
+              />
+              <button
+                type="button"
+                class="pw-toggle-inline"
+                data-toggle-password="acc-new-password"
+                aria-label="Show new password"
+                aria-pressed="false"
+              >Show</button>
+            </div>
+            <p id="acc-password-rules" class="pw-sentence" aria-live="polite">
+              Use <span class="pw-phrase" data-acc-pw-rule="length">8 or more characters</span> with <span class="pw-phrase" data-acc-pw-rule="hasLetter">letters</span>, <span class="pw-phrase" data-acc-pw-rule="hasNumber">a number</span>, <span class="pw-phrase" data-acc-pw-rule="hasSpecial">a special character</span>, and <span class="pw-phrase" data-acc-pw-rule="noSpaces">no spaces</span>.
+            </p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="acc-confirm-password">Confirm New Password</label>
+            <div class="pw-input-wrap">
+              <input
+                id="acc-confirm-password"
+                class="modal__input"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Re-enter new password"
+                minlength="8"
+                required
+              />
+              <button
+                type="button"
+                class="pw-toggle-inline"
+                data-toggle-password="acc-confirm-password"
+                aria-label="Show confirm new password"
+                aria-pressed="false"
+              >Show</button>
+            </div>
+          </div>
+          <div class="modal__actions">
+            <button type="button" class="btn-outline" data-close-modal="modal-change-password">Cancel</button>
+            <button type="submit" id="btn-change-password" class="btn-primary btn-primary--compact">Update Password</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Delete Own Account (Erases All Data) -->
+    <div id="modal-delete-account" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-del-self-title">
+        <div class="modal__header">
+          <h3 id="modal-del-self-title" class="modal__title">Delete Account?</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-delete-account" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <p class="modal__desc">
+          This permanently erases your account and <strong>all</strong> your data (profile, transactions, encrypted UPI ID, saved cards, and Tripex records). This cannot be undone.
+        </p>
+        <form id="form-delete-account" class="modal__form" novalidate>
+          <div id="delete-account-error" class="notice notice--error" role="alert"></div>
+          <div class="field">
+            <label class="field__label" for="delete-account-password">Confirm with Current Password</label>
+            <div class="pw-input-wrap">
+              <input
+                id="delete-account-password"
+                class="modal__input"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Enter your current password"
+                required
+              />
+              <button
+                type="button"
+                class="pw-toggle-inline"
+                data-toggle-password="delete-account-password"
+                aria-label="Show password"
+                aria-pressed="false"
+              >Show</button>
+            </div>
+          </div>
+          <div class="modal__actions">
+            <button type="button" class="btn-outline" data-close-modal="modal-delete-account">Cancel</button>
+            <button type="submit" id="btn-confirm-delete-account" class="btn-danger">Permanently Delete</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="./js/app.js?v=16"></script>
   </body>
 </html>
