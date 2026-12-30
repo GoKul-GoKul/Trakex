@@ -87,42 +87,62 @@ export async function fetchUserCards() {
 
   const { data, error } = await client
     .from("user_cards")
-    .select("id, bank_name, card_name, created_at, updated_at")
+    .select("id, bank_name, card_name, card_type, statement_day, due_day, created_at, updated_at")
     .order("created_at", { ascending: false });
 
   if (error) throw error;
   return data || [];
 }
 
-export async function createUserCard({ bank_name, card_name }) {
+function buildCardPayload({ bank_name, card_name, card_type = "debit", statement_day = null, due_day = null }) {
+  const type = card_type === "credit" ? "credit" : "debit";
+  const payload = {
+    bank_name: String(bank_name || "").trim(),
+    card_name: String(card_name || "").trim(),
+    card_type: type,
+    statement_day: null,
+    due_day: null
+  };
+
+  if (type === "credit") {
+    const stmt = Number(statement_day);
+    const due = Number(due_day);
+    if (!Number.isInteger(stmt) || stmt < 1 || stmt > 31) {
+      throw new Error("Statement generation date must be between 1 and 31.");
+    }
+    if (!Number.isInteger(due) || due < 1 || due > 31) {
+      throw new Error("Bill due date must be between 1 and 31.");
+    }
+    payload.statement_day = stmt;
+    payload.due_day = due;
+  }
+
+  return payload;
+}
+
+export async function createUserCard(input) {
   const client = await getClient();
   if (!client) throw new Error("Unable to connect to Supabase.");
 
   const { data, error } = await client
     .from("user_cards")
-    .insert({
-      bank_name: String(bank_name || "").trim(),
-      card_name: String(card_name || "").trim()
-    })
-    .select("id, bank_name, card_name, created_at, updated_at")
+    .insert(buildCardPayload(input))
+    .select("id, bank_name, card_name, card_type, statement_day, due_day, created_at, updated_at")
     .single();
 
   if (error) throw error;
   return data;
 }
 
-export async function updateUserCard(id, { bank_name, card_name }) {
+export async function updateUserCard(id, input) {
   const client = await getClient();
   if (!client) throw new Error("Unable to connect to Supabase.");
 
   const { data, error } = await client
     .from("user_cards")
-    .update({
-      bank_name: String(bank_name || "").trim(),
-      card_name: String(card_name || "").trim()
-    })
+    .update(buildCardPayload(input))
     .eq("id", id)
-    .select("id, bank_name, card_name, created_at, updated_at")
+    .select("id, bank_name, card_name, card_type, statement_day, due_day, created_at, updated_at")
     .single();
 
   if (error) throw error;
@@ -134,5 +154,53 @@ export async function deleteUserCard(id) {
   if (!client) throw new Error("Unable to connect to Supabase.");
 
   const { error } = await client.from("user_cards").delete().eq("id", id);
+  if (error) throw error;
+}
+
+/* --------------------------------------------------------------------------
+   Friends / Connections (mobile no, email, or username exact-match search)
+   -------------------------------------------------------------------------- */
+export async function searchUserForFriend(query) {
+  const clean = String(query || "").trim();
+  if (clean.length < 3) {
+    throw new Error("Enter a mobile number, email address, or username (min 3 chars).");
+  }
+  const client = await getClient();
+  if (!client) throw new Error("Unable to connect to Supabase.");
+
+  const { data, error } = await client.rpc("search_user_for_friend", {
+    p_query: clean
+  });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function fetchMyFriends() {
+  const client = await getClient();
+  if (!client) throw new Error("Unable to connect to Supabase.");
+
+  const { data, error } = await client.rpc("list_my_friends");
+  if (error) throw error;
+  return data || [];
+}
+
+export async function addFriend(friendId) {
+  const client = await getClient();
+  if (!client) throw new Error("Unable to connect to Supabase.");
+
+  const { data, error } = await client.rpc("add_friend", {
+    p_friend_id: friendId
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function removeFriend(friendId) {
+  const client = await getClient();
+  if (!client) throw new Error("Unable to connect to Supabase.");
+
+  const { error } = await client.rpc("remove_friend", {
+    p_friend_id: friendId
+  });
   if (error) throw error;
 }

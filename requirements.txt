@@ -1,0 +1,87 @@
+# ============================================================================
+# Trakex — Application Requirements & Setup Checklist
+# ============================================================================
+# NOTE: Trakex is a Vanilla HTML/CSS/ES-Module PWA + Supabase (PostgreSQL +
+# Deno Edge Functions). It does NOT use third-party Python packages, so every
+# entry below is commented out and `pip install -r requirements.txt` is NOT
+# needed (running it will safely install nothing).
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# 1. Local Development Server (pick ANY one)
+# ----------------------------------------------------------------------------
+# - Python 3.x (standard library only — NO pip packages required)
+#     Run: python -m http.server 8080
+# - OR Node.js (optional): npx serve -l 8080
+# - OR VS Code / IDE "Live Server" extension
+
+# ----------------------------------------------------------------------------
+# 2. Frontend / Runtime Dependencies (loaded automatically in browser)
+# ----------------------------------------------------------------------------
+# - Modern browser with ES Modules, Service Worker, Web Crypto & localStorage
+# - @supabase/supabase-js@2 (loaded via CDN in js/auth.js: esm.sh / jsdelivr)
+# - Google Fonts (Plus Jakarta Sans, Noto Sans Tamil — loaded in index.html)
+# - Static PWA icons & hero artwork (already bundled under ./assets/)
+
+# ----------------------------------------------------------------------------
+# 3. Backend & Database (Supabase — Free Tier supported)
+# ----------------------------------------------------------------------------
+# - Supabase project (PostgreSQL + Auth + PostgREST + Edge Functions)
+# - Auth Provider: Email enabled (Authentication -> Providers -> Email)
+# - Local config file: copy config.example.js -> config.js (gitignored)
+#     * supabaseUrl      (Project Settings -> API -> Project URL)
+#     * supabaseAnonKey  (Project Settings -> API -> anon / publishable key)
+#   NEVER put the service_role key or UPI_ENCRYPTION_KEY in config.js or Git!
+#
+# SQL migrations (run in Supabase SQL Editor in order):
+#   1. supabase/01_auth_and_users.sql
+#   2. supabase/02_categories_and_transactions.sql
+#   3. supabase/03_user_profile_and_tripex.sql
+#   4. supabase/04_my_accounts_upi_and_cards.sql
+#   5. supabase/05_auth_rules_and_display_name.sql
+#   6. supabase/06_cards_billing_and_friends.sql
+#
+# After running SQL if PostgREST shows a schema cache error:
+#   notify pgrst, 'reload schema';
+
+# ----------------------------------------------------------------------------
+# 4. Supabase Edge Functions (Deno runtime)
+# ----------------------------------------------------------------------------
+# Functions to deploy:
+#   - supabase/functions/admin-users/index.ts
+#   - supabase/functions/my-account/index.ts
+#
+# Deno packages imported automatically by Supabase (no local install needed):
+#   - jsr:@supabase/functions-js/edge-runtime.d.ts
+#   - jsr:@supabase/supabase-js@2
+
+# ----------------------------------------------------------------------------
+# 5. Edge Function Secrets / Environment Variables
+# ----------------------------------------------------------------------------
+# Auto-provided by Supabase:
+#   - SUPABASE_URL
+#   - SUPABASE_ANON_KEY
+#   - SUPABASE_SERVICE_ROLE_KEY
+#
+# Required for My Account (Encrypted UPI ID — AES-256-GCM):
+#   - UPI_ENCRYPTION_KEY       (32 random bytes, base64-encoded / 44 chars)
+#
+# Optional:
+#   - UPI_KEY_VERSION          (default: 1; bump when rotating keys)
+#   - UPI_ENCRYPTION_KEY_PREV  (previous key during zero-downtime key rotation)
+#   - ALLOWED_ORIGINS          (comma-separated allowed web origins for CORS)
+
+# ----------------------------------------------------------------------------
+# 6. Optional Developer Tools (for CLI deploys & local Deno IntelliSense)
+# ----------------------------------------------------------------------------
+# - Git                        (version control)
+# - Supabase CLI               (supabase functions deploy <name>, secrets set)
+# - Deno CLI                   (winget install DenoLand.Deno)
+# - VS Code Deno extension     (denoland.vscode-deno, scoped to supabase/functions)
+
+# ----------------------------------------------------------------------------
+# 7. Optional Future Scaling Stack (not required to run Trakex today)
+# ----------------------------------------------------------------------------
+# See SCALING_PLAN.md and IMPLEMENTATION_PLAN.md for the full open-source /
+# free-tier scaling stack (pnpm, Turborepo, React/Vite, Fastify, Drizzle,
+# Expo, Upstash Redis/Valkey, Cloudflare Pages/R2, PostHog, Grafana Cloud).

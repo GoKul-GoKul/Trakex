@@ -2,6 +2,11 @@
 // Supports registered app users + typed guest names (linkable to app users later!) + Search.
 import { getClient } from "./auth.js?v=15";
 import {
+  addFriend,
+  fetchMyFriends,
+  searchUserForFriend
+} from "./accounts.js?v=17";
+import {
   formatDisplayDate,
   formatINR,
   formatINRCompact,
@@ -79,6 +84,8 @@ export function createTripexController() {
   const inputTripStart = document.getElementById("trip-start-input");
   const inputTripEnd = document.getElementById("trip-end-input");
   const tripMemberSearch = document.getElementById("trip-member-search");
+  const btnTripFindUser = document.getElementById("btn-trip-find-user");
+  const tripUserSearchResult = document.getElementById("trip-user-search-result");
   const tripMembersChecklist = document.getElementById("trip-members-checklist");
   const tripGuestInput = document.getElementById("trip-guest-input");
   const btnAddGuest = document.getElementById("btn-add-guest");
@@ -207,27 +214,35 @@ export function createTripexController() {
       const client = await getClient();
       if (!client) throw new Error("Unable to connect to Supabase.");
 
-      const [tripsRes, usersRes] = await Promise.all([
+      const [tripsRes, friendsRes] = await Promise.all([
         client.rpc("get_trips_overview"),
-        client.rpc("list_trip_user_choices")
+        fetchMyFriends().catch(() => null)
       ]);
       if (tripsRes.error) throw tripsRes.error;
-      if (usersRes.error) throw usersRes.error;
 
       trips = tripsRes.data || [];
-      userChoices = usersRes.data || [];
-      // Resolve Full Name (fallback to username) for registered users via privacy-safe RPC
-      const choiceIds = userChoices.map((u) => u.id).filter(Boolean);
-      if (choiceIds.length) {
-        const { data: namesData } = await client.rpc("get_display_names", { p_user_ids: choiceIds });
-        if (Array.isArray(namesData)) {
-          const nameMap = new Map(namesData.map((r) => [r.id, r.display_name]));
-          userChoices = userChoices.map((u) => ({
-            ...u,
-            username: nameMap.get(u.id) || u.username
-          }));
+
+      // Only Friends (+ self) appear in Tripex user selection!
+      const friendsList = Array.isArray(friendsRes) ? friendsRes : [];
+      const meChoice = { id: currentUserId, username: "You" };
+      try {
+        const { data: myNames } = await client.rpc("get_display_names", {
+          p_user_ids: [currentUserId]
+        });
+        if (Array.isArray(myNames) && myNames[0]?.display_name) {
+          meChoice.username = myNames[0].display_name;
         }
+      } catch {
+        // Keep fallback
       }
+      userChoices = [
+        meChoice,
+        ...friendsList.map((f) => ({
+          id: f.id,
+          username: f.display_name || f.username,
+          handle: f.username
+        }))
+      ];
       renderTripsGrid();
     } catch (err) {
       setNotice(tripexNotice, err?.message || "Failed to load trips.", "error");
@@ -237,19 +252,25 @@ export function createTripexController() {
 
   function renderMemberChecklist() {
     const q = (tripMemberSearch.value || "").trim().toLowerCase();
-    const list = userChoices.filter((u) => !q || u.username.toLowerCase().includes(q));
+    const list = userChoices.filter(
+      (u) =>
+        !q ||
+        (u.username || "").toLowerCase().includes(q) ||
+        (u.handle || "").toLowerCase().includes(q)
+    );
     if (!list.length) {
-      tripMembersChecklist.innerHTML = `<div class="member-empty-hint">No matching app users.</div>`;
+      tripMembersChecklist.innerHTML = `<div class="member-empty-hint">No matching friends. Click <strong>Find</strong> to search by mobile no, email, or username and add them!</div>`;
       return;
     }
     tripMembersChecklist.innerHTML = list
       .map((u) => {
         const isMe = u.id === currentUserId;
         const checked = isMe || pendingMemberIds.has(u.id);
+        const handleTag = !isMe && u.handle && u.handle !== u.username ? ` (@${escapeHtml(u.handle)})` : "";
         return `
           <label class="member-check">
             <input type="checkbox" value="${escapeHtml(u.id)}" ${checked ? "checked" : ""} ${isMe ? "disabled" : ""} />
-            <span>${escapeHtml(u.username)}${isMe ? " (You)" : ""}</span>
+            <span>${escapeHtml(u.username)}${handleTag}${isMe ? " (You)" : ""}</span>
           </label>
         `;
       })
@@ -471,6 +492,8 @@ export function createTripexController() {
     confirmDeleteTrip = false;
     btnDeleteTrip.textContent = "Delete trip";
     tripMemberSearch.value = "";
+    tripUserSearchResult.hidden = true;
+    tripUserSearchResult.innerHTML = "";
     tripGuestInput.value = "";
 
     pendingMemberIds = new Set(
@@ -569,6 +592,94 @@ export function createTripexController() {
      ------------------------------------------------------------------------ */
   tripSearchInput.addEventListener("input", renderTripsGrid);
   tripMemberSearch.addEventListener("input", renderMemberChecklist);
+
+  async function runTripUserSearch() {
+    const q = (tripMemberSearch.value || "").trim();
+    if (q.length < 3) {
+      tripUserSearchResult.hidden = false;
+      tripUserSearchResult.innerHTML = `<p class="friend-result-empty">Enter a mobile number, email, or username (min 3 chars).</p>`;
+      return;
+    }
+    btnTripFindUser.disabled = true;
+    btnTripFindUser.textContent = "...";
+    tripUserSearchResult.hidden = false;
+    tripUserSearchResult.innerHTML = `<p class="friend-result-empty">Searching...</p>`;
+    try {
+      const results = await searchUserForFriend(q);
+      if (!results.length) {
+        tripUserSearchResult.innerHTML = `<p class="friend-result-empty">No user found for "${escapeHtml(q)}".</p>`;
+        return;
+      }
+      tripUserSearchResult.innerHTML = results
+        .map((u) => {
+          const alreadySelected = pendingMemberIds.has(u.id);
+          const btnLabel = u.is_friend
+            ? alreadySelected
+              ? "Added"
+              : "Include"
+            : "+ Add Friend & Include";
+          return `
+          <div class="friend-result-row">
+            <div class="friend-result-info">
+              <p class="friend-result-name">${escapeHtml(u.display_name || u.username)}</p>
+              <p class="friend-result-sub">@${escapeHtml(u.username)}${u.is_friend ? " · Friend" : ""}</p>
+            </div>
+            ${
+              u.is_friend && alreadySelected
+                ? `<span class="pill pill--ok">Included</span>`
+                : `<button type="button" class="btn-xs" data-trip-add-user="${escapeHtml(u.id)}" data-is-friend="${String(u.is_friend)}" data-display-name="${escapeHtml(u.display_name || u.username)}" data-username="${escapeHtml(u.username)}">${btnLabel}</button>`
+            }
+          </div>
+        `;
+        })
+        .join("");
+    } catch (err) {
+      tripUserSearchResult.innerHTML = `<p class="friend-result-empty">${escapeHtml(err?.message || "Search failed.")}</p>`;
+    } finally {
+      btnTripFindUser.disabled = false;
+      btnTripFindUser.textContent = "Find";
+    }
+  }
+
+  btnTripFindUser.addEventListener("click", runTripUserSearch);
+  tripMemberSearch.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      runTripUserSearch();
+    }
+  });
+
+  tripUserSearchResult.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-trip-add-user]");
+    if (!btn) return;
+    const uid = btn.dataset.tripAddUser;
+    const isFriend = btn.dataset.isFriend === "true";
+    const displayName = btn.dataset.displayName || btn.dataset.username;
+    const handle = btn.dataset.username;
+
+    btn.disabled = true;
+    btn.textContent = "Adding...";
+    try {
+      // Automatically add non-friends to Friends when included in a Trip!
+      if (!isFriend) {
+        await addFriend(uid);
+      }
+      if (!userChoices.some((u) => u.id === uid)) {
+        userChoices.push({ id: uid, username: displayName, handle });
+      }
+      pendingMemberIds.add(uid);
+      tripMemberSearch.value = "";
+      renderMemberChecklist();
+      btn.outerHTML = `<span class="pill pill--ok">Included</span>`;
+      if (!isFriend) {
+        setNotice(tripModalErr, `Added "${displayName}" to Friends and included in this trip.`, "success");
+      }
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = isFriend ? "Include" : "+ Add Friend & Include";
+      setNotice(tripModalErr, err?.message || "Could not add user.", "error");
+    }
+  });
 
   tripMembersChecklist.addEventListener("change", (e) => {
     const cb = e.target.closest('input[type="checkbox"]');

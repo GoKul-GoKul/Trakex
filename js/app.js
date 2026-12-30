@@ -23,8 +23,8 @@ import {
 } from "./auth.js?v=15";
 
 import { createTrakexController } from "./trakex-ui.js?v=16";
-import { createTripexController } from "./tripex.js?v=16";
-import { createAccountController } from "./account-ui.js?v=16";
+import { createTripexController } from "./tripex.js?v=17";
+import { createAccountController } from "./account-ui.js?v=18";
 
 const THEME_STORAGE_KEY = "trakex_theme";
 const VALID_THEMES = ["teal-amber", "royal-violet", "crimson-gold"];
@@ -540,9 +540,6 @@ document.querySelectorAll("[data-toggle-password]").forEach((btn) => {
     target.type = isHidden ? "text" : "password";
     btn.setAttribute("aria-pressed", String(isHidden));
     btn.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
-    if (btn.classList.contains("pw-toggle-inline")) {
-      btn.textContent = isHidden ? "Hide" : "Show";
-    }
   });
 });
 
@@ -937,7 +934,7 @@ async function init() {
   applyTheme(savedTheme);
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js?v=16").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=18").catch(() => {});
   }
 
   if (isConfigured) {

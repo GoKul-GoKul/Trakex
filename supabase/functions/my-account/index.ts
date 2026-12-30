@@ -75,6 +75,12 @@ function bytesToBase64Url(bytes: Uint8Array): string {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
+}
+
 async function importAesKey(base64Key: string): Promise<CryptoKey> {
   const raw = base64ToBytes(base64Key.trim());
   if (raw.byteLength !== KEY_LENGTH_BYTES) {
@@ -84,7 +90,7 @@ async function importAesKey(base64Key: string): Promise<CryptoKey> {
   }
   return crypto.subtle.importKey(
     "raw",
-    raw,
+    toArrayBuffer(raw),
     { name: "AES-GCM", length: 256 },
     false,
     ["encrypt", "decrypt"]
@@ -117,9 +123,14 @@ async function encryptUpiId(
   const aad = buildAad(userId, keyVersion);
 
   const cipherBuffer = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv, additionalData: aad, tagLength: TAG_LENGTH_BITS },
+    {
+      name: "AES-GCM",
+      iv: toArrayBuffer(iv),
+      additionalData: toArrayBuffer(aad),
+      tagLength: TAG_LENGTH_BITS
+    },
     key,
-    encoded
+    toArrayBuffer(encoded)
   );
 
   const cipherBytes = new Uint8Array(cipherBuffer);
@@ -157,9 +168,14 @@ async function decryptUpiId(
 
   const aad = buildAad(userId, version);
   const plainBuffer = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv, additionalData: aad, tagLength: TAG_LENGTH_BITS },
+    {
+      name: "AES-GCM",
+      iv: toArrayBuffer(iv),
+      additionalData: toArrayBuffer(aad),
+      tagLength: TAG_LENGTH_BITS
+    },
     key,
-    cipherBytes
+    toArrayBuffer(cipherBytes)
   );
 
   return new TextDecoder().decode(plainBuffer);
