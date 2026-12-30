@@ -396,21 +396,51 @@ export function createTripexController() {
   }
 
   function computeSettlements(memberRows) {
+    // Cross-reference tripMembers so userId/memberKey resolve even if
+    // member_breakdown omits `is_linked` or uses `user_id` instead of `id`.
+    const memberById = new Map();
+    const memberByName = new Map();
+    for (const tm of tripMembers || []) {
+      if (tm.member_id) memberById.set(String(tm.member_id), tm);
+      if (tm.id) memberById.set(String(tm.id), tm);
+      if (tm.username) memberByName.set(String(tm.username).toLowerCase(), tm);
+    }
+    const resolveMember = (m) => {
+      const ref =
+        (m.member_id && memberById.get(String(m.member_id))) ||
+        (m.id && memberById.get(String(m.id))) ||
+        (m.user_id && memberById.get(String(m.user_id))) ||
+        (m.username && memberByName.get(String(m.username).toLowerCase())) ||
+        null;
+      const uid =
+        (m.is_linked && m.id) ||
+        m.user_id ||
+        (ref && ref.is_linked && ref.id) ||
+        (ref && ref.id) ||
+        null;
+      const key =
+        m.member_id ||
+        (ref && ref.member_id) ||
+        uid ||
+        m.username;
+      return {
+        name: (ref && ref.username) || m.username,
+        userId: uid ? String(uid) : null,
+        memberKey: String(key)
+      };
+    };
+
     const debtors = memberRows
       .filter((m) => Number(m.balance) < -0.01)
       .map((m) => ({
-        name: m.username,
-        userId: m.is_linked && m.id ? m.id : null,
-        memberKey: m.member_id || m.id || m.username,
+        ...resolveMember(m),
         amt: Math.abs(Number(m.balance))
       }))
       .sort((a, b) => b.amt - a.amt);
     const creditors = memberRows
       .filter((m) => Number(m.balance) > 0.01)
       .map((m) => ({
-        name: m.username,
-        userId: m.is_linked && m.id ? m.id : null,
-        memberKey: m.member_id || m.id || m.username,
+        ...resolveMember(m),
         amt: Number(m.balance)
       }))
       .sort((a, b) => b.amt - a.amt);
@@ -423,10 +453,10 @@ export function createTripexController() {
         lines.push({
           from: debtors[i].name,
           fromUserId: debtors[i].userId,
-          fromKey: String(debtors[i].memberKey),
+          fromKey: debtors[i].memberKey,
           to: creditors[j].name,
           toUserId: creditors[j].userId,
-          toKey: String(creditors[j].memberKey),
+          toKey: creditors[j].memberKey,
           amount: Math.round(pay * 100) / 100
         });
       }
@@ -511,7 +541,7 @@ export function createTripexController() {
     tripDaysEl.textContent = String(activeDays);
   }
 
-  async function loadTripSnapshot() {
+  async function loadTripSnapshot({ didAutoWiden = false } = {}) {
     if (!activeTripId) return;
     setNotice(tripexNotice, "");
     try {
@@ -522,6 +552,22 @@ export function createTripexController() {
         p_end_date: endDate
       });
       if (error) throw error;
+
+      // If the overview card showed expenses (> 0) but the default trip date
+      // bounds returned 0 transactions, widen once to include all trip expenses.
+      const cardInfo = trips.find((t) => t.id === activeTripId);
+      const txs = data?.transactions || [];
+      if (
+        !didAutoWiden &&
+        !customRange &&
+        txs.length === 0 &&
+        Number(cardInfo?.total_expense || 0) > 0
+      ) {
+        startDate = "2020-01-01";
+        endDate = toISODate(new Date(new Date().getFullYear() + 1, 11, 31));
+        return loadTripSnapshot({ didAutoWiden: true });
+      }
+
       tripSnapshot = data;
       tripCategories = data?.categories || [];
       tripMembers = data?.members || [];
@@ -542,7 +588,7 @@ export function createTripexController() {
           }));
         }
       }
-      tripExpenses = data?.transactions || [];
+      tripExpenses = txs;
       renderTripDateLabel();
       renderTripDetail();
       if (subScreen === "charts") renderTripCharts();
