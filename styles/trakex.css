@@ -167,6 +167,214 @@
   gap: 10px;
 }
 
+.cd-summary--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.cd-summary--3 .cd-card {
+  padding: 10px 9px;
+}
+
+.cd-summary--3 .cd-card__label {
+  font-size: 0.62rem;
+  letter-spacing: 0.03em;
+  gap: 3px;
+}
+
+.cd-summary--3 .cd-card__value {
+  font-size: clamp(0.86rem, 3.6vw, 1.05rem);
+}
+
+.cd-card--cc {
+  background: var(--color-accent-soft);
+  border-color: rgba(229, 154, 36, 0.35);
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  transition: border-color var(--duration-fast), transform var(--duration-fast);
+}
+
+.cd-card--cc:hover {
+  border-color: var(--color-accent-dark);
+  transform: translateY(-1px);
+}
+
+.cd-card--cc .cd-card__label,
+.cd-card--cc .cd-card__value {
+  color: var(--color-accent-dark);
+}
+
+.tx-cc-pill {
+  display: inline-block;
+  font-size: 0.58rem;
+  font-weight: 800;
+  padding: 1px 5px;
+  margin-left: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-dark);
+  vertical-align: 1px;
+}
+
+/* Credit Card Statement Cycle Modal */
+.cc-card-tabs {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 10px;
+  scrollbar-width: none;
+}
+
+.cc-card-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.cc-card-tab {
+  flex: 0 0 auto;
+  text-align: left;
+  padding: 8px 11px;
+  border-radius: 11px;
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface-subtle);
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+  transition: border-color var(--duration-fast), background var(--duration-fast);
+}
+
+.cc-card-tab.is-active {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-text-on-primary);
+}
+
+.cc-card-tab__name {
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cc-card-tab__meta {
+  font-size: 0.68rem;
+  opacity: 0.82;
+  white-space: nowrap;
+}
+
+.cc-cycle-box {
+  margin-top: 10px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cc-cycle-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cc-cycle-amount {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.cc-cycle-dates {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--color-text-muted);
+}
+
+.cc-status-pill {
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.cc-status-pill--current {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-dark);
+}
+
+.cc-status-pill--unpaid {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.cc-status-pill--paid {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.cc-tx-list {
+  margin-top: 10px;
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  scrollbar-width: thin;
+}
+
+.cc-tx-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.cc-tx-info {
+  min-width: 0;
+}
+
+.cc-tx-desc {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cc-tx-meta {
+  margin: 1px 0 0;
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+}
+
+.cc-tx-amt {
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cc-tx-amt.is-debit {
+  color: var(--color-debit);
+}
+
+.cc-tx-amt.is-credit {
+  color: var(--color-credit);
+}
+
 .cd-card {
   border-radius: 16px;
   padding: 12px 14px;

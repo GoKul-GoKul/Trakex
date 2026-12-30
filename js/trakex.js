@@ -122,7 +122,34 @@ export async function fetchSnapshot(startDate, endDate) {
 
   const { data, error } = await client.rpc("get_trakex_snapshot", {
     p_start_date: startDate,
-    p_end_date: endDate
+    p_end_date: endDate,
+    p_as_of_date: toISODate(new Date())
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function fetchCreditCardCycles(cardId) {
+  const client = await getClient();
+  if (!client) throw new Error("Unable to connect to Supabase.");
+
+  const { data, error } = await client.rpc("get_cc_card_cycles", {
+    p_card_id: cardId,
+    p_as_of_date: toISODate(new Date())
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function markCreditCardBillPaid({ cardId, cycleStart, cycleEnd }) {
+  const client = await getClient();
+  if (!client) throw new Error("Unable to connect to Supabase.");
+
+  const { data, error } = await client.rpc("mark_cc_bill_paid", {
+    p_card_id: cardId,
+    p_cycle_start: cycleStart,
+    p_cycle_end: cycleEnd,
+    p_paid_date: toISODate(new Date())
   });
   if (error) throw error;
   return data;

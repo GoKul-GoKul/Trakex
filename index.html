@@ -32,7 +32,7 @@
 
     <link rel="stylesheet" href="./styles/theme.css?v=13" />
     <link rel="stylesheet" href="./styles/app.css?v=13" />
-    <link rel="stylesheet" href="./styles/trakex.css?v=25" />
+    <link rel="stylesheet" href="./styles/trakex.css?v=26" />
     <link rel="stylesheet" href="./styles/tripex.css?v=21" />
   </head>
   <body>
@@ -516,27 +516,37 @@
 
               <!-- VIEW A: DAILY SPENDS -->
               <div id="view-spends" class="tx-view is-active">
-                <div class="cd-summary">
+                <div class="cd-summary cd-summary--3">
                   <div class="cd-card cd-card--credit">
                     <span class="cd-card__label">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M12 19V5" />
                         <path d="m5 12 7-7 7 7" />
                       </svg>
-                      Credit
+                      Income
                     </span>
                     <p id="total-credit" class="cd-card__value">₹0.00</p>
                   </div>
                   <div class="cd-card cd-card--debit">
                     <span class="cd-card__label">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M12 5v14" />
                         <path d="m19 12-7 7-7-7" />
                       </svg>
-                      Debit
+                      Expense
                     </span>
                     <p id="total-debit" class="cd-card__value">₹0.00</p>
                   </div>
+                  <button type="button" id="btn-open-cc-bills" class="cd-card cd-card--cc" title="View credit card statement cycles">
+                    <span class="cd-card__label">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="2" y="5" width="20" height="14" rx="2" />
+                        <path d="M2 10h20" />
+                      </svg>
+                      CC Spends
+                    </span>
+                    <p id="total-cc-spends" class="cd-card__value">₹0.00</p>
+                  </button>
                 </div>
 
                 <div class="spends-header">
@@ -1380,7 +1390,7 @@
                 placeholder="0.00"
               />
             </div>
-            <span id="tx-type-hint" class="type-hint is-debit">Debit — money spent</span>
+            <span id="tx-type-hint" class="type-hint is-debit">Expense — money spent</span>
           </div>
 
           <div class="field">
@@ -1697,6 +1707,33 @@
       </div>
     </div>
 
-    <script type="module" src="./js/app.js?v=25"></script>
+    <!-- Modal: Credit Card Statement Cycles & Bills -->
+    <div id="modal-cc-bills" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-cc-title">
+        <div class="modal__header">
+          <h3 id="modal-cc-title" class="modal__title">Credit Card Spends</h3>
+          <button type="button" class="auth__back-btn" data-close-modal="modal-cc-bills" aria-label="Close">
+            &times;
+          </button>
+        </div>
+
+        <div id="cc-modal-notice" class="notice" role="status" aria-live="polite"></div>
+
+        <div id="cc-cards-tabs" class="cc-card-tabs"></div>
+
+        <div id="cc-cycle-panel" hidden>
+          <div class="field">
+            <label class="field__label" for="cc-cycle-select">Statement Cycle</label>
+            <select id="cc-cycle-select" class="modal__select"></select>
+          </div>
+
+          <div id="cc-cycle-summary" class="cc-cycle-box"></div>
+
+          <div id="cc-cycle-tx-list" class="cc-tx-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./js/app.js?v=26"></script>
   </body>
 </html>

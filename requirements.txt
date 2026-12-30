@@ -41,6 +41,7 @@
 #   5. supabase/05_auth_rules_and_display_name.sql
 #   6. supabase/06_cards_billing_and_friends.sql
 #   7. supabase/07_payment_type_and_card.sql
+#   8. supabase/08_credit_card_cycles_and_bills.sql
 #
 # After running SQL if PostgREST shows a schema cache error:
 #   notify pgrst, 'reload schema';
