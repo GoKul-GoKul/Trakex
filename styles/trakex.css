@@ -424,6 +424,33 @@
   color: var(--color-accent-light);
 }
 
+.fab-switch--left {
+  right: auto;
+  left: 16px;
+}
+
+.fab-switch--add {
+  width: 48px;
+  height: 48px;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-text-on-primary);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+}
+
+.fab-switch--add:hover {
+  background: var(--color-primary-mid);
+  border-color: var(--color-primary-mid);
+  color: var(--color-text-on-primary);
+}
+
+.spends-hint {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
 /* Charts View */
 .charts-scroll {
   flex: 1 1 0;

@@ -50,7 +50,6 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
   const totalDebitEl = document.getElementById("total-debit");
   const spendsCountEl = document.getElementById("spends-count");
   const spendsListEl = document.getElementById("spends-list");
-  const btnEditTx = document.getElementById("btn-edit-tx");
   const btnAddTx = document.getElementById("btn-add-tx");
   const btnOpenCharts = document.getElementById("btn-open-charts");
   const btnOpenSpends = document.getElementById("btn-open-spends");
@@ -229,7 +228,6 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
     if (selectedTxId && !transactions.some((t) => t.id === selectedTxId)) {
       selectedTxId = null;
     }
-    btnEditTx.disabled = !selectedTxId;
 
     if (transactions.length === 0) {
       spendsListEl.innerHTML = `
@@ -487,12 +485,6 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
   });
 
   btnAddTx.addEventListener("click", () => openTxModal(null));
-
-  btnEditTx.addEventListener("click", () => {
-    if (!selectedTxId) return;
-    const tx = transactions.find((t) => t.id === selectedTxId);
-    if (tx) openTxModal(tx);
-  });
 
   // Type toggle (- Debit / + Credit)
   typeBtns.forEach((btn) => {

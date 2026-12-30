@@ -32,7 +32,7 @@
 
     <link rel="stylesheet" href="./styles/theme.css?v=13" />
     <link rel="stylesheet" href="./styles/app.css?v=13" />
-    <link rel="stylesheet" href="./styles/trakex.css?v=13" />
+    <link rel="stylesheet" href="./styles/trakex.css?v=22" />
     <link rel="stylesheet" href="./styles/tripex.css?v=21" />
   </head>
   <body>
@@ -546,32 +546,7 @@
                       <span id="spends-count" class="spends-count"></span>
                     </h2>
                   </div>
-                  <div class="spends-actions">
-                    <button
-                      type="button"
-                      id="btn-edit-tx"
-                      class="icon-action"
-                      disabled
-                      title="Select a spend to edit"
-                    >
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M12 20h9" />
-                        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                      </svg>
-                      <span>Edit</span>
-                    </button>
-                    <button
-                      type="button"
-                      id="btn-add-tx"
-                      class="icon-action icon-action--add"
-                      aria-label="Add new credit or debit"
-                      title="Add new"
-                    >
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
-                        <path d="M12 5v14M5 12h14" />
-                      </svg>
-                    </button>
-                  </div>
+                  <span class="spends-hint">Double-click to edit</span>
                 </div>
 
                 <div id="spends-list" class="spends-list-wrap">
@@ -581,13 +556,25 @@
                 <button
                   type="button"
                   id="btn-open-charts"
-                  class="fab-switch"
+                  class="fab-switch fab-switch--left"
                   aria-label="View charts"
                   title="View trends &amp; charts"
                 >
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M3 17l6-6 4 4 8-8" />
                     <path d="M14 7h7v7" />
+                  </svg>
+                </button>
+
+                <button
+                  type="button"
+                  id="btn-add-tx"
+                  class="fab-switch fab-switch--add"
+                  aria-label="Add new credit or debit"
+                  title="Add new spend"
+                >
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14" />
                   </svg>
                 </button>
               </div>
@@ -739,28 +726,21 @@
                       Latest Spends
                       <span id="trip-spends-count" class="spends-count"></span>
                     </h2>
-                    <div class="spends-actions">
-                      <button type="button" id="btn-edit-trip-tx" class="icon-action" disabled title="Select a spend to edit">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <path d="M12 20h9" />
-                          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                        </svg>
-                        <span>Edit</span>
-                      </button>
-                      <button type="button" id="btn-add-trip-tx" class="icon-action icon-action--add" aria-label="Add trip expense" title="Add trip expense">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
-                          <path d="M12 5v14M5 12h14" />
-                        </svg>
-                      </button>
-                    </div>
+                    <span class="spends-hint">Double-click to edit</span>
                   </div>
 
                   <div id="trip-spends-list" class="spends-list-wrap"></div>
 
-                  <button type="button" id="btn-trip-open-charts" class="fab-switch" aria-label="Trip charts" title="Trip charts &amp; splits">
+                  <button type="button" id="btn-trip-open-charts" class="fab-switch fab-switch--left" aria-label="Trip charts" title="Trip charts &amp; splits">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M3 17l6-6 4 4 8-8" />
                       <path d="M14 7h7v7" />
+                    </svg>
+                  </button>
+
+                  <button type="button" id="btn-add-trip-tx" class="fab-switch fab-switch--add" aria-label="Add trip expense" title="Add trip expense">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+                      <path d="M12 5v14M5 12h14" />
                     </svg>
                   </button>
                 </div>
@@ -1707,6 +1687,6 @@
       </div>
     </div>
 
-    <script type="module" src="./js/app.js?v=21"></script>
+    <script type="module" src="./js/app.js?v=23"></script>
   </body>
 </html>

@@ -62,7 +62,6 @@ export function createTripexController() {
   const tripYourHint = document.getElementById("trip-your-hint");
   const tripSpendsCount = document.getElementById("trip-spends-count");
   const tripSpendsList = document.getElementById("trip-spends-list");
-  const btnEditTripTx = document.getElementById("btn-edit-trip-tx");
   const btnAddTripTx = document.getElementById("btn-add-trip-tx");
   const btnTripOpenCharts = document.getElementById("btn-trip-open-charts");
 
@@ -368,7 +367,6 @@ export function createTripexController() {
     if (selectedTripTxId && !tripExpenses.some((t) => t.id === selectedTripTxId)) {
       selectedTripTxId = null;
     }
-    btnEditTripTx.disabled = !selectedTripTxId;
 
     if (!tripExpenses.length) {
       tripSpendsList.innerHTML = `<div class="spends-empty"><strong>No trip spends in this range</strong><span>Tap <b>+</b> above to log a shared expense.</span></div>`;
@@ -934,10 +932,6 @@ export function createTripexController() {
   });
 
   btnAddTripTx.addEventListener("click", () => openTripTxModal(null));
-  btnEditTripTx.addEventListener("click", () => {
-    const tx = tripExpenses.find((t) => t.id === selectedTripTxId);
-    if (tx) openTripTxModal(tx);
-  });
 
   tripTxCat.addEventListener("change", () => {
     if (tripTxCat.value === ADD_NEW_CAT_VALUE) {
