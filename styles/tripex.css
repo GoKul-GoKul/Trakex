@@ -564,6 +564,10 @@
   gap: 10px;
 }
 
+.account-grid-2[hidden] {
+  display: none;
+}
+
 .account-textarea {
   width: 100%;
   min-height: 68px;

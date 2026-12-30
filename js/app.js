@@ -24,7 +24,7 @@ import {
 
 import { createTrakexController } from "./trakex-ui.js?v=16";
 import { createTripexController } from "./tripex.js?v=17";
-import { createAccountController } from "./account-ui.js?v=18";
+import { createAccountController } from "./account-ui.js?v=19";
 
 const THEME_STORAGE_KEY = "trakex_theme";
 const VALID_THEMES = ["teal-amber", "royal-violet", "crimson-gold"];
@@ -934,7 +934,7 @@ async function init() {
   applyTheme(savedTheme);
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js?v=18").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=19").catch(() => {});
   }
 
   if (isConfigured) {

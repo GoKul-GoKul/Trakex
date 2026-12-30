@@ -198,6 +198,10 @@ export function createAccountController({ onBackHome, onSignOut, onProfileUpdate
     cardBillingFields.hidden = !isCredit;
     cardStatementDay.required = isCredit;
     cardDueDay.required = isCredit;
+    if (!isCredit) {
+      cardStatementDay.value = "";
+      cardDueDay.value = "";
+    }
   }
 
   function renderCardsList() {
