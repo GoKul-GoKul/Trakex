@@ -1,0 +1,959 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F5F1" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Trakex · Trip Spends" />
+  <title>Trakex — Trip Spends &amp; Insights</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
+  <style>
+    /* Trip Name & Duration Banner (dates editable ONLY via Edit pencil icon!) */
+    .trip-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin: 0 16px 8px; padding: 11px 13px; border-radius: 20px; flex-shrink: 0;
+      background: linear-gradient(135deg, #FFFFFF 0%, #FAF8F4 58%, #EFEAFF 100%);
+      border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(11,13,16,0.035);
+      position: relative; z-index: 4;
+    }
+    .tb-mid { flex: 1; min-width: 0; }
+    .tb-mid h1 { font-size: 17px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tb-mid span { display: block; font-size: 11px; color: var(--ink-2); font-weight: 600; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Top Spends Date Filter Bar — DATES ONLY (no month-year!) */
+    .scrubber {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 0 16px 9px; flex-shrink: 0; position: relative; z-index: 4;
+    }
+    .scrub-dates { display: flex; align-items: center; gap: 11px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+    .scrub-dates::-webkit-scrollbar { display: none; }
+    .sd-btn {
+      border: none; background: none; font-family: inherit; white-space: nowrap;
+      font-size: 11.5px; font-weight: 700; color: var(--ink-3); cursor: pointer;
+      position: relative; padding: 4px 0; transition: color 0.16s ease; flex-shrink: 0;
+    }
+    .sd-btn.active { color: var(--ink); font-weight: 800; }
+    .sd-btn.active::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2.5px;
+      border-radius: 999px; background: var(--prism);
+    }
+    .cal-pill {
+      display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+      padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line);
+      background: var(--paper); color: var(--ink); font-family: inherit;
+      font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .cal-pill svg { display: block; }
+
+    .main-area {
+      flex: 1; min-height: 0; overflow: hidden;
+      padding: 0 16px; display: flex; flex-direction: column;
+      position: relative; z-index: 3;
+    }
+    .view { display: none; flex: 1; min-height: 0; overflow: hidden; flex-direction: column; gap: 10px; }
+    .view.active { display: flex; animation: fadeUp 0.22s cubic-bezier(0.22,1,0.36,1); }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Summary Cards */
+    .sum-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; flex-shrink: 0; }
+    .s-card { border-radius: 20px; padding: 13px; display: flex; flex-direction: column; gap: 3px; }
+    .s-dark { background: var(--ink); color: #fff; }
+    .s-mint { background: var(--credit-bg); border: 1px solid rgba(5,150,105,0.2); }
+    .s-card.is-owe { background: var(--debit-bg); border-color: rgba(225,29,72,0.2); }
+    .s-card span { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.78; }
+    .s-card b { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; }
+    .s-card small { font-size: 10px; font-weight: 700; }
+
+    /* Spends Tray */
+    .tray {
+      flex: 1; min-height: 0; overflow: hidden;
+      background: var(--paper); border: 1px solid var(--line);
+      border-radius: 26px 26px 20px 20px; padding: 12px 12px 0;
+      display: flex; flex-direction: column; gap: 8px;
+      box-shadow: 0 -6px 24px rgba(11,13,16,0.035);
+    }
+    .sec-head { display: flex; justify-content: space-between; align-items: center; padding: 0 2px; flex-shrink: 0; }
+    .sec-head h2 { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 6px; }
+    .cnt-pill { font-size: 10px; font-weight: 800; background: var(--sand); color: var(--ink-2); padding: 2px 7px; border-radius: 999px; }
+    .sec-head .hint { font-size: 10px; color: var(--ink-3); font-weight: 700; }
+
+    .filter-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; }
+    .filter-chips::-webkit-scrollbar { display: none; }
+    .fchip {
+      border: 1px solid var(--line); background: var(--bg); color: var(--ink-2);
+      font-family: inherit; font-size: 10.5px; font-weight: 700;
+      padding: 5px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .fchip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+    .spend-list {
+      flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+      -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+      display: flex; flex-direction: column; gap: 7px; padding-bottom: 66px; scrollbar-width: none;
+    }
+    .spend-list::-webkit-scrollbar { display: none; }
+    .spend-row {
+      display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+      padding: 10px 11px; border-radius: 16px; border: 1.5px solid transparent;
+      background: var(--bg); cursor: pointer; font-family: inherit; flex-shrink: 0;
+      user-select: none; transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .spend-row:active { transform: scale(0.985); }
+    .spend-row.is-selected { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(124,58,237,0.12); }
+    .cat-ico { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex-shrink: 0; font-size: 15px; }
+    .sp-mid { flex: 1; min-width: 0; }
+    .sp-title { font-size: 13px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sp-meta { display: flex; align-items: center; gap: 5px; margin-top: 2px; font-size: 9.5px; font-weight: 700; color: var(--ink-3); }
+    .by-chip { display: inline-block; font-size: 9px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--sand); color: var(--ink-2); }
+    .by-chip.mine { background: rgba(124,58,237,0.12); color: var(--violet); }
+    .sp-right { text-align: right; flex-shrink: 0; }
+    .sp-right b { font-size: 13.5px; font-weight: 800; display: block; color: var(--ink); }
+    .sp-right span { font-size: 9.5px; color: var(--ink-3); font-weight: 600; }
+
+    /* =================================================================
+       VIEW 2: TRIP CHARTS (EXACT ORDER: Pie -> Summary -> Members -> Settlements)
+       ================================================================= */
+    #view-charts {
+      overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain; padding-bottom: 74px; gap: 11px; scrollbar-width: none;
+    }
+    #view-charts::-webkit-scrollbar { display: none; }
+
+    .card {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 22px;
+      padding: 15px; display: flex; flex-direction: column; gap: 11px; flex-shrink: 0;
+      box-shadow: 0 6px 20px rgba(11,13,16,0.035);
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .card-head h3 { font-size: 14px; font-weight: 800; letter-spacing: -0.02em; }
+
+    /* Treemap + Donut Pie (Flippable 1) */
+    .treemap { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 7px; }
+    .tm-col { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    .tm-box { border-radius: 16px; padding: 11px 12px; color: #fff; display: flex; flex-direction: column; justify-content: space-between; }
+    .tm-box span { font-size: 9.5px; font-weight: 800; opacity: 0.85; letter-spacing: 0.05em; text-transform: uppercase; }
+    .tm-box b { font-size: 17px; font-weight: 800; letter-spacing: -0.03em; }
+
+    .pie-layout { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 12px; align-items: center; }
+    .donut-wrap { position: relative; width: 116px; height: 116px; }
+    .donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+    .donut-center b { font-size: 15px; font-weight: 800; }
+    .donut-center span { font-size: 9px; color: var(--ink-3); font-weight: 700; }
+    .legend { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    .lg-row { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+    .lg-dot { width: 8.5px; height: 8.5px; border-radius: 50%; flex-shrink: 0; }
+    .lg-name { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lg-val { font-weight: 800; }
+    .lg-pct { font-size: 9.5px; color: var(--ink-3); width: 26px; text-align: right; }
+
+    /* Trip Summary <-> Daily Burn Curve (Flippable 2) */
+    .summary-face {
+      background: linear-gradient(145deg, #FFFFFF 0%, #FAF8F4 55%, #EFEAFF 100%);
+      border: 1px solid var(--line); border-radius: 24px; padding: 16px;
+      min-height: 184px; display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: 0 10px 26px rgba(11,13,16,0.04);
+    }
+    .summary-face h3 { font-size: 14px; font-weight: 800; }
+    .burn-face {
+      background: var(--ink); color: #fff; border-color: var(--ink);
+      min-height: 184px; justify-content: space-between; border-radius: 24px;
+    }
+    .burn-face .flip-hint { color: #C4B5FD; background: rgba(255,255,255,0.1); }
+    .ins-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .ipill { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 10px 9px; }
+    .ipill span { display: block; font-size: 9px; font-weight: 700; color: var(--ink-3); }
+    .ipill b { display: block; font-size: 13px; font-weight: 800; margin-top: 2px; }
+
+    /* Member Contributions */
+    .mb-row { display: flex; flex-direction: column; gap: 4px; }
+    .mb-top { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; }
+    .mb-track { height: 8px; border-radius: 999px; background: var(--sand); position: relative; overflow: visible; }
+    .mb-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .fair-line { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--coral); border-radius: 2px; }
+
+    /* Settlements */
+    .settle-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 12px; border-radius: 15px; background: var(--bg); border: 1px solid var(--line);
+    }
+    .settle-row.paid { background: var(--credit-bg); border-color: rgba(5,150,105,0.24); }
+    .settle-row b { font-size: 12.5px; display: block; }
+    .settle-row span { font-size: 10.5px; color: var(--ink-3); font-weight: 600; }
+    .settle-row.paid span { color: var(--credit); }
+    .pay-btn {
+      border: none; border-radius: 999px; padding: 8px 13px;
+      background: var(--ink); color: #fff; font-family: inherit;
+      font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .pay-btn.done { background: var(--credit); }
+
+    /* UPI Sheet */
+    .payee-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 13px 14px; border-radius: 18px;
+      background: linear-gradient(135deg, #FAF8F4 0%, #F1ECFF 100%);
+      border: 1px solid rgba(124,58,237,0.22);
+    }
+    .payee-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .payee-av { width: 40px; height: 40px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 16px; flex-shrink: 0; }
+    .payee-l b { font-size: 14px; display: block; }
+    .payee-l span { font-size: 11px; color: var(--violet); font-weight: 700; }
+    .payee-amt { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; flex-shrink: 0; }
+
+    .upi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .upi-app {
+      border: 1px solid var(--line); background: var(--bg); border-radius: 16px;
+      padding: 12px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+      cursor: pointer; font-family: inherit; transition: border-color 0.14s, transform 0.12s;
+    }
+    .upi-app:active { transform: scale(0.96); }
+    .upi-app:hover { border-color: var(--violet); }
+    .upi-ico { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+    .upi-app span { font-size: 10.5px; font-weight: 700; color: var(--ink); }
+
+    .qr-box {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px; border-radius: 18px; background: var(--bg); border: 1px solid var(--line);
+    }
+    .qr-meta { flex: 1; min-width: 0; }
+    .qr-meta b { font-size: 12.5px; display: block; }
+    .qr-meta p { font-size: 10.5px; color: var(--ink-2); margin: 3px 0 7px; line-height: 1.35; }
+    .copy-btn {
+      display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line);
+      background: var(--paper); color: var(--ink); border-radius: 999px;
+      padding: 5px 10px; font-family: inherit; font-size: 10.5px; font-weight: 700; cursor: pointer;
+    }
+    .copy-btn svg { display: block; }
+    .btn-settled {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      width: 100%; min-height: 50px; border: none; border-radius: 999px;
+      background: var(--credit); color: #fff; font-family: inherit; font-size: 14px; font-weight: 800;
+      cursor: pointer; box-shadow: 0 10px 24px rgba(5,150,105,0.24);
+    }
+
+    /* FABs & Docked Footer */
+    .fab-left {
+      position: absolute; left: 16px; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 12;
+      width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line);
+      background: var(--paper); color: var(--ink); display: grid; place-items: center;
+      cursor: pointer; box-shadow: 0 10px 24px rgba(11,13,16,0.12);
+    }
+    .fab-add {
+      position: absolute; right: 16px; bottom: calc(75px + env(safe-area-inset-bottom)); z-index: 12;
+      width: 52px; height: 52px; border-radius: 50%; border: none;
+      background: var(--prism); color: #fff; display: grid; place-items: center;
+      cursor: pointer; box-shadow: var(--shadow-prism);
+    }
+    .dock-footer { flex-shrink: 0; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); position: relative; z-index: 14; }
+    .bottom-nav {
+      background: rgba(11,13,16,0.94); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-radius: 999px; padding: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      box-shadow: var(--shadow-float);
+    }
+    .nav-tab {
+      border: none; background: transparent; color: rgba(255,255,255,0.68); min-height: 42px;
+      border-radius: 999px; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; text-decoration: none;
+    }
+    .nav-tab.active { background: var(--paper); color: var(--ink); }
+  </style>
+</head>
+<body>
+  <div class="device">
+    <div class="wash"></div>
+    <div class="toast" id="toast"></div>
+
+    <!-- CLEAN TOP BAR -->
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <a class="icon-circle" href="./tripex.html" aria-label="Back to Trips">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+        </a>
+        <a class="brand" href="./core.html" style="font-size:18px">Trakex</a>
+      </div>
+      <div class="hdr-actions">
+        <a class="icon-circle" href="./account.html" title="My Account" aria-label="My Account">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+        </a>
+        <a class="user-pill" href="./index.html" title="Click to sign out" aria-label="Sign out">
+          <span class="mini-av" style="width:22px;height:22px;font-size:10px">G</span>
+          <span>Gokul</span>
+          <svg class="logout-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+        </a>
+      </div>
+    </header>
+
+    <!-- TRIP BANNER (name + duration here; trip days editable ONLY inside Edit pencil icon!) -->
+    <div class="trip-banner">
+      <div class="tb-mid">
+        <h1 id="det-name">Trivandrum</h1>
+        <span id="det-meta">4 members &middot; Dec 20 – 23, 2026</span>
+      </div>
+      <button class="icon-circle" type="button" onclick="openEditTrip()" title="Edit trip details & dates" aria-label="Edit trip">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      </button>
+    </div>
+
+    <!-- TOP SPENDS DATE FILTER BAR — DATES ONLY (NO month-year!) -->
+    <div class="scrubber">
+      <div class="scrub-dates" id="date-pills"></div>
+      <button class="cal-pill" type="button" onclick="openModal('cal')">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+        <span id="cal-lbl">Range</span>
+      </button>
+    </div>
+
+    <main class="main-area">
+      <!-- VIEW 1: TRIP SPENDS -->
+      <section class="view active" id="view-spends">
+        <div class="sum-2">
+          <div class="s-card s-dark">
+            <span>Total Expense</span>
+            <b id="det-total">&#8377;5,200</b>
+            <small id="det-each" style="opacity:.75">&#8377;1,300 / person</small>
+          </div>
+          <div class="s-card s-mint" id="yours-card">
+            <span id="yours-lbl" style="color:var(--credit)">Your Expense</span>
+            <b id="det-yours">&#8377;1,800</b>
+            <small id="det-hint" style="color:var(--credit)">&#8593; Get back &#8377;500</small>
+          </div>
+        </div>
+
+        <div class="tray">
+          <div class="sec-head">
+            <h2>Latest Spends <span class="cnt-pill" id="sp-cnt">4</span></h2>
+            <span class="hint">Double-tap to edit</span>
+          </div>
+          <div class="filter-chips" id="cat-chips">
+            <button class="fchip active" type="button" onclick="setCat('All', this)">All</button>
+            <button class="fchip" type="button" onclick="setCat('Hotel', this)">Hotel</button>
+            <button class="fchip" type="button" onclick="setCat('Food', this)">Food</button>
+            <button class="fchip" type="button" onclick="setCat('Fuel', this)">Fuel</button>
+            <button class="fchip" type="button" onclick="setCat('Travel', this)">Travel</button>
+          </div>
+          <div class="spend-list" id="trip-spends"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: TRIP CHARTS (EXACT ORDER: Pie -> Trip Summary -> Member Contributions -> Who Pays Whom) -->
+      <section class="view" id="view-charts">
+        <!-- 1. Flippable Pie / Category Weight -->
+        <div class="flip-shell" id="flip-cat" onclick="this.classList.toggle('is-flipped')">
+          <div class="flip-inner">
+            <div class="flip-face card">
+              <div class="card-head">
+                <h3>By Category</h3>
+                <span class="flip-hint">Flip: Weight &#8635;</span>
+              </div>
+              <div class="pie-layout">
+                <div class="donut-wrap">
+                  <svg id="donut-svg" width="116" height="116" viewBox="0 0 116 116"></svg>
+                  <div class="donut-center"><b id="donut-total">&#8377;5.2k</b><span>Total</span></div>
+                </div>
+                <div class="legend" id="donut-legend"></div>
+              </div>
+            </div>
+
+            <div class="flip-face flip-back card">
+              <div class="card-head">
+                <h3>Category Weight</h3>
+                <span class="flip-hint">Flip: Pie chart &#8635;</span>
+              </div>
+              <div class="treemap" id="treemap"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Flippable Trip Summary <-> Daily Trip Burn Curve -->
+        <div class="flip-shell" id="flip-summary" onclick="this.classList.toggle('is-flipped')">
+          <div class="flip-inner">
+            <div class="flip-face summary-face">
+              <div class="card-head">
+                <div>
+                  <h3>Trip Summary</h3>
+                  <span style="font-size:10.5px;color:var(--ink-2);font-weight:600" id="sum-sub">Avg counts spend days only</span>
+                </div>
+                <span class="flip-hint">Flip: Burn curve &#8635;</span>
+              </div>
+              <div class="ins-3">
+                <div class="ipill"><span>Avg / Spend Day</span><b id="ti-avg">&#8377;1,300</b></div>
+                <div class="ipill"><span>Equal Share</span><b id="ti-share">&#8377;1,300</b></div>
+                <div class="ipill"><span>Active Days</span><b id="ti-days">4</b></div>
+              </div>
+              <div style="font-size:11.5px;color:var(--ink-2);font-weight:600" id="sum-note">Top spend: <b>Hotel</b> (46% of total) across 4 days.</div>
+            </div>
+
+            <div class="flip-face flip-back card burn-face">
+              <div class="card-head">
+                <div>
+                  <h3 style="color:#fff">Daily Trip Burn Curve</h3>
+                  <span style="font-size:10px;color:rgba(255,255,255,0.62)">Cumulative trip spend</span>
+                </div>
+                <span class="flip-hint">Summary &#8635;</span>
+              </div>
+              <svg id="trip-burn-svg" width="100%" height="92" viewBox="0 0 320 92" fill="none"></svg>
+              <div style="display:flex;justify-content:space-between;font-size:10.5px;color:rgba(255,255,255,0.75)">
+                <span>Total: <b style="color:#fff" id="burn-tot">&#8377;5,200</b></span>
+                <span style="color:#6EE7B7;font-weight:800" id="burn-days">4 spend days</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Member Contributions -->
+        <div class="card">
+          <div class="card-head">
+            <h3>Member Contributions</h3>
+            <span style="font-size:10px;font-weight:800;color:var(--coral)">| Fair share</span>
+          </div>
+          <div id="member-bars" style="display:flex;flex-direction:column;gap:9px"></div>
+        </div>
+
+        <!-- 4. Who Pays Whom -->
+        <div class="card">
+          <div class="card-head">
+            <h3>Who Pays Whom</h3>
+            <span style="font-size:10px;color:var(--ink-3);font-weight:700">1-tap UPI</span>
+          </div>
+          <div id="settle-list" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FABs -->
+    <button class="fab-left" id="fab-toggle" type="button" onclick="toggleCharts()" aria-label="Toggle Trip Charts">
+      <svg id="fab-ic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+    </button>
+    <button class="fab-add" id="fab-add" type="button" onclick="openTxSheet(null)" aria-label="Add trip expense">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+
+    <!-- DOCKED BOTTOM NAV -->
+    <div class="dock-footer">
+      <nav class="bottom-nav" aria-label="Main sections">
+        <a class="nav-tab" href="./core.html">Trakex</a>
+        <a class="nav-tab active" href="./tripex.html">Tripex</a>
+      </nav>
+    </div>
+
+    <div class="scrim" id="scrim" onclick="closeModals()"></div>
+
+    <!-- SHEET: EDIT TRIP (ONLY place where trip start/end dates can be edited!) -->
+    <section class="sheet" id="sheet-trip" role="dialog" aria-modal="true" aria-labelledby="et-title">
+      <div class="grabber"></div>
+      <div class="sh-head">
+        <h2 id="et-title">Edit Trip</h2>
+        <button class="sh-close" type="button" onclick="closeModals()" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form style="display:flex;flex-direction:column;gap:13px;width:100%;min-width:0" onsubmit="saveEditTrip(event)">
+        <div class="u-field"><label for="et-name">Trip Name</label><div class="u-row"><input id="et-name" type="text" required /></div></div>
+        <div class="grid-2">
+          <div class="u-field"><label for="et-start">Start Date</label><div class="u-row"><input id="et-start" type="date" required /></div></div>
+          <div class="u-field"><label for="et-end">End Date</label><div class="u-row"><input id="et-end" type="date" required /></div></div>
+        </div>
+        <button class="btn-primary prism" type="submit">Save Trip Changes &rarr;</button>
+      </form>
+    </section>
+
+    <!-- SHEET: SPENDS DATE RANGE FILTER (constrained to trip dates) -->
+    <section class="sheet" id="sheet-cal" role="dialog" aria-modal="true" aria-labelledby="cal-title">
+      <div class="grabber"></div>
+      <div class="sh-head">
+        <h2 id="cal-title">Filter Spend Dates</h2>
+        <button class="sh-close" type="button" onclick="closeModals()" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="grid-2">
+        <div class="u-field"><label for="rf-from">From</label><div class="u-row"><input id="rf-from" type="date" /></div></div>
+        <div class="u-field"><label for="rf-to">To</label><div class="u-row"><input id="rf-to" type="date" /></div></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-soft" type="button" style="width:auto;padding:0 18px" onclick="resetRange()">All Dates</button>
+        <button class="btn-primary" type="button" onclick="applyRange()">Apply Filter</button>
+      </div>
+    </section>
+
+    <!-- SHEET: ADD / EDIT TRIP EXPENSE -->
+    <section class="sheet" id="sheet-tx" role="dialog" aria-modal="true" aria-labelledby="tt-title">
+      <div class="grabber"></div>
+      <div class="sh-head">
+        <h2 id="tt-title">Add Trip Expense</h2>
+        <button class="sh-close" type="button" onclick="closeModals()" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form style="display:flex;flex-direction:column;gap:13px;width:100%;min-width:0" onsubmit="saveTripTx(event)">
+        <div class="u-field"><label for="tt-desc">Description</label><div class="u-row"><input id="tt-desc" type="text" placeholder="e.g. Hotel, Dinner, Fuel" required /></div></div>
+        <div class="grid-2">
+          <div class="u-field"><label for="tt-date">Date</label><div class="u-row"><input id="tt-date" type="date" required /></div></div>
+          <div class="u-field"><label for="tt-cat">Category</label><div class="u-row">
+            <select id="tt-cat">
+              <option value="Hotel">Hotel</option>
+              <option value="Food">Food</option>
+              <option value="Fuel">Fuel</option>
+              <option value="Travel">Travel</option>
+              <option value="Misc">Misc</option>
+            </select>
+          </div></div>
+        </div>
+        <div class="grid-2">
+          <div class="u-field"><label for="tt-by">Paid By</label><div class="u-row"><select id="tt-by"></select></div></div>
+          <div class="u-field"><label for="tt-amt">Amount (&#8377;)</label><div class="u-row"><input id="tt-amt" type="number" min="1" step="0.01" inputmode="decimal" placeholder="0.00" required /></div></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button type="button" class="btn-soft hidden" id="btn-del-tx" style="width:auto;padding:0 18px;background:var(--debit-bg);color:var(--debit)" onclick="deleteTripTx()">Delete</button>
+          <button class="btn-primary prism" type="submit" id="btn-save-tx">Save Expense &rarr;</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- SHEET: SETTLE VIA UPI -->
+    <section class="sheet" id="sheet-upi" role="dialog" aria-modal="true" aria-labelledby="upi-title">
+      <div class="grabber"></div>
+      <div class="sh-head">
+        <div>
+          <h2 id="upi-title" style="font-size:22px">Settle via UPI</h2>
+          <p style="font-size:11.5px;color:var(--ink-3);font-weight:500">Choose app on mobile or scan QR</p>
+        </div>
+        <button class="sh-close" type="button" onclick="closeModals()" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="payee-box">
+        <div class="payee-l">
+          <div class="payee-av" id="upi-av">A</div>
+          <div>
+            <b id="upi-to">Paying Arjun</b>
+            <span id="upi-vpa">arjun.k@okhdfcbank</span>
+          </div>
+        </div>
+        <div class="payee-amt" id="upi-amt">&#8377;1,100</div>
+      </div>
+
+      <div>
+        <div style="font-size:9.5px;font-weight:800;letter-spacing:0.08em;color:var(--ink-3);text-transform:uppercase;margin-bottom:8px">Choose UPI app (iOS / Android)</div>
+        <div class="upi-grid">
+          <button class="upi-app" type="button" onclick="launchUpi('GPay')"><span class="upi-ico" style="background:#E8F0FE;color:#1A73E8">G</span><span>GPay</span></button>
+          <button class="upi-app" type="button" onclick="launchUpi('PhonePe')"><span class="upi-ico" style="background:#F3E8FF;color:#5F259F">Pe</span><span>PhonePe</span></button>
+          <button class="upi-app" type="button" onclick="launchUpi('Paytm')"><span class="upi-ico" style="background:#E0F2FE;color:#0284C7">Pt</span><span>Paytm</span></button>
+          <button class="upi-app" type="button" onclick="launchUpi('BHIM')"><span class="upi-ico" style="background:#ECFDF5;color:#059669">B</span><span>BHIM</span></button>
+          <button class="upi-app" type="button" onclick="launchUpi('CRED')"><span class="upi-ico" style="background:#0B0D10;color:#fff">C</span><span>CRED</span></button>
+          <button class="upi-app" type="button" onclick="launchUpi('UPI App')"><span class="upi-ico" style="background:#FFF3EE;color:#FF5C38"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></span><span>Other UPI</span></button>
+        </div>
+      </div>
+
+      <div class="qr-box">
+        <svg width="82" height="82" viewBox="0 0 88 88" fill="none" style="flex-shrink:0">
+          <rect width="88" height="88" rx="12" fill="#FFFFFF"/>
+          <rect x="8" y="8" width="24" height="24" rx="4" stroke="#0B0D10" stroke-width="4"/>
+          <rect x="15" y="15" width="10" height="10" rx="1.5" fill="#7C3AED"/>
+          <rect x="56" y="8" width="24" height="24" rx="4" stroke="#0B0D10" stroke-width="4"/>
+          <rect x="63" y="15" width="10" height="10" rx="1.5" fill="#7C3AED"/>
+          <rect x="8" y="56" width="24" height="24" rx="4" stroke="#0B0D10" stroke-width="4"/>
+          <rect x="15" y="63" width="10" height="10" rx="1.5" fill="#7C3AED"/>
+          <rect x="40" y="10" width="6" height="6" fill="#0B0D10"/>
+          <rect x="40" y="22" width="6" height="10" fill="#0B0D10"/>
+          <rect x="10" y="40" width="12" height="6" fill="#0B0D10"/>
+          <rect x="28" y="40" width="18" height="6" fill="#FF5C38"/>
+          <rect x="54" y="40" width="8" height="6" fill="#0B0D10"/>
+          <rect x="68" y="40" width="12" height="6" fill="#0B0D10"/>
+          <rect x="40" y="54" width="6" height="12" fill="#0B0D10"/>
+          <rect x="54" y="54" width="12" height="12" rx="2" fill="#0EA5E9"/>
+          <rect x="72" y="56" width="8" height="6" fill="#0B0D10"/>
+          <rect x="40" y="72" width="14" height="8" fill="#0B0D10"/>
+          <rect x="60" y="72" width="20" height="8" fill="#0B0D10"/>
+        </svg>
+        <div class="qr-meta">
+          <b>Scan with any UPI app</b>
+          <p id="qr-note">Auto-fills ₹1,100.00 and note “Trivandrum trip split”</p>
+          <button class="copy-btn" type="button" onclick="copyUpi()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>Copy UPI Link</span>
+          </button>
+        </div>
+      </div>
+
+      <button class="btn-settled" type="button" id="upi-confirm-btn" onclick="confirmSettled()">Mark as Settled (&#8377;1,100)</button>
+    </section>
+  </div>
+
+  <script>
+    const CAT_META = {
+      Hotel: { ico: '🏨', bg: '#EFEAFF', col: '#7C3AED' },
+      Food: { ico: '🍽️', bg: '#FFF3EE', col: '#FF5C38' },
+      Fuel: { ico: '⛽', bg: '#EFF6FF', col: '#0EA5E9' },
+      Travel: { ico: '🚗', bg: '#FDF2F8', col: '#EC4899' },
+      Misc: { ico: '🧾', bg: '#EFECE5', col: '#64748B' },
+    };
+
+    const TRIPS_DB = {
+      1: {
+        name: 'Trivandrum', start: '2026-12-20', end: '2026-12-23',
+        members: ['You', 'Arjun', 'Rahul', 'Kiran'],
+        spends: [
+          { id: 1, title: 'Beach Resort Stay', cat: 'Hotel', by: 'Arjun', amt: 2400, date: '2026-12-20' },
+          { id: 2, title: 'Villa Dinner & Seafood', cat: 'Food', by: 'You', amt: 1200, date: '2026-12-21' },
+          { id: 3, title: 'SUV Fuel & Toll', cat: 'Fuel', by: 'Kiran', amt: 1000, date: '2026-12-22' },
+          { id: 4, title: 'Varkala Cliff Cafe', cat: 'Food', by: 'You', amt: 600, date: '2026-12-23' },
+        ],
+        settlements: [
+          { id: 1, from: 'Rahul', to: 'Arjun', vpa: 'arjun.k@okhdfcbank', amt: 1100, paid: false },
+          { id: 2, from: 'Rahul', to: 'Gokul', vpa: 'gokul@okaxis', amt: 200, paid: false },
+          { id: 3, from: 'Kiran', to: 'Gokul', vpa: 'gokul@okaxis', amt: 300, paid: true },
+        ],
+      },
+      2: {
+        name: 'Kochi Weekend', start: '2026-11-14', end: '2026-11-16',
+        members: ['You', 'Sneha', 'Vikram'],
+        spends: [
+          { id: 21, title: 'Fort Kochi Homestay', cat: 'Hotel', by: 'Sneha', amt: 4500, date: '2026-11-14' },
+          { id: 22, title: 'Seafood Platter & Drinks', cat: 'Food', by: 'You', amt: 2200, date: '2026-11-15' },
+          { id: 23, title: 'Cab & Ferry Tickets', cat: 'Travel', by: 'Vikram', amt: 1750, date: '2026-11-16' },
+        ],
+        settlements: [
+          { id: 21, from: 'Gokul', to: 'Sneha', vpa: 'sneha@okicici', amt: 620, paid: false },
+          { id: 22, from: 'Vikram', to: 'Sneha', vpa: 'sneha@okicici', amt: 1066, paid: false },
+        ],
+      },
+      3: {
+        name: 'Ooty Drive', start: '2026-10-04', end: '2026-10-06',
+        members: ['You', 'Manoj', 'Priya', 'Deepak', 'Karthik'],
+        spends: [
+          { id: 31, title: 'Hillside Cottage', cat: 'Hotel', by: 'Manoj', amt: 8500, date: '2026-10-04' },
+          { id: 32, title: 'Diesel & Ghat Toll', cat: 'Fuel', by: 'You', amt: 3000, date: '2026-10-05' },
+          { id: 33, title: 'Tea Estate Lunch', cat: 'Food', by: 'Priya', amt: 3400, date: '2026-10-06' },
+        ],
+        settlements: [
+          { id: 31, from: 'Deepak', to: 'Manoj', vpa: 'manoj@okaxis', amt: 2980, paid: true },
+          { id: 32, from: 'Karthik', to: 'Manoj', vpa: 'manoj@okaxis', amt: 2540, paid: true },
+        ],
+      },
+    };
+
+    const params = new URLSearchParams(location.search);
+    const tripId = Number(params.get('trip')) || 1;
+    const trip = TRIPS_DB[tripId] || TRIPS_DB[1];
+
+    let activeView = 'spends', activeDate = 'All', rangeFrom = null, rangeTo = null;
+    let activeCat = 'All', editingId = null, activeSettleId = null, lastTap = { id: null, t: 0 };
+
+    const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const fmt = n => '₹' + Math.round(n).toLocaleString('en-IN');
+    const fmtK = n => n >= 1000 ? '₹' + (n/1000).toFixed(1).replace(/\.0$/,'') + 'k' : fmt(n);
+    const fmtDayOnly = iso => { const d = new Date(iso + 'T00:00:00'); return `${MONTHS[d.getMonth()]} ${d.getDate()}`; };
+    function fmtDuration(startStr, endStr) {
+      const s = new Date(startStr + 'T00:00:00'), e = new Date(endStr + 'T00:00:00');
+      if (s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear()) {
+        return `${MONTHS[s.getMonth()]} ${s.getDate()} – ${e.getDate()}, ${s.getFullYear()}`;
+      }
+      return `${MONTHS[s.getMonth()]} ${s.getDate()} – ${MONTHS[e.getMonth()]} ${e.getDate()}, ${e.getFullYear()}`;
+    }
+    function buildDateList(startStr, endStr) {
+      const out = [];
+      let cur = new Date(startStr + 'T00:00:00');
+      const end = new Date(endStr + 'T00:00:00');
+      let guard = 0;
+      while (cur <= end && guard < 31) {
+        out.push(cur.toISOString().slice(0, 10));
+        cur.setDate(cur.getDate() + 1);
+        guard++;
+      }
+      return out;
+    }
+
+    function renderDatePills() {
+      const dates = buildDateList(trip.start, trip.end);
+      const wrap = document.getElementById('date-pills');
+      wrap.innerHTML = `<button type="button" class="sd-btn ${activeDate==='All' && !rangeFrom ? 'active' : ''}" onclick="pickDate('All')">All</button>` +
+        dates.map(d => `<button type="button" class="sd-btn ${activeDate===d ? 'active' : ''}" onclick="pickDate('${d}')">${fmtDayOnly(d)}</button>`).join('');
+      document.getElementById('cal-lbl').textContent = (rangeFrom && rangeTo) ? `${fmtDayOnly(rangeFrom)}–${fmtDayOnly(rangeTo)}` : 'Range';
+    }
+    function pickDate(d) {
+      activeDate = d; rangeFrom = null; rangeTo = null;
+      renderDatePills(); renderAll();
+    }
+    function setCat(c, btn) {
+      activeCat = c;
+      btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderAll();
+    }
+
+    function getFilteredSpends() {
+      return trip.spends.filter(s => {
+        if (activeCat !== 'All' && s.cat !== activeCat) return false;
+        if (rangeFrom && rangeTo) return s.date >= rangeFrom && s.date <= rangeTo;
+        if (activeDate !== 'All') return s.date === activeDate;
+        return true;
+      });
+    }
+
+    function handleTap(id) {
+      const now = Date.now();
+      if (lastTap.id === id && (now - lastTap.t) < 340) { lastTap = { id: null, t: 0 }; openTxSheet(id); return; }
+      lastTap = { id, t: now };
+      document.querySelectorAll('#trip-spends .spend-row').forEach(r => r.classList.toggle('is-selected', Number(r.dataset.id) === id));
+    }
+
+    function renderAll() {
+      document.title = `Trakex — ${trip.name}`;
+      document.getElementById('det-name').textContent = trip.name;
+      document.getElementById('det-meta').textContent = `${trip.members.length} members · ${fmtDuration(trip.start, trip.end)}`;
+      renderDatePills();
+
+      const filtered = getFilteredSpends();
+      const tot = filtered.reduce((a, b) => a + b.amt, 0);
+      const yours = filtered.filter(s => s.by === 'You').reduce((a, b) => a + b.amt, 0);
+      const share = tot / Math.max(1, trip.members.length);
+      const diff = yours - share;
+
+      document.getElementById('det-total').textContent = fmt(tot);
+      document.getElementById('det-each').textContent = `${fmt(share)} / person`;
+      document.getElementById('det-yours').textContent = fmt(yours);
+      const yc = document.getElementById('yours-card');
+      yc.classList.toggle('is-owe', diff < 0);
+      document.getElementById('yours-lbl').style.color = diff >= 0 ? 'var(--credit)' : 'var(--debit)';
+      document.getElementById('det-hint').style.color = diff >= 0 ? 'var(--credit)' : 'var(--debit)';
+      document.getElementById('det-hint').textContent = diff >= 0 ? `↑ Get back ${fmt(diff)}` : `↓ Owe ${fmt(Math.abs(diff))}`;
+
+      document.getElementById('sp-cnt').textContent = filtered.length;
+      document.getElementById('trip-spends').innerHTML = filtered.map(s => {
+        const m = CAT_META[s.cat] || CAT_META.Misc;
+        return `<button type="button" class="spend-row" data-id="${s.id}" onclick="handleTap(${s.id})" ondblclick="openTxSheet(${s.id})">
+          <span class="cat-ico" style="background:${m.bg}">${m.ico}</span>
+          <div class="sp-mid">
+            <div class="sp-title">${s.title}</div>
+            <div class="sp-meta"><span>${s.cat}</span><span class="by-chip ${s.by==='You'?'mine':''}">Paid by ${s.by}</span></div>
+          </div>
+          <div class="sp-right"><b>${fmt(s.amt)}</b><span>${fmtDayOnly(s.date)}</span></div>
+        </button>`;
+      }).join('') || '<div style="text-align:center;color:var(--ink-3);font-size:12px;padding:26px">No spends match this filter.</div>';
+
+      // Charts computed on filtered spends
+      renderCharts(filtered, tot, share);
+    }
+
+    function renderCharts(rows, tot, share) {
+      // 1. Donut Pie <-> Treemap
+      const map = {};
+      rows.forEach(s => map[s.cat] = (map[s.cat] || 0) + s.amt);
+      const ents = Object.entries(map).sort((a, b) => b[1] - a[1]);
+      const sum = ents.reduce((a, b) => a + b[1], 0) || 1;
+      document.getElementById('donut-total').textContent = fmtK(tot);
+
+      const cx = 58, cy = 58, r = 42, pt = a => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+      let ang = -Math.PI / 2, out = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#EFECE5" stroke-width="15"/>`;
+      ents.forEach(([cat, val]) => {
+        const frac = val / sum, col = (CAT_META[cat] || CAT_META.Misc).col;
+        if (frac >= 0.999) out += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="15"/>`;
+        else {
+          const end = ang + frac * Math.PI * 2 - 0.04, [x1, y1] = pt(ang), [x2, y2] = pt(end);
+          out += `<path d="M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${frac>0.5?1:0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}" fill="none" stroke="${col}" stroke-width="15"/>`;
+          ang += frac * Math.PI * 2;
+        }
+      });
+      document.getElementById('donut-svg').innerHTML = out;
+      document.getElementById('donut-legend').innerHTML = ents.map(([c, v]) => `
+        <div class="lg-row"><span class="lg-dot" style="background:${(CAT_META[c]||CAT_META.Misc).col}"></span><span class="lg-name">${c}</span><span class="lg-val">${fmt(v)}</span><span class="lg-pct">${Math.round((v/sum)*100)}%</span></div>
+      `).join('') || '<div style="font-size:11px;color:var(--ink-3)">No data yet</div>';
+
+      const box = (entry, bg, h) => {
+        if (!entry) return '';
+        const [c, v] = entry;
+        return `<div class="tm-box" style="background:${bg};min-height:${h}px"><span>${c} · ${Math.round((v/sum)*100)}%</span><b>${fmt(v)}</b></div>`;
+      };
+      document.getElementById('treemap').innerHTML = `
+        <div class="tm-col">${box(ents[0], 'var(--ink)', 136)}</div>
+        <div class="tm-col">${box(ents[1], 'var(--prism)', 72)}${box(ents[2], '#0EA5E9', 57)}</div>
+      `;
+
+      // 2. Trip Summary <-> Daily Trip Burn Curve (avg counts spend days ONLY!)
+      const activeDays = new Set(rows.map(s => s.date)).size || 0;
+      const avgDay = activeDays ? tot / activeDays : 0;
+      document.getElementById('ti-avg').textContent = fmt(avgDay);
+      document.getElementById('ti-share').textContent = fmt(share);
+      document.getElementById('ti-days').textContent = activeDays;
+      const topCat = ents[0] ? ents[0][0] : '—';
+      const topPct = ents[0] && tot ? Math.round((ents[0][1] / tot) * 100) : 0;
+      document.getElementById('sum-note').innerHTML = `Top spend: <b>${topCat}</b> (${topPct}% of total) across ${activeDays} spend ${activeDays===1?'day':'days'}.`;
+      document.getElementById('burn-tot').textContent = fmt(tot);
+      document.getElementById('burn-days').textContent = `${activeDays} spend ${activeDays===1?'day':'days'}`;
+
+      // Build dynamic cumulative SVG burn curve
+      const allDays = buildDateList(trip.start, trip.end);
+      const dayTotals = {};
+      rows.forEach(s => dayTotals[s.date] = (dayTotals[s.date] || 0) + s.amt);
+      let cum = 0;
+      const pts = allDays.map((d, i) => {
+        cum += (dayTotals[d] || 0);
+        const x = allDays.length > 1 ? 14 + (i / (allDays.length - 1)) * 292 : 160;
+        const y = tot > 0 ? 74 - (cum / tot) * 56 : 74;
+        return { x, y, lbl: fmtDayOnly(d) };
+      });
+      const lineD = pts.map((p, i) => `${i===0?'M':'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+      const areaD = pts.length ? `${lineD} L${pts[pts.length-1].x.toFixed(1)} 76 L${pts[0].x.toFixed(1)} 76 Z` : '';
+      const last = pts[pts.length - 1] || { x: 160, y: 74 };
+      const firstLbl = pts[0] ? pts[0].lbl : '';
+      const lastLbl = pts[pts.length - 1] ? pts[pts.length - 1].lbl : '';
+      document.getElementById('trip-burn-svg').innerHTML = `
+        <defs>
+          <linearGradient id="tbArea" x1="0" y1="0" x2="0" y2="92" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.45"/><stop offset="100%" stop-color="#8B5CF6" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="tbLine" x1="0" y1="0" x2="320" y2="0" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FF5C38"/><stop offset="52%" stop-color="#8B5CF6"/><stop offset="100%" stop-color="#0EA5E9"/>
+          </linearGradient>
+        </defs>
+        <line x1="14" y1="74" x2="306" y2="18" stroke="rgba(255,255,255,0.22)" stroke-width="1.3" stroke-dasharray="4 4"/>
+        ${areaD ? `<path d="${areaD}" fill="url(#tbArea)"/>` : ''}
+        ${lineD ? `<path d="${lineD}" stroke="url(#tbLine)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+        <circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="4.5" fill="#0EA5E9" stroke="#fff" stroke-width="2"/>
+        <text x="14" y="89" fill="rgba(255,255,255,0.6)" font-size="8.5">${firstLbl}</text>
+        <text x="306" y="89" text-anchor="end" fill="rgba(255,255,255,0.88)" font-size="8.5" font-weight="700">${lastLbl}</text>
+      `;
+
+      // 3. Member Contributions
+      const memTotals = {};
+      trip.members.forEach(m => memTotals[m] = 0);
+      rows.forEach(s => memTotals[s.by] = (memTotals[s.by] || 0) + s.amt);
+      const maxVal = Math.max(share, ...Object.values(memTotals), 1);
+      const fairPct = Math.min(100, (share / maxVal) * 100);
+      document.getElementById('member-bars').innerHTML = Object.entries(memTotals).map(([m, v]) => {
+        const label = m === 'You' ? 'Gokul (You)' : m;
+        const bal = v - share;
+        const pct = Math.min(100, (v / maxVal) * 100);
+        return `<div class="mb-row">
+          <div class="mb-top"><span>${label} · ${fmt(v)}</span><b style="color:${bal>=0?'var(--credit)':'var(--debit)'}">${bal>=0?'+':'−'}${fmt(Math.abs(bal))}</b></div>
+          <div class="mb-track"><div class="mb-fill" style="width:${pct}%;background:${bal>=0?'var(--ink)':'var(--coral)'}"></div><span class="fair-line" style="left:${fairPct}%"></span></div>
+        </div>`;
+      }).join('');
+
+      // 4. Who Pays Whom
+      document.getElementById('settle-list').innerHTML = trip.settlements.map(st => `
+        <div class="settle-row ${st.paid?'paid':''}">
+          <div><b>${st.from} &rarr; ${st.to}</b><span>${st.paid?'Settled via UPI':`Pending · ${fmt(st.amt)}`}</span></div>
+          <button type="button" class="pay-btn ${st.paid?'done':''}" onclick="openUpi(${st.id})">${st.paid?'Paid ✓':`Pay ${fmt(st.amt)}`}</button>
+        </div>
+      `).join('');
+    }
+
+    function toggleCharts() {
+      activeView = activeView === 'charts' ? 'spends' : 'charts';
+      document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+      document.getElementById('view-' + activeView).classList.add('active');
+      document.getElementById('fab-add').style.display = activeView === 'charts' ? 'none' : 'grid';
+      document.getElementById('fab-ic').innerHTML = activeView === 'charts'
+        ? '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>'
+        : '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>';
+    }
+
+    function openEditTrip() {
+      document.getElementById('et-name').value = trip.name;
+      document.getElementById('et-start').value = trip.start;
+      document.getElementById('et-end').value = trip.end;
+      openModal('trip');
+    }
+    function saveEditTrip(e) {
+      e.preventDefault();
+      trip.name = document.getElementById('et-name').value.trim() || trip.name;
+      const s = document.getElementById('et-start').value;
+      const en = document.getElementById('et-end').value;
+      if (s && en && s <= en) { trip.start = s; trip.end = en; }
+      activeDate = 'All'; rangeFrom = null; rangeTo = null;
+      renderAll(); closeModals(); showToast('Trip updated ✓');
+    }
+
+    function applyRange() {
+      const f = document.getElementById('rf-from').value, t = document.getElementById('rf-to').value;
+      if (f && t && f <= t) { rangeFrom = f; rangeTo = t; activeDate = 'All'; }
+      renderAll(); closeModals(); showToast('Date filter applied');
+    }
+    function resetRange() { rangeFrom = null; rangeTo = null; activeDate = 'All'; renderAll(); closeModals(); }
+
+    function openTxSheet(id) {
+      editingId = id;
+      const ex = id ? trip.spends.find(x => x.id === id) : null;
+      document.getElementById('tt-title').textContent = ex ? 'Edit Trip Expense' : 'Add Trip Expense';
+      document.getElementById('btn-save-tx').textContent = ex ? 'Update Expense →' : 'Save Expense →';
+      document.getElementById('btn-del-tx').classList.toggle('hidden', !ex);
+      document.getElementById('tt-desc').value = ex ? ex.title : '';
+      document.getElementById('tt-date').value = ex ? ex.date : trip.start;
+      document.getElementById('tt-date').min = trip.start;
+      document.getElementById('tt-date').max = trip.end;
+      document.getElementById('tt-cat').value = ex ? ex.cat : 'Food';
+      document.getElementById('tt-amt').value = ex ? ex.amt : '';
+      document.getElementById('tt-by').innerHTML = trip.members.map(m => `<option value="${m}">${m}</option>`).join('');
+      document.getElementById('tt-by').value = ex ? ex.by : 'You';
+      openModal('tx');
+    }
+    function saveTripTx(e) {
+      e.preventDefault();
+      const row = {
+        id: editingId || Date.now(),
+        title: document.getElementById('tt-desc').value.trim(),
+        cat: document.getElementById('tt-cat').value,
+        by: document.getElementById('tt-by').value,
+        amt: parseFloat(document.getElementById('tt-amt').value),
+        date: document.getElementById('tt-date').value,
+      };
+      if (editingId) { const i = trip.spends.findIndex(x => x.id === editingId); trip.spends[i] = row; showToast('Updated ✓'); }
+      else { trip.spends.unshift(row); showToast('Expense added ✓'); }
+      renderAll(); closeModals();
+    }
+    function deleteTripTx() {
+      trip.spends = trip.spends.filter(x => x.id !== editingId);
+      renderAll(); closeModals(); showToast('Deleted');
+    }
+
+    function openUpi(id) {
+      activeSettleId = id;
+      const st = trip.settlements.find(x => x.id === id); if (!st) return;
+      document.getElementById('upi-av').textContent = st.to[0];
+      document.getElementById('upi-to').textContent = `Paying ${st.to}`;
+      document.getElementById('upi-vpa').textContent = st.vpa;
+      document.getElementById('upi-amt').textContent = fmt(st.amt);
+      document.getElementById('qr-note').textContent = `Auto-fills ${fmt(st.amt)}.00 and note “${trip.name} trip split”`;
+      document.getElementById('upi-confirm-btn').textContent = st.paid ? `Already Settled (${fmt(st.amt)})` : `Mark as Settled (${fmt(st.amt)})`;
+      openModal('upi');
+    }
+    function launchUpi(app) { showToast(`Opening ${app}...`); }
+    function copyUpi() {
+      const st = trip.settlements.find(x => x.id === activeSettleId); if (!st) return;
+      const url = `upi://pay?pa=${encodeURIComponent(st.vpa)}&pn=${encodeURIComponent(st.to)}&am=${st.amt}&cu=INR&tn=${encodeURIComponent(trip.name + ' trip split')}`;
+      navigator.clipboard?.writeText(url).catch(() => {});
+      showToast('UPI link copied ✓');
+    }
+    function confirmSettled() {
+      const st = trip.settlements.find(x => x.id === activeSettleId); if (!st) return;
+      st.paid = true;
+      renderAll(); closeModals(); showToast(`Settled ${fmt(st.amt)} with ${st.to} ✓`);
+    }
+
+    function openModal(id) {
+      closeModals();
+      if (id === 'cal') {
+        document.getElementById('rf-from').value = rangeFrom || trip.start;
+        document.getElementById('rf-to').value = rangeTo || trip.end;
+        document.getElementById('rf-from').min = trip.start;
+        document.getElementById('rf-from').max = trip.end;
+        document.getElementById('rf-to').min = trip.start;
+        document.getElementById('rf-to').max = trip.end;
+      }
+      document.getElementById('scrim').classList.add('open');
+      document.getElementById('sheet-' + id).classList.add('open');
+    }
+    function closeModals() { document.getElementById('scrim').classList.remove('open'); document.querySelectorAll('.sheet').forEach(s => s.classList.remove('open')); }
+    function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(window._t); window._t = setTimeout(() => t.classList.remove('show'), 2100); }
+
+    renderAll();
+  </script>
+</body>
+</html>

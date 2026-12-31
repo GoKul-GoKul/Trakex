@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F5F1" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Trakex · Credit Card Spends" />
+  <title>Trakex — Credit Card Spends</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
+  <style>
+    /* Period Scrubber (matches Daily Spends!) */
+    .scrubber {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 0 16px 8px; flex-shrink: 0; position: relative; z-index: 4;
+    }
+    .scrub-months { display: flex; align-items: center; gap: 12px; overflow-x: auto; scrollbar-width: none; }
+    .scrub-months::-webkit-scrollbar { display: none; }
+    .sm-btn {
+      border: none; background: none; font-family: inherit; white-space: nowrap;
+      font-size: 11.5px; font-weight: 700; color: var(--ink-3); cursor: pointer;
+      position: relative; padding: 4px 0; flex-shrink: 0;
+    }
+    .sm-btn.active { color: var(--ink); font-weight: 800; }
+    .sm-btn.active::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2.5px;
+      border-radius: 999px; background: var(--prism);
+    }
+    .cal-pill {
+      display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+      padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line);
+      background: var(--paper); color: var(--ink); font-family: inherit;
+      font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+
+    .main-area {
+      flex: 1; min-height: 0; overflow: hidden;
+      padding: 0 16px; display: flex; flex-direction: column;
+      position: relative; z-index: 3;
+    }
+    .view { display: none; flex: 1; min-height: 0; overflow: hidden; flex-direction: column; gap: 9px; }
+    .view.active { display: flex; animation: fadeUp 0.22s cubic-bezier(0.22,1,0.36,1); }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Credit Cards Carousel with Credit Limit & Utilization Bar */
+    .cc-carousel {
+      display: flex; gap: 10px; overflow-x: auto; padding-bottom: 2px;
+      scroll-snap-type: x mandatory; scrollbar-width: none; flex-shrink: 0;
+    }
+    .cc-carousel::-webkit-scrollbar { display: none; }
+    .cc-card {
+      flex: 0 0 272px; min-height: 146px; border-radius: 24px; padding: 15px 16px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      color: #fff; cursor: pointer; scroll-snap-align: start;
+      border: 2px solid transparent; transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .cc-card.active { border-color: var(--coral); box-shadow: 0 14px 28px rgba(11,13,16,0.16); }
+    .cc-top { display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 800; letter-spacing: 0.06em; opacity: 0.85; }
+    .cc-name { font-size: 12.5px; font-weight: 600; opacity: 0.88; }
+    .cc-amt { font-size: 24px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.08; margin-top: 1px; }
+    .cc-lim-bar { height: 5px; border-radius: 999px; background: rgba(255,255,255,0.2); overflow: hidden; margin-top: 7px; }
+    .cc-lim-bar i { display: block; height: 100%; border-radius: 999px; background: var(--prism); }
+    .cc-foot { display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 700; opacity: 0.92; margin-top: 6px; gap: 6px; }
+    .due-tag { color: #FDBA74; font-weight: 800; }
+
+    /* Multi-Card Bill Due Banner (hidden automatically when NO card is in due!) */
+    .due-stack {
+      display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
+      padding: 10px 12px; border-radius: 18px;
+      background: var(--warn-bg); border: 1px solid rgba(180,83,9,0.24);
+    }
+    .due-stack-head {
+      font-size: 9.5px; font-weight: 800; letter-spacing: 0.07em;
+      text-transform: uppercase; color: var(--warn);
+    }
+    .due-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding-top: 6px; border-top: 1px solid rgba(180,83,9,0.14);
+    }
+    .due-item:first-of-type { padding-top: 2px; border-top: none; }
+    .due-item b { font-size: 12px; color: var(--ink); display: block; }
+    .due-item span { font-size: 10.5px; color: var(--warn); font-weight: 700; }
+    .mark-paid-btn {
+      border: none; background: var(--ink); color: #fff; font-family: inherit;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.01em; text-transform: none;
+      padding: 8px 13px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+      font-variant-ligatures: none; font-feature-settings: "liga" 0, "kern" 1;
+    }
+
+    /* Billed / Unbilled / All Filter Pills (with live amounts!) */
+    .bill-filters {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; flex-shrink: 0;
+    }
+    .bf-pill {
+      border: 1.5px solid var(--line); background: var(--paper); color: var(--ink);
+      border-radius: 16px; padding: 9px 10px; text-align: left; cursor: pointer;
+      font-family: inherit; display: flex; flex-direction: column; gap: 2px;
+      transition: all 0.15s ease;
+    }
+    .bf-pill span { font-size: 9.5px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-3); }
+    .bf-pill b { font-size: 14px; font-weight: 800; letter-spacing: -0.02em; }
+    .bf-pill.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .bf-pill.active span { color: rgba(255,255,255,0.68); }
+
+    /* Elevated Spends Tray */
+    .tray {
+      flex: 1; min-height: 0; overflow: hidden;
+      background: var(--paper); border: 1px solid var(--line);
+      border-radius: 26px 26px 20px 20px; padding: 11px 12px 0;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .sec-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; flex-shrink: 0; }
+    .sec-head h2 { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
+    .sec-head .hint { font-size: 10px; color: var(--ink-3); font-weight: 700; }
+
+    .filter-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; }
+    .filter-chips::-webkit-scrollbar { display: none; }
+    .fchip {
+      border: 1px solid var(--line); background: var(--bg); color: var(--ink-2);
+      font-family: inherit; font-size: 10.5px; font-weight: 700;
+      padding: 5px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .fchip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+    .spend-list {
+      flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+      -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+      display: flex; flex-direction: column; gap: 7px; padding-bottom: 68px; scrollbar-width: none;
+    }
+    .spend-list::-webkit-scrollbar { display: none; }
+    .spend-row {
+      display: flex; align-items: center; gap: 11px; width: 100%; text-align: left;
+      padding: 10px 12px; border-radius: 17px; border: 1.5px solid transparent;
+      background: var(--bg); cursor: pointer; font-family: inherit; flex-shrink: 0;
+    }
+    .spend-row.is-selected { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(124,58,237,0.12); }
+    .cat-ico { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; font-size: 15px; }
+    .sp-mid { flex: 1; min-width: 0; }
+    .sp-title { font-size: 13px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sp-meta { font-size: 10px; color: var(--ink-3); font-weight: 600; margin-top: 2px; display: flex; gap: 5px; align-items: center; }
+    .st-pill { padding: 1px 6px; border-radius: 999px; font-size: 9px; font-weight: 800; }
+    .st-pill.billed { background: var(--warn-bg); color: var(--warn); }
+    .st-pill.unbilled { background: rgba(124,58,237,0.1); color: var(--violet); }
+    .sp-right { text-align: right; flex-shrink: 0; }
+    .sp-amt { font-size: 13.5px; font-weight: 800; color: var(--debit); }
+    .sp-date { font-size: 9.5px; color: var(--ink-3); font-weight: 600; margin-top: 2px; }
+
+    /* Credit Card Charts View (matches Money Radar with 2 flippable cards!) */
+    #view-charts { overflow-y: auto; overflow-x: hidden; padding-bottom: 74px; gap: 11px; scrollbar-width: none; }
+    #view-charts::-webkit-scrollbar { display: none; }
+    .card {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 22px;
+      padding: 15px; display: flex; flex-direction: column; gap: 11px;
+      box-shadow: 0 6px 20px rgba(11,13,16,0.035);
+    }
+    .verdict {
+      background: linear-gradient(145deg, #FFFFFF 0%, #FAF8F4 55%, #EFEAFF 100%);
+      border: 1px solid var(--line); border-radius: 24px; padding: 17px 16px; min-height: 176px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .verdict h3 { font-size: 27px; font-weight: 800; line-height: 1.05; letter-spacing: -0.04em; }
+    .verdict p { font-size: 12px; color: var(--ink-2); line-height: 1.45; margin-top: 6px; }
+    .burn-face { background: var(--ink); color: #fff; border-color: var(--ink); min-height: 176px; justify-content: space-between; border-radius: 24px; }
+    .burn-face .flip-hint { color: #C4B5FD; background: rgba(255,255,255,0.1); }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .card-head h3 { font-size: 14px; font-weight: 800; }
+
+    .treemap { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 7px; }
+    .tm-col { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    .tm-box { border-radius: 16px; padding: 11px 12px; color: #fff; display: flex; flex-direction: column; justify-content: space-between; }
+    .tm-box span { font-size: 9.5px; font-weight: 800; opacity: 0.85; text-transform: uppercase; }
+    .tm-box b { font-size: 17px; font-weight: 800; }
+
+    .pie-layout { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: center; }
+    .donut-wrap { position: relative; width: 112px; height: 112px; }
+    .donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+    .donut-center b { font-size: 15.5px; font-weight: 800; }
+    .donut-center span { font-size: 9px; color: var(--ink-3); font-weight: 700; }
+    .legend { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .lg-row { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+    .lg-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .lg-name { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lg-val { font-weight: 800; }
+
+    .bar-item { display: flex; flex-direction: column; gap: 4px; }
+    .bar-top { display: flex; justify-content: space-between; font-size: 11.5px; }
+    .bar-track { height: 8px; border-radius: 999px; background: var(--sand); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    .ins-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .ipill { background: var(--bg); border-radius: 13px; padding: 9px; }
+    .ipill span { display: block; font-size: 9px; font-weight: 700; color: var(--ink-3); }
+    .ipill b { display: block; font-size: 12.5px; font-weight: 800; margin-top: 2px; }
+
+    /* FABs & Docked Nav */
+    .fab-left {
+      position: absolute; left: 16px; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 12;
+      width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line);
+      background: var(--paper); color: var(--ink); display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; box-shadow: 0 10px 24px rgba(11,13,16,0.12); padding: 0;
+    }
+    .fab-add {
+      position: absolute; right: 16px; bottom: calc(75px + env(safe-area-inset-bottom)); z-index: 12;
+      width: 52px; height: 52px; border-radius: 50%; border: none;
+      background: var(--prism); color: #fff; display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; box-shadow: var(--shadow-prism); padding: 0;
+    }
+    .dock-footer { flex-shrink: 0; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); position: relative; z-index: 14; }
+    .bottom-nav {
+      background: rgba(11,13,16,0.94); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-radius: 999px; padding: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      box-shadow: var(--shadow-float);
+    }
+    .nav-tab {
+      border: none; background: transparent; color: rgba(255,255,255,0.68); min-height: 42px;
+      border-radius: 999px; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; text-decoration: none;
+    }
+    .nav-tab.active { background: var(--paper); color: var(--ink); }
+  </style>
+</head>
+<body>
+  <div class="device">
+    <div class="wash"></div>
+    <div class="toast" id="toast"></div>
+
+    <!-- CLEAN TOP BAR WITH EXPLICIT SIGN-OUT SYMBOL -->
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:9px;min-width:0">
+        <a class="icon-circle" href="./core.html" aria-label="Back to Daily Spends">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </a>
+        <span style="font-size:17.5px;font-weight:800;letter-spacing:-0.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Credit Card Spends</span>
+      </div>
+      <div class="hdr-actions">
+        <a class="icon-circle" href="./account.html" title="My Account" aria-label="My Account">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+        </a>
+        <a class="user-pill" href="./index.html" title="Click to sign out" aria-label="Sign out">
+          <span class="mini-av" style="width:22px;height:22px;font-size:10px">G</span>
+          <span>Gokul</span>
+          <svg class="logout-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+        </a>
+      </div>
+    </header>
+
+    <!-- FULL-YEAR MONTH & CALENDAR FILTER (same as Daily Spends!) -->
+    <div class="scrubber">
+      <div class="scrub-months">
+        <button class="sm-btn" type="button" onclick="pickMonth(this,'Nov 2026')">Nov 2026</button>
+        <button class="sm-btn active" type="button" onclick="pickMonth(this,'Dec 2026')">Dec 2026</button>
+        <button class="sm-btn" type="button" onclick="pickMonth(this,'Jan 2027')">Jan 2027</button>
+      </div>
+      <button class="cal-pill" type="button" onclick="openModal('cal')">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+        <span id="cal-lbl">Range</span>
+      </button>
+    </div>
+
+    <main class="main-area">
+      <!-- VIEW 1: CREDIT CARD SPENDS -->
+      <section class="view active" id="view-spends">
+        <div class="cc-carousel" id="cc-carousel"></div>
+
+        <!-- Multi-card Bill Due Banner (auto-hidden if NO statement is generated & unpaid!) -->
+        <div class="due-stack hidden" id="due-stack"></div>
+
+        <!-- Interactive Billed / Unbilled / All Filter Pills with Live Amounts (NO Swipes count!) -->
+        <div class="bill-filters">
+          <button type="button" class="bf-pill active" data-bf="all" onclick="setBillFilter('all', this)">
+            <span>All</span>
+            <b id="bf-all">&#8377;0</b>
+          </button>
+          <button type="button" class="bf-pill" data-bf="billed" onclick="setBillFilter('billed', this)">
+            <span style="color:var(--warn)">Billed</span>
+            <b id="bf-billed">&#8377;0</b>
+          </button>
+          <button type="button" class="bf-pill" data-bf="unbilled" onclick="setBillFilter('unbilled', this)">
+            <span style="color:var(--violet)">Unbilled</span>
+            <b id="bf-unbilled">&#8377;0</b>
+          </button>
+        </div>
+
+        <div class="tray">
+          <div class="sec-head">
+            <h2 id="list-title">HDFC Millennia</h2>
+            <span class="hint">Double-tap to edit</span>
+          </div>
+          <div class="filter-chips" id="cat-chips">
+            <button type="button" class="fchip active" onclick="setCat('All', this)">All</button>
+            <button type="button" class="fchip" onclick="setCat('Food', this)">Food</button>
+            <button type="button" class="fchip" onclick="setCat('Fuel', this)">Fuel</button>
+            <button type="button" class="fchip" onclick="setCat('Shopping', this)">Shopping</button>
+            <button type="button" class="fchip" onclick="setCat('Entertainment', this)">Entertainment</button>
+          </div>
+          <div class="spend-list" id="spend-list"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: CREDIT CARD CHARTS (matches Daily Spends Money Radar!) -->
+      <section class="view" id="view-charts">
+        <!-- Flippable 1: Card Verdict <-> Utilization Burn Curve -->
+        <div class="flip-shell" onclick="this.classList.toggle('is-flipped')">
+          <div class="flip-inner">
+            <div class="flip-face verdict">
+              <div class="card-head">
+                <span style="font-size:9.5px;font-weight:800;letter-spacing:0.08em;color:var(--violet);text-transform:uppercase">Credit Utilization</span>
+                <span class="flip-hint">Flip: Trend &#8635;</span>
+              </div>
+              <div>
+                <h3 id="ch-verdict">You used <span class="serif-prism">2%</span><br />of your limit.</h3>
+                <p id="ch-note">Healthy credit ratio under 30% across all cards.</p>
+              </div>
+              <div style="display:flex;gap:14px;font-size:11px;font-weight:700;color:var(--ink-2)">
+                <span>Used <b id="ch-used" style="color:var(--ink)">&#8377;4,810</b></span>
+                <span>Limit <b id="ch-lim" style="color:var(--ink)">&#8377;2,85,000</b></span>
+              </div>
+            </div>
+            <div class="flip-face flip-back card burn-face">
+              <div class="card-head">
+                <div>
+                  <h3 style="color:#fff">Spend Pace Curve</h3>
+                  <span style="font-size:10px;color:rgba(255,255,255,0.62)">Cumulative credit card spend</span>
+                </div>
+                <span class="flip-hint">Verdict &#8635;</span>
+              </div>
+              <svg width="100%" height="90" viewBox="0 0 320 90" fill="none">
+                <defs>
+                  <linearGradient id="cbArea" x1="0" y1="0" x2="0" y2="90" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.45"/><stop offset="100%" stop-color="#8B5CF6" stop-opacity="0"/>
+                  </linearGradient>
+                  <linearGradient id="cbLine" x1="0" y1="0" x2="320" y2="0" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#FF5C38"/><stop offset="52%" stop-color="#8B5CF6"/><stop offset="100%" stop-color="#0EA5E9"/>
+                  </linearGradient>
+                </defs>
+                <line x1="10" y1="74" x2="310" y2="18" stroke="rgba(255,255,255,0.28)" stroke-width="1.4" stroke-dasharray="4 4"/>
+                <path d="M10 74 L74 66 L140 52 L212 44 L274 36 L310 30 L310 80 L10 80 Z" fill="url(#cbArea)"/>
+                <path d="M10 74 L74 66 L140 52 L212 44 L274 36 L310 30" stroke="url(#cbLine)" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="310" cy="30" r="4.5" fill="#0EA5E9" stroke="#fff" stroke-width="2"/>
+              </svg>
+              <div style="display:flex;justify-content:space-between;font-size:10.5px;color:rgba(255,255,255,0.75)">
+                <span>30% safe cap: ₹85,500</span>
+                <span style="color:#6EE7B7;font-weight:800">Well below cap</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flippable 2: Category Weight <-> Donut Pie Chart -->
+        <div class="flip-shell" onclick="this.classList.toggle('is-flipped')">
+          <div class="flip-inner">
+            <div class="flip-face card">
+              <div class="card-head"><h3>Category Weight</h3><span class="flip-hint">Flip: Pie chart &#8635;</span></div>
+              <div class="treemap" id="cc-treemap"></div>
+            </div>
+            <div class="flip-face flip-back card">
+              <div class="card-head"><h3>By Category</h3><span class="flip-hint">Weight &#8635;</span></div>
+              <div class="pie-layout">
+                <div class="donut-wrap">
+                  <svg id="cc-donut" width="112" height="112" viewBox="0 0 112 112"></svg>
+                  <div class="donut-center"><b id="cc-dtot">&#8377;4.8k</b><span>Spent</span></div>
+                </div>
+                <div class="legend" id="cc-legend"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card-by-Card Limit Utilization -->
+        <div class="card">
+          <div class="card-head"><h3>Limit Usage by Card</h3></div>
+          <div id="limit-bars" style="display:flex;flex-direction:column;gap:9px"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Quick Insights</h3></div>
+          <div class="ins-3">
+            <div class="ipill"><span>Total Limit</span><b id="qi-lim">&#8377;2.85L</b></div>
+            <div class="ipill"><span>Available</span><b id="qi-avail" style="color:var(--credit)">&#8377;2.80L</b></div>
+            <div class="ipill"><span>Avg / Spend Day</span><b id="qi-avg">&#8377;1,203</b></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FABs (dead-center SVG icons!) -->
+    <button class="fab-left" id="fab-toggle" type="button" onclick="toggleCharts()" aria-label="Toggle Credit Card Charts">
+      <svg id="fab-ic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+    </button>
+    <button class="fab-add" id="fab-add" type="button" onclick="openTxSheet(null)" aria-label="Add credit card spend">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+
+    <!-- DOCKED BOTTOM NAV -->
+    <div class="dock-footer">
+      <nav class="bottom-nav" aria-label="Main sections">
+        <a class="nav-tab active" href="./core.html">Trakex</a>
+        <a class="nav-tab" href="./tripex.html">Tripex</a>
+      </nav>
+    </div>
+
+    <div class="scrim" id="scrim" onclick="closeModals()"></div>
+
+    <!-- SHEET: ADD / EDIT CREDIT CARD SPEND -->
+    <section class="sheet" id="sheet-tx" role="dialog" aria-modal="true">
+      <div class="grabber"></div>
+      <div class="sh-head">
+        <h2 id="tx-title">Add Credit Card Spend</h2>
+        <button class="sh-close" type="button" onclick="closeModals()" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form style="display:flex;flex-direction:column;gap:13px" onsubmit="saveTx(event)">
+        <div class="u-field"><label>Description</label><div class="u-row"><input id="tx-desc" type="text" placeholder="e.g. Fuel, Dining, Electronics" required /></div></div>
+        <div class="grid-2">
+          <div class="u-field"><label>Date</label><div class="u-row"><input id="tx-date" type="date" value="2026-12-31" required /></div></div>
+          <div class="u-field"><label>Category</label><div class="u-row">
+            <select id="tx-cat"><option>Food</option><option>Fuel</option><option>Shopping</option><option>Entertainment</option></select>
+          </div></div>
+        </div>
+        <div class="grid-2">
+          <div class="u-field"><label>Amount (&#8377;)</label><div class="u-row"><input id="tx-amt" type="number" min="1" step="0.01" inputmode="decimal" placeholder="0.00" required /></div></div>
+          <div class="u-field"><label>Status</label><div class="u-row">
+            <select id="tx-bill"><option value="unbilled">Unbilled</option><option value="billed">Billed</option></select>
+          </div></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button type="button" class="btn-soft hidden" id="btn-del-tx" style="width:auto;padding:0 18px;background:var(--debit-bg);color:var(--debit)" onclick="deleteTx()">Delete</button>
+          <button type="submit" class="btn-primary prism">Save Spend</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- SHEET: CALENDAR DATE RANGE -->
+    <section class="sheet" id="sheet-cal" role="dialog" aria-modal="true">
+      <div class="grabber"></div>
+      <div class="sh-head">
+        <h2>Date Range</h2>
+        <button class="sh-close" type="button" onclick="closeModals()" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="chips">
+        <button type="button" class="chip" onclick="applyPreset('Today')">Today</button>
+        <button type="button" class="chip" onclick="applyPreset('Last 7d')">Last 7 days</button>
+        <button type="button" class="chip active" onclick="applyPreset('Dec 2026')">This month</button>
+        <button type="button" class="chip" onclick="applyPreset('All')">All time</button>
+      </div>
+      <div class="grid-2">
+        <div class="u-field"><label>From</label><div class="u-row"><input id="cal-from" type="date" value="2026-12-01" /></div></div>
+        <div class="u-field"><label>To</label><div class="u-row"><input id="cal-to" type="date" value="2026-12-31" /></div></div>
+      </div>
+      <button type="button" class="btn-primary" onclick="closeModals();showToast('Date filter applied')">Apply Range</button>
+    </section>
+  </div>
+
+  <script>
+    const CAT_META = {
+      Food: { ico: '🍽️', bg: '#FFF3EE', col: '#FF5C38' },
+      Fuel: { ico: '⛽', bg: '#F3EEFF', col: '#7C3AED' },
+      Shopping: { ico: '🛍️', bg: '#EFF6FF', col: '#0EA5E9' },
+      Entertainment: { ico: '🎬', bg: '#FDF2F8', col: '#EC4899' },
+    };
+    // Demo reference date: Dec 31, 2026
+    // statementGenerated = true means we are PAST statement date & bill is in due!
+    const CARDS = [
+      { id: 'hdfc', bank: 'HDFC BANK', name: 'Millennia Credit', limit: 150000, bg: 'var(--ink)', statementGenerated: true, dueDate: 'Jan 5, 2027', nextStmtDate: 'Jan 20, 2027', paid: false },
+      { id: 'icici', bank: 'ICICI BANK', name: 'Amazon Pay ICICI', limit: 75000, bg: 'var(--prism)', statementGenerated: true, dueDate: 'Jan 2, 2027', nextStmtDate: 'Jan 14, 2027', paid: false },
+      { id: 'axis', bank: 'AXIS BANK', name: 'Ace Credit Card', limit: 60000, bg: '#312E81', statementGenerated: false, dueDate: 'Feb 12, 2027', nextStmtDate: 'Jan 28, 2027', paid: false },
+    ];
+    let txs = [
+      { id: 1, card: 'hdfc', title: 'HPCL Petrol Refill', cat: 'Fuel', amt: 2450, date: '2026-12-18', bill: 'billed' },
+      { id: 2, card: 'hdfc', title: 'Swiggy Dineout', cat: 'Food', amt: 840, date: '2026-12-26', bill: 'unbilled' },
+      { id: 3, card: 'icici', title: 'PVR IMAX Tickets (2)', cat: 'Entertainment', amt: 940, date: '2026-12-11', bill: 'billed' },
+      { id: 4, card: 'icici', title: 'Amazon Electronics', cat: 'Shopping', amt: 580, date: '2026-12-29', bill: 'unbilled' },
+    ];
+    let activeCard = 'hdfc', billFilter = 'all', catFilter = 'All', activeView = 'spends';
+    let editingId = null, selectedId = null, lastTap = { id: null, t: 0 };
+    const fmt = n => '₹' + Math.round(n).toLocaleString('en-IN');
+    const fmtK = n => n >= 100000 ? '₹' + (n/100000).toFixed(2).replace(/\.?0+$/,'') + 'L' : n >= 1000 ? '₹' + (n/1000).toFixed(1).replace(/\.0$/,'') + 'k' : fmt(n);
+
+    function renderAll() {
+      // 1. Card Carousel with Credit Limit + smart Statement/Due label (NO "Stmt" word!)
+      document.getElementById('cc-carousel').innerHTML = CARDS.map(c => {
+        const used = txs.filter(t => t.card === c.id && !(c.paid && t.bill === 'billed')).reduce((a,b) => a + b.amt, 0);
+        const pct = Math.min(100, Math.round((used / c.limit) * 100));
+        const inDue = c.statementGenerated && !c.paid && txs.some(t => t.card === c.id && t.bill === 'billed');
+        // Rule: past statement date & unpaid -> show ONLY due; otherwise -> show ONLY next statement date
+        const dateLine = inDue
+          ? `<span class="due-tag">Due: ${c.dueDate}</span>`
+          : `<span>Next statement: ${c.nextStmtDate}</span>`;
+        return `<article class="cc-card ${c.id === activeCard ? 'active' : ''}" style="background:${c.bg}" onclick="pickCard('${c.id}')">
+          <div class="cc-top"><span>${c.bank}</span><span>${inDue ? 'BILL DUE' : 'ACTIVE'}</span></div>
+          <div>
+            <div class="cc-name">${c.name}</div>
+            <div class="cc-amt">${fmt(used)}</div>
+            <div class="cc-lim-bar"><i style="width:${Math.max(3, pct)}%"></i></div>
+          </div>
+          <div class="cc-foot"><span>Limit ${fmtK(c.limit)}</span>${dateLine}</div>
+        </article>`;
+      }).join('');
+
+      // 2. Multi-Card Bill Due Banner — show ONLY cards whose statement is generated & unpaid!
+      const dueCards = CARDS.filter(c => {
+        const billedAmt = txs.filter(t => t.card === c.id && t.bill === 'billed').reduce((a,b) => a + b.amt, 0);
+        return c.statementGenerated && !c.paid && billedAmt > 0;
+      });
+      const dueStack = document.getElementById('due-stack');
+      if (dueCards.length === 0) {
+        dueStack.classList.add('hidden');
+      } else {
+        dueStack.classList.remove('hidden');
+        dueStack.innerHTML = `<div class="due-stack-head">${dueCards.length === 1 ? 'Statement due' : `${dueCards.length} statements due`}</div>` +
+          dueCards.map(c => {
+            const billedAmt = txs.filter(t => t.card === c.id && t.bill === 'billed').reduce((a,b) => a + b.amt, 0);
+            return `<div class="due-item">
+              <div><b>${c.name} &middot; ${fmt(billedAmt)}</b><span>Due ${c.dueDate}</span></div>
+              <button type="button" class="mark-paid-btn" onclick="markCardPaid('${c.id}')">Mark Paid</button>
+            </div>`;
+          }).join('');
+      }
+
+      // 3. Billed / Unbilled / All Filter Pills (NO Swipes count!)
+      const cardRows = txs.filter(t => t.card === activeCard);
+      const billedTot = cardRows.filter(t => t.bill === 'billed').reduce((a,b) => a + b.amt, 0);
+      const unbilledTot = cardRows.filter(t => t.bill === 'unbilled').reduce((a,b) => a + b.amt, 0);
+      document.getElementById('bf-all').textContent = fmt(billedTot + unbilledTot);
+      document.getElementById('bf-billed').textContent = fmt(billedTot);
+      document.getElementById('bf-unbilled').textContent = fmt(unbilledTot);
+
+      // 4. Filtered Spend List
+      const activeObj = CARDS.find(c => c.id === activeCard);
+      document.getElementById('list-title').textContent = activeObj.name;
+      const shown = cardRows.filter(t =>
+        (billFilter === 'all' || t.bill === billFilter) &&
+        (catFilter === 'All' || t.cat === catFilter)
+      );
+      document.getElementById('spend-list').innerHTML = shown.length ? shown.map(t => {
+        const m = CAT_META[t.cat] || CAT_META.Shopping;
+        return `<button type="button" class="spend-row ${t.id===selectedId?'is-selected':''}" data-id="${t.id}" onclick="handleTap(${t.id})" ondblclick="openTxSheet(${t.id})">
+          <span class="cat-ico" style="background:${m.bg}">${m.ico}</span>
+          <div class="sp-mid">
+            <div class="sp-title">${t.title}</div>
+            <div class="sp-meta"><span>${t.cat}</span><span class="st-pill ${t.bill}">${t.bill==='billed'?'Billed':'Unbilled'}</span></div>
+          </div>
+          <div class="sp-right"><div class="sp-amt">&minus;${fmt(t.amt)}</div><div class="sp-date">${t.date.slice(5)}</div></div>
+        </button>`;
+      }).join('') : '<div style="text-align:center;color:var(--ink-3);font-size:12px;padding:24px">No matching credit card spends.</div>';
+
+      renderCharts();
+    }
+
+    function renderCharts() {
+      const totalUsed = txs.reduce((a,b) => a + b.amt, 0);
+      const totalLim = CARDS.reduce((a,b) => a + b.limit, 0);
+      const utilPct = Math.round((totalUsed / totalLim) * 100);
+      document.getElementById('ch-verdict').innerHTML = `You used <span class="serif-prism">${utilPct}%</span><br />of your limit.`;
+      document.getElementById('ch-used').textContent = fmt(totalUsed);
+      document.getElementById('ch-lim').textContent = fmt(totalLim);
+      document.getElementById('qi-lim').textContent = fmtK(totalLim);
+      document.getElementById('qi-avail').textContent = fmtK(totalLim - totalUsed);
+      const days = new Set(txs.map(t => t.date)).size || 1;
+      document.getElementById('qi-avg').textContent = fmt(totalUsed / days);
+
+      const map = {}; txs.forEach(t => map[t.cat] = (map[t.cat] || 0) + t.amt);
+      const ranked = Object.entries(map).sort((a,b) => b[1] - a[1]);
+      const sum = totalUsed || 1;
+
+      const box = (e, bg, h) => e ? `<div class="tm-box" style="background:${bg};min-height:${h}px"><span>${e[0]} · ${Math.round((e[1]/sum)*100)}%</span><b>${fmt(e[1])}</b></div>` : '';
+      document.getElementById('cc-treemap').innerHTML = `<div class="tm-col">${box(ranked[0],'var(--ink)',136)}</div><div class="tm-col">${box(ranked[1],'var(--prism)',72)}${box(ranked[2],'#0EA5E9',56)}</div>`;
+
+      // Donut arcs
+      document.getElementById('cc-dtot').textContent = fmtK(sum);
+      const cx=56, cy=56, r=40, pt=a=>[cx+r*Math.cos(a), cy+r*Math.sin(a)];
+      let ang=-Math.PI/2, out=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#EFECE5" stroke-width="14"/>`;
+      ranked.forEach(([cat,val])=>{
+        const frac=val/sum, col=(CAT_META[cat]||CAT_META.Shopping).col;
+        const end=ang+frac*Math.PI*2-0.04, [x1,y1]=pt(ang), [x2,y2]=pt(end);
+        out+=`<path d="M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${frac>0.5?1:0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}" fill="none" stroke="${col}" stroke-width="14"/>`;
+        ang+=frac*Math.PI*2;
+      });
+      document.getElementById('cc-donut').innerHTML = out;
+      document.getElementById('cc-legend').innerHTML = ranked.map(([c,v])=>`<div class="lg-row"><span class="lg-dot" style="background:${(CAT_META[c]||CAT_META.Shopping).col}"></span><span class="lg-name">${c}</span><span class="lg-val">${fmt(v)}</span></div>`).join('');
+
+      document.getElementById('limit-bars').innerHTML = CARDS.map(c => {
+        const used = txs.filter(t => t.card === c.id).reduce((a,b)=>a+b.amt,0);
+        const pct = Math.min(100, Math.round((used/c.limit)*100));
+        return `<div class="bar-item"><div class="bar-top"><b>${c.name}</b><span>${fmt(used)} / ${fmtK(c.limit)}</span></div><div class="bar-track"><div class="bar-fill" style="width:${Math.max(2,pct)}%;background:var(--prism)"></div></div></div>`;
+      }).join('');
+    }
+
+    function pickCard(id) { activeCard = id; renderAll(); }
+    function markCardPaid(id) {
+      const c = CARDS.find(x => x.id === id); if (!c) return;
+      c.paid = true;
+      renderAll();
+      showToast(`${c.name} marked paid`);
+    }
+    function setBillFilter(f, btn) { billFilter = f; document.querySelectorAll('.bf-pill').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderAll(); }
+    function setCat(c, btn) { catFilter = c; document.querySelectorAll('#cat-chips .fchip').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderAll(); }
+    function handleTap(id) {
+      const now = Date.now();
+      if (lastTap.id === id && now - lastTap.t < 340) { lastTap={id:null,t:0}; openTxSheet(id); return; }
+      lastTap={id,t:now}; selectedId=id;
+      document.querySelectorAll('.spend-row').forEach(r=>r.classList.toggle('is-selected', Number(r.dataset.id)===id));
+    }
+    function toggleCharts() {
+      activeView = activeView === 'spends' ? 'charts' : 'spends';
+      document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+      document.getElementById('view-' + activeView).classList.add('active');
+      document.getElementById('fab-add').style.display = activeView === 'charts' ? 'none' : 'inline-flex';
+      document.getElementById('fab-ic').innerHTML = activeView === 'charts'
+        ? '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>'
+        : '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>';
+    }
+    function pickMonth(btn, lbl) { btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); showToast('Showing ' + lbl); }
+    function applyPreset(lbl) { document.getElementById('cal-lbl').textContent = lbl==='Dec 2026'?'Range':lbl; closeModals(); showToast('Preset: '+lbl); }
+    function openModal(id) { closeModals(); document.getElementById('scrim').classList.add('open'); document.getElementById('sheet-'+id).classList.add('open'); }
+    function closeModals() { document.getElementById('scrim').classList.remove('open'); document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); }
+    function openTxSheet(id) {
+      editingId = id;
+      const t = id ? txs.find(x=>x.id===id) : null;
+      document.getElementById('tx-title').textContent = t ? 'Edit Spend' : 'Add Credit Card Spend';
+      document.getElementById('btn-del-tx').classList.toggle('hidden', !t);
+      document.getElementById('tx-desc').value = t ? t.title : '';
+      document.getElementById('tx-amt').value = t ? t.amt : '';
+      document.getElementById('tx-date').value = t ? t.date : '2026-12-31';
+      document.getElementById('tx-cat').value = t ? t.cat : 'Food';
+      document.getElementById('tx-bill').value = t ? t.bill : 'unbilled';
+      openModal('tx');
+    }
+    function saveTx(e) {
+      e.preventDefault();
+      const obj = { id: editingId || Date.now(), card: activeCard, title: document.getElementById('tx-desc').value.trim(), cat: document.getElementById('tx-cat').value, amt: parseFloat(document.getElementById('tx-amt').value), date: document.getElementById('tx-date').value, bill: document.getElementById('tx-bill').value };
+      if (editingId) { const i=txs.findIndex(x=>x.id===editingId); txs[i]=obj; showToast('Updated'); }
+      else { txs.unshift(obj); showToast('Added'); }
+      renderAll(); closeModals();
+    }
+    function deleteTx() { txs = txs.filter(x=>x.id!==editingId); renderAll(); closeModals(); showToast('Deleted'); }
+    function showToast(msg) { const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(window._t); window._t=setTimeout(()=>t.classList.remove('show'), 2100); }
+
+    renderAll();
+  </script>
+</body>
+</html>
