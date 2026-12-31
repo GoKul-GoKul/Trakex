@@ -26,6 +26,15 @@
   --shadow-card: 0 12px 30px rgba(11, 13, 16, 0.06);
   --shadow-float: 0 16px 36px rgba(11, 13, 16, 0.18);
   --shadow-prism: 0 14px 28px rgba(124, 58, 237, 0.28);
+  --dock-safe-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+}
+
+/* Android edge-to-edge / 3-button nav fallback where env(safe-area-inset-bottom) reports 0px */
+html.is-android-pwa {
+  --dock-safe-bottom: max(54px, env(safe-area-inset-bottom, 0px));
+}
+html.is-android-browser {
+  --dock-safe-bottom: max(22px, env(safe-area-inset-bottom, 0px));
 }
 
 * {
@@ -807,6 +816,19 @@ button {
   border-radius: 10px;
   cursor: pointer;
   margin-top: 2px;
+}
+
+/* Unified safe-area docked footer & FAB clearance (Android + Samsung + iOS) */
+.dock-footer {
+  flex-shrink: 0;
+  padding: 8px 16px var(--dock-safe-bottom) !important;
+  position: relative;
+  z-index: 14;
+  background: var(--bg);
+}
+.fab-left,
+.fab-add {
+  bottom: calc(66px + var(--dock-safe-bottom)) !important;
 }
 
 /* Smooth tactile animations shared across views */

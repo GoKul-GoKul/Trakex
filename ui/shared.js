@@ -8,6 +8,12 @@ if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
   }, { once: true });
 }
 
+// Detect Android Chrome / Samsung Internet so the Trakex | Tripex dock stays above the home button
+if (typeof document !== "undefined" && /Android/i.test(navigator.userAgent || "")) {
+  const isStandalone = window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true;
+  document.documentElement.classList.add(isStandalone ? "is-android-pwa" : "is-android-browser");
+}
+
 export function escapeHtml(str) {
   return String(str ?? "")
     .replace(/&/g, "&amp;")
