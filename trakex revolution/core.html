@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
   <style>
     /* Bigger tactile Cycles button on Wallet Stack Card 2 */
     .w-cycles-btn {
@@ -512,7 +512,7 @@
           <label for="new-cat-inp">New Category (auto-color)</label>
           <div class="u-row"><input id="new-cat-inp" type="text" placeholder="e.g. Fitness" /><button type="button" class="u-act" onclick="addNewCategory()">Add</button></div>
         </div>
-        <div class="u-field"><label>Payment Mode</label><div class="chips" style="margin-top:4px">
+        <div class="u-field" id="pm-row"><label>Payment Mode</label><div class="chips" style="margin-top:4px">
           <button type="button" class="chip" data-pm="Cash" onclick="pickPm('Cash')">Cash</button>
           <button type="button" class="chip active" data-pm="UPI" onclick="pickPm('UPI')">UPI</button>
           <button type="button" class="chip" data-pm="HDFC CC" onclick="pickPm('HDFC CC')">Card</button>
@@ -730,10 +730,17 @@
     }
     function setTxType(tp) {
       txType = tp;
-      document.getElementById('amt-hero').classList.toggle('is-credit', tp==='credit');
-      document.getElementById('amt-lbl').textContent = tp==='credit' ? 'INCOME · MONEY RECEIVED' : 'EXPENSE · MONEY SPENT';
+      const isCredit = tp === 'credit';
+      document.getElementById('amt-hero').classList.toggle('is-credit', isCredit);
+      document.getElementById('amt-lbl').textContent = isCredit ? 'INCOME · MONEY RECEIVED' : 'EXPENSE · MONEY SPENT';
       document.getElementById('tb-deb').classList.toggle('active', tp==='debit');
-      document.getElementById('tb-cre').classList.toggle('active', tp==='credit');
+      document.getElementById('tb-cre').classList.toggle('active', isCredit);
+      document.getElementById('pm-row').classList.toggle('hidden', isCredit);
+      if (isCredit) {
+        document.getElementById('card-pick-row').classList.add('hidden');
+      } else {
+        document.getElementById('card-pick-row').classList.toggle('hidden', !txPm.includes('CC'));
+      }
     }
     function pickPm(pm) {
       txPm = pm;
@@ -753,7 +760,9 @@
       e.preventDefault();
       const amt=parseFloat(document.getElementById('tx-amt').value), title=document.getElementById('tx-desc').value.trim();
       const date=document.getElementById('tx-date').value, cat=document.getElementById('tx-cat').value;
-      const mode=txPm.includes('CC')?document.getElementById('tx-card').value:txPm;
+      const mode = txType === 'credit'
+        ? 'Income'
+        : (txPm.includes('CC') ? document.getElementById('tx-card').value : txPm);
       if (editingId) { const i=txs.findIndex(x=>x.id===editingId); txs[i]={id:editingId,title,cat,mode,type:txType,amt,date}; showToast('Updated ✓'); }
       else { txs.unshift({id:Date.now(),title,cat,mode,type:txType,amt,date}); showToast('Added ✓'); }
       renderAll(); closeModals();

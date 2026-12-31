@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F5F1" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Trakex" />
+  <title>Trakex — Daily Spends &amp; Charts</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg?v=8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
+  <style>
+    .hi-sub {
+      padding: 0 20px 6px; margin-top: -6px;
+      font-size: 13px; font-weight: 700; color: var(--ink-2);
+      position: relative; z-index: 4; flex-shrink: 0;
+    }
+    .hi-sub b { color: var(--ink); font-weight: 800; }
+
+    /* Bigger tactile Cycles button on Wallet Stack Card 2 */
+    .w-cycles-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.94); color: var(--ink);
+      text-decoration: none; font-size: 12px; font-weight: 800;
+      box-shadow: 0 6px 16px rgba(11, 13, 16, 0.16);
+      transition: transform 0.14s ease;
+    }
+    .w-cycles-btn:active { transform: scale(0.95); }
+    .w-cycles-btn svg { display: block; }
+
+    /* Full-Year Month Scrubber */
+    .scrubber {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 0 16px 10px; flex-shrink: 0; position: relative; z-index: 4;
+    }
+    .scrub-months { display: flex; align-items: center; gap: 12px; overflow-x: auto; scrollbar-width: none; }
+    .scrub-months::-webkit-scrollbar { display: none; }
+    .sm-btn {
+      border: none; background: none; font-family: inherit; white-space: nowrap;
+      font-size: 11.5px; font-weight: 700; color: var(--ink-3); cursor: pointer;
+      position: relative; padding: 4px 0; transition: color 0.16s ease; flex-shrink: 0;
+    }
+    .sm-btn.active { color: var(--ink); font-weight: 800; }
+    .sm-btn.active::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2.5px;
+      border-radius: 999px; background: var(--prism);
+    }
+    .cal-pill {
+      display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+      padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line);
+      background: var(--paper); color: var(--ink); font-family: inherit;
+      font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+
+    /* Locked Viewport Inner Scroll */
+    .core-scroll {
+      flex: 1; min-height: 0; overflow: hidden;
+      padding: 0 16px; display: flex; flex-direction: column;
+      position: relative; z-index: 3;
+    }
+    .view { display: none; flex: 1; min-height: 0; overflow: hidden; flex-direction: column; gap: 10px; }
+    .view.active { display: flex; animation: fadeUp 0.22s cubic-bezier(0.22,1,0.36,1); }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* VIEW 1: WALLET STACK HOME */
+    .w-deck-wrap { position: relative; flex-shrink: 0; }
+    .w-deck { position: relative; height: 158px; cursor: pointer; }
+    .w-card {
+      position: absolute; inset: 0; border-radius: 26px; padding: 17px 19px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      user-select: none;
+      transition: transform 0.38s cubic-bezier(0.22,1,0.36,1), opacity 0.3s ease, box-shadow 0.3s ease;
+    }
+    .w-card.front { z-index: 3; transform: translateY(0) scale(1); opacity: 1; box-shadow: 0 18px 34px rgba(11,13,16,0.14); }
+    .w-card.mid { z-index: 2; transform: translateY(11px) scale(0.94); opacity: 1; }
+    .w-card.back { z-index: 1; transform: translateY(22px) scale(0.88); opacity: 1; }
+    .w-card:not(.front) > * { opacity: 0; pointer-events: none; transition: opacity 0.16s ease; }
+    .w-card.front > * { opacity: 1; transition: opacity 0.22s ease 0.06s; }
+    .w-obs { background: var(--ink); color: #fff; }
+    .w-pri { background: var(--prism); color: #fff; }
+    .w-pap { background: var(--paper); color: var(--ink); border: 1px solid var(--line); }
+    .w-top { display: flex; justify-content: space-between; font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+    .w-big { font-size: 29px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+    .w-meta { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 700; }
+    .w-meter { height: 5px; border-radius: 999px; background: rgba(255,255,255,0.18); overflow: hidden; margin-top: 6px; }
+    .w-meter i { display: block; height: 100%; background: var(--prism); border-radius: 999px; transition: width 0.3s ease; }
+    .w-dots { display: flex; justify-content: center; gap: 5px; margin-top: 26px; }
+    .w-dots button { border: none; width: 6px; height: 6px; border-radius: 999px; background: rgba(11,13,16,0.18); padding: 0; cursor: pointer; transition: all 0.2s; }
+    .w-dots button.active { width: 20px; background: var(--ink); }
+
+    .tray {
+      flex: 1; min-height: 0; overflow: hidden;
+      background: var(--paper); border: 1px solid var(--line);
+      border-radius: 26px 26px 20px 20px;
+      padding: 12px 12px 0;
+      display: flex; flex-direction: column; gap: 8px;
+      box-shadow: 0 -6px 24px rgba(11,13,16,0.04);
+    }
+    .sec-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; flex-shrink: 0; }
+    .sec-head h2 { font-size: 15.5px; font-weight: 800; letter-spacing: -0.025em; display: flex; align-items: center; gap: 6px; }
+    .cnt-pill { font-size: 10px; font-weight: 800; background: var(--sand); color: var(--ink-2); padding: 2px 7px; border-radius: 999px; }
+    .sec-head .hint { font-size: 10px; color: var(--ink-3); font-weight: 700; }
+
+    .spend-list {
+      flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+      -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+      display: flex; flex-direction: column; gap: 7px;
+      padding-bottom: 66px; scrollbar-width: none;
+    }
+    .spend-list::-webkit-scrollbar { display: none; }
+
+    .spend-row {
+      display: flex; align-items: center; gap: 11px; width: 100%; text-align: left;
+      padding: 10px 12px; border-radius: 17px; border: 1.5px solid transparent;
+      background: var(--bg); cursor: pointer; font-family: inherit;
+      flex-shrink: 0; user-select: none;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .spend-row:active { transform: scale(0.985); }
+    .spend-row.is-selected { border-color: var(--violet) !important; box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12); }
+    .cat-ico { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; font-size: 15px; }
+    .sp-mid { flex: 1; min-width: 0; }
+    .sp-title { font-size: 13px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sp-meta { font-size: 10px; color: var(--ink-3); font-weight: 600; margin-top: 2px; display: flex; gap: 5px; align-items: center; }
+    .mode-dot { padding: 1px 6px; border-radius: 999px; background: var(--sand); color: var(--ink-2); font-size: 9px; font-weight: 700; }
+    .mode-dot.cc { background: var(--warn-bg); color: var(--warn); }
+    .sp-right { text-align: right; flex-shrink: 0; }
+    .sp-amt { font-size: 13.5px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .sp-amt.cr { color: var(--credit); }
+    .sp-amt.db { color: var(--debit); }
+    .sp-date { font-size: 9.5px; color: var(--ink-3); font-weight: 600; margin-top: 2px; }
+
+    /* VIEW 2: MONEY RADAR CHARTS */
+    #view-charts {
+      overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain; padding-bottom: 118px; gap: 11px; scrollbar-width: none;
+    }
+    #view-charts::-webkit-scrollbar { display: none; }
+
+    .card {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 22px;
+      padding: 15px; display: flex; flex-direction: column; gap: 11px;
+      box-shadow: 0 6px 20px rgba(11,13,16,0.035);
+    }
+    .verdict {
+      background: linear-gradient(145deg, #FFFFFF 0%, #FAF8F4 55%, #EFEAFF 100%);
+      border: 1px solid var(--line); border-radius: 24px; padding: 17px 16px;
+      min-height: 186px; display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: 0 10px 26px rgba(11,13,16,0.04);
+    }
+    .verdict h3 { font-size: 28px; font-weight: 800; line-height: 1.05; letter-spacing: -0.04em; margin-top: 4px; }
+    .verdict p { font-size: 12px; color: var(--ink-2); line-height: 1.45; margin-top: 6px; }
+    .burn-face {
+      background: var(--ink); color: #fff; border-color: var(--ink);
+      min-height: 186px; justify-content: space-between; border-radius: 24px;
+    }
+    .burn-face .flip-hint { color: #C4B5FD; background: rgba(255,255,255,0.1); }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .card-head h3 { font-size: 14px; font-weight: 800; letter-spacing: -0.02em; }
+    .save-pill { padding: 4px 9px; border-radius: 999px; font-size: 10px; font-weight: 800; background: var(--credit-bg); color: var(--credit); }
+    .warn-pill { padding: 4px 9px; border-radius: 999px; font-size: 10px; font-weight: 800; background: rgba(255,92,56,0.12); color: var(--coral); }
+    .mini-seg { display: flex; gap: 2px; background: var(--sand); padding: 3px; border-radius: 999px; }
+    .mini-seg button { border: none; background: transparent; padding: 5px 10px; border-radius: 999px; font-family: inherit; font-size: 10.5px; font-weight: 700; color: var(--ink-2); cursor: pointer; }
+    .mini-seg button.active { background: var(--ink); color: #fff; }
+
+    .treemap { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 7px; }
+    .tm-col { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    .tm-box { border-radius: 16px; padding: 11px 12px; color: #fff; display: flex; flex-direction: column; justify-content: space-between; }
+    .tm-box span { font-size: 9.5px; font-weight: 800; opacity: 0.85; letter-spacing: 0.05em; text-transform: uppercase; }
+    .tm-box b { font-size: 17px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+
+    .pie-layout { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 12px; align-items: center; }
+    .donut-wrap { position: relative; width: 116px; height: 116px; }
+    .donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+    .donut-center b { font-size: 16px; font-weight: 800; }
+    .donut-center span { font-size: 9px; color: var(--ink-3); font-weight: 700; }
+    .legend { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    .lg-row { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+    .lg-dot { width: 8.5px; height: 8.5px; border-radius: 50%; flex-shrink: 0; }
+    .lg-name { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lg-val { font-weight: 800; font-variant-numeric: tabular-nums; }
+    .lg-pct { font-size: 9.5px; color: var(--ink-3); width: 26px; text-align: right; }
+
+    .wk-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+    .wk-card { background: var(--bg); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 3px; }
+    .wk-card span { font-size: 9.5px; font-weight: 800; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.04em; }
+    .wk-card b { font-size: 19px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+    .wk-card small { font-size: 10px; color: var(--ink-2); font-weight: 600; }
+
+    .insight-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .ipill { background: var(--bg); border-radius: 13px; padding: 9px; }
+    .ipill span { display: block; font-size: 9px; font-weight: 700; color: var(--ink-3); }
+    .ipill b { display: block; font-size: 12.5px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    /* Amount Hero in Sheet */
+    .amt-hero { padding: 13px; border-radius: 20px; background: var(--debit-bg); border: 1px solid rgba(225,29,72,0.18); display: flex; flex-direction: column; gap: 6px; }
+    .amt-hero.is-credit { background: var(--credit-bg); border-color: rgba(5,150,105,0.22); }
+    .amt-top { display: flex; justify-content: space-between; align-items: center; }
+    .amt-top span { font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em; color: var(--debit); }
+    .amt-hero.is-credit .amt-top span { color: var(--credit); }
+    .type-tgl { display: flex; gap: 3px; background: var(--paper); padding: 3px; border-radius: 10px; }
+    .type-tgl button { border: none; background: transparent; padding: 5px 10px; border-radius: 7px; font-family: inherit; font-size: 10.5px; font-weight: 800; color: var(--ink-2); cursor: pointer; }
+    .type-tgl button.active.deb { background: var(--debit); color: #fff; }
+    .type-tgl button.active.cre { background: var(--credit); color: #fff; }
+    .amt-input-row { display: flex; align-items: baseline; gap: 6px; min-width: 0; width: 100%; }
+    .amt-input-row b { font-size: 26px; font-weight: 800; flex-shrink: 0; }
+    .amt-input-row input { flex: 1; min-width: 0; width: 100%; border: none; outline: none; background: transparent; font-family: inherit; font-size: 30px; font-weight: 800; letter-spacing: -0.04em; color: var(--ink); }
+
+    /* FABs & Docked Footer */
+    .fab-left {
+      position: absolute; left: 16px; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 12;
+      width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line);
+      background: var(--paper); color: var(--ink); display: grid; place-items: center;
+      cursor: pointer; box-shadow: 0 10px 24px rgba(11,13,16,0.12);
+    }
+    .fab-add {
+      position: absolute; right: 16px; bottom: calc(75px + env(safe-area-inset-bottom)); z-index: 12;
+      width: 52px; height: 52px; border-radius: 50%; border: none;
+      background: var(--prism); color: #fff; display: grid; place-items: center;
+      cursor: pointer; box-shadow: var(--shadow-prism);
+    }
+    .dock-footer { flex-shrink: 0; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); position: relative; z-index: 14; }
+    .bottom-nav {
+      background: rgba(11,13,16,0.94); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-radius: 999px; padding: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      box-shadow: var(--shadow-float);
+    }
+    .nav-tab {
+      border: none; background: transparent; color: rgba(255,255,255,0.68); min-height: 42px;
+      border-radius: 999px; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; text-decoration: none;
+    }
+    .nav-tab.active { background: var(--paper); color: var(--ink); }
+  </style>
+</head>
+<body>
+  <div class="device" id="device">
+    <div class="wash"></div>
+    <div class="toast" id="toast"></div>
+
+    <!-- CLEAN TOP BAR (icon-only Account + Logout) -->
+    <header class="topbar">
+      <a class="brand" href="#spends" id="brand-home">
+        <span class="mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 64 64" fill="none">
+            <polygon points="8,28 18,15 37,15 27,28" fill="#FFFFFF" />
+            <polygon points="26,33 36,24 36,48 26,57" fill="#FFFFFF" />
+            <path d="M26,45 C26,34.5 27.2,30.5 32.5,25.2 L42,15.7 L37,10.7 L56,7.5 L52.8,26.5 L47.8,21.5 L36.8,32.5 C31.8,37.5 28.4,40.2 26,45 Z" fill="#FF8C42" />
+          </svg>
+        </span>
+        Trakex
+      </a>
+      <div class="hdr-actions">
+        <a class="icon-circle" href="./account.html" title="My Account" aria-label="My Account">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+        </a>
+        <a class="icon-circle" href="#" id="btn-signout" title="Sign out" aria-label="Sign out">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+        </a>
+      </div>
+    </header>
+
+    <div class="hi-sub" id="hi-greeting">Hi there</div>
+
+    <!-- MONTH SELECTOR -->
+    <div class="scrubber" id="period-bar">
+      <div class="scrub-months" id="scrub-months"></div>
+      <button class="cal-pill" type="button" id="btn-open-cal">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+        <span id="cal-lbl">Range</span>
+      </button>
+    </div>
+
+    <main class="core-scroll">
+      <div id="core-notice" class="ui-notice"></div>
+
+      <!-- VIEW 1: WALLET STACK HOME (EXACT REVOLUTION DESIGN) -->
+      <section class="view active" id="view-spends">
+        <div class="w-deck-wrap">
+          <div class="w-deck" id="w-deck">
+            <article class="w-card w-obs front" id="wc-0">
+              <div class="w-top"><span>Net Cashflow</span><span id="w-month">—</span></div>
+              <div>
+                <div class="w-big" id="b-net">₹0</div>
+                <div class="w-meter"><i id="b-meter" style="width:0%"></i></div>
+              </div>
+              <div class="w-meta"><span id="b-inc" style="color:#6EE7B7">↑ ₹0</span><span id="b-exp" style="color:#FDA4AF">↓ ₹0</span><span>Flip &rarr;</span></div>
+            </article>
+            <article class="w-card w-pri mid" id="wc-1">
+              <div class="w-top"><span>Credit Card Spends</span><span id="b-cc-tag">CURRENT</span></div>
+              <div class="w-big" id="b-cc">₹0</div>
+              <div class="w-meta">
+                <span id="b-cc-name">Credit Cards</span>
+                <a class="w-cycles-btn" href="./credit-cards.html" id="btn-cycles">
+                  <span>Cycles</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+                </a>
+              </div>
+            </article>
+            <article class="w-card w-pap back" id="wc-2">
+              <div class="w-top"><span>Daily Pace</span><span style="color:var(--violet)">INSIGHT</span></div>
+              <div class="w-big" id="b-avg">₹0</div>
+              <div class="w-meta"><span>Avg per spend day</span><span style="color:var(--credit)" id="b-rate">0% saved</span></div>
+            </article>
+          </div>
+          <div class="w-dots" id="wc-dots">
+            <button class="active" type="button" data-deck="0" aria-label="Cashflow card"></button>
+            <button type="button" data-deck="1" aria-label="Credit card"></button>
+            <button type="button" data-deck="2" aria-label="Insights card"></button>
+          </div>
+        </div>
+
+        <div class="tray">
+          <div class="sec-head">
+            <h2>Latest Spends <span class="cnt-pill" id="b-cnt">0</span></h2>
+            <span class="hint">Double-tap to edit</span>
+          </div>
+          <!-- Multi-select capsule category chips + "All categories" dropdown -->
+          <div class="cat-filter-row" id="core-cat-bar"></div>
+          <div class="spend-list" id="list-b">
+            <div style="text-align:center;color:var(--ink-3);font-size:12px;padding:24px">Loading your spends…</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: MONEY RADAR CHARTS (EXACT REVOLUTION DESIGN) -->
+      <section class="view" id="view-charts">
+        <!-- 1. Flippable Monthly Verdict <-> Burn Curve -->
+        <div class="flip-shell" id="flip-verdict">
+          <div class="flip-inner">
+            <div class="flip-face verdict">
+              <div class="card-head">
+                <span style="font-size:9.5px;font-weight:800;letter-spacing:0.08em;color:var(--violet);text-transform:uppercase">Monthly Verdict</span>
+                <span class="flip-hint">Flip: Burn curve &#8635;</span>
+              </div>
+              <div>
+                <h3>You kept <span class="serif-prism" id="v-pct">0%</span><br />this month.</h3>
+                <p id="v-note">Add spends or income to see your monthly insight.</p>
+              </div>
+              <div style="display:flex;gap:14px;font-size:11px;font-weight:700;color:var(--ink-2)">
+                <span>In <b id="v-in" style="color:var(--credit)">₹0</b></span>
+                <span>Out <b id="v-out" style="color:var(--debit)">₹0</b></span>
+                <span>Net <b id="v-net" style="color:var(--ink)">₹0</b></span>
+              </div>
+            </div>
+
+            <div class="flip-face flip-back card burn-face">
+              <div class="card-head">
+                <div>
+                  <h3 style="color:#fff">Cumulative Burn Curve</h3>
+                  <span style="font-size:10px;color:rgba(255,255,255,0.62)">Daily spend buildup</span>
+                </div>
+                <span class="flip-hint">Verdict &#8635;</span>
+              </div>
+              <svg id="burn-svg" width="100%" height="94" viewBox="0 0 320 94" fill="none"></svg>
+              <div style="display:flex;justify-content:space-between;font-size:10.5px;color:rgba(255,255,255,0.75)">
+                <span>Spent: <b style="color:#fff" id="c1-spent">₹0</b></span>
+                <span id="c1-pace" style="color:#6EE7B7;font-weight:800">Active month</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Flippable Category Weight (Treemap) <-> Pie Donut Chart -->
+        <div class="flip-shell" id="flip-cat">
+          <div class="flip-inner">
+            <div class="flip-face card">
+              <div class="card-head">
+                <h3>Category Weight</h3>
+                <span class="flip-hint">Flip: Pie chart &#8635;</span>
+              </div>
+              <div class="treemap" id="treemap"></div>
+            </div>
+
+            <div class="flip-face flip-back card">
+              <div class="card-head">
+                <h3>By Category</h3>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <div class="mini-seg" id="pie-seg">
+                    <button class="active" type="button" data-pie="debit">Exp</button>
+                    <button type="button" data-pie="credit">Inc</button>
+                  </div>
+                  <span class="flip-hint">Weight &#8635;</span>
+                </div>
+              </div>
+              <div class="pie-layout">
+                <div class="donut-wrap">
+                  <svg id="donut-svg" width="116" height="116" viewBox="0 0 116 116"></svg>
+                  <div class="donut-center"><b id="donut-total">₹0</b><span id="donut-sub">Spent</span></div>
+                </div>
+                <div class="legend" id="donut-legend"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Weekday vs Weekend -->
+        <div class="card">
+          <div class="card-head">
+            <h3>Weekday vs Weekend</h3>
+            <span class="warn-pill">Spend habit</span>
+          </div>
+          <div class="wk-split">
+            <div class="wk-card">
+              <span>Weekdays (Mon–Fri)</span>
+              <b id="wk-day">₹0</b>
+              <small id="wk-day-avg">Avg ₹0 / spend day</small>
+            </div>
+            <div class="wk-card" style="background:var(--warn-bg)">
+              <span style="color:var(--warn)">Weekends (Sat–Sun)</span>
+              <b id="wk-end" style="color:var(--warn)">₹0</b>
+              <small id="wk-end-avg">Avg ₹0 / spend day</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compact Key Insights -->
+        <div class="card">
+          <div class="card-head"><h3>Quick Insights</h3><span class="save-pill">Only spend days avg</span></div>
+          <div class="insight-grid">
+            <div class="ipill"><span>Avg / Spend Day</span><b id="ins-avg">₹0</b></div>
+            <div class="ipill"><span>Zero-Spend Days</span><b id="ins-zero">0</b></div>
+            <div class="ipill"><span>Transactions</span><b id="ins-cnt">0</b></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FABs -->
+    <button class="fab-left" id="fab-toggle" type="button" aria-label="Toggle Charts">
+      <svg id="fab-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+    </button>
+    <button class="fab-add" id="fab-add" type="button" aria-label="Add spend">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+
+    <!-- DOCKED BOTTOM NAV -->
+    <div class="dock-footer">
+      <nav class="bottom-nav" aria-label="Main sections">
+        <a class="nav-tab active" href="./core.html">Trakex</a>
+        <a class="nav-tab" href="./tripex.html">Tripex</a>
+      </nav>
+    </div>
+
+    <!-- MODALS -->
+    <div class="scrim" id="scrim"></div>
+
+    <section class="sheet" id="sheet-tx" role="dialog" aria-modal="true" aria-labelledby="tx-title">
+      <div class="grabber"></div>
+      <div class="sh-head"><h2 id="tx-title">Add Spend</h2><button class="sh-close" type="button" data-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+      <form id="form-tx" style="display:flex;flex-direction:column;gap:13px;width:100%;min-width:0">
+        <div id="tx-err" class="ui-notice ui-notice--error"></div>
+        <div class="amt-hero" id="amt-hero">
+          <div class="amt-top">
+            <span id="amt-lbl">EXPENSE &middot; MONEY SPENT</span>
+            <div class="type-tgl">
+              <button type="button" class="active deb" id="tb-deb">&minus; Expense</button>
+              <button type="button" class="cre" id="tb-cre">+ Income</button>
+            </div>
+          </div>
+          <div class="amt-input-row"><b>₹</b><input id="tx-amt" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" required /></div>
+        </div>
+        <div class="u-field"><label for="tx-desc">Description</label><div class="u-row"><input id="tx-desc" type="text" maxlength="160" placeholder="e.g. Lunch, Petrol, Salary" required /></div></div>
+        <div class="grid-2">
+          <div class="u-field"><label for="tx-date">Date</label><div class="u-row"><input id="tx-date" type="date" required /></div></div>
+          <div class="u-field"><label for="tx-cat">Category</label><div class="u-row"><select id="tx-cat" required></select></div></div>
+        </div>
+        <div class="u-field hidden" id="new-cat-row">
+          <label for="new-cat-inp">New Category (auto-color)</label>
+          <div class="u-row"><input id="new-cat-inp" type="text" maxlength="40" placeholder="e.g. Fitness" /><button type="button" class="u-act" id="btn-add-cat">Add</button></div>
+        </div>
+        <div class="u-field" id="pm-row"><label>Payment Mode</label><div class="chips" style="margin-top:4px">
+          <button type="button" class="chip" data-pm="cash">Cash</button>
+          <button type="button" class="chip active" data-pm="upi">UPI</button>
+          <button type="button" class="chip" data-pm="card">Card</button>
+        </div></div>
+        <div class="u-field hidden" id="card-pick-row"><label for="tx-card">Select Card</label><div class="u-row"><select id="tx-card"></select></div></div>
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button type="button" class="btn-soft hidden" id="btn-del-tx" style="width:auto;padding:0 18px;background:var(--debit-bg);color:var(--debit)">Delete</button>
+          <button type="submit" class="btn-primary prism" id="btn-save-tx">Save Spend &rarr;</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="sheet" id="sheet-cal" role="dialog" aria-modal="true" aria-labelledby="cal-title">
+      <div class="grabber"></div>
+      <div class="sh-head"><h2 id="cal-title">Date Range</h2><button class="sh-close" type="button" data-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+      <div class="chips" id="cal-presets">
+        <button type="button" class="chip" data-preset="today">Today</button>
+        <button type="button" class="chip" data-preset="7d">Last 7 days</button>
+        <button type="button" class="chip active" data-preset="month">This month</button>
+      </div>
+      <div class="grid-2">
+        <div class="u-field"><label for="cal-from">From</label><div class="u-row"><input id="cal-from" type="date" /></div></div>
+        <div class="u-field"><label for="cal-to">To</label><div class="u-row"><input id="cal-to" type="date" /></div></div>
+      </div>
+      <button type="button" class="btn-primary" id="btn-apply-range">Apply Range</button>
+    </section>
+  </div>
+
+  <script type="module">
+    import { fetchUserCards } from "../js/accounts.js?v=32";
+    import { getClient } from "../js/auth.js?v=58";
+    import {
+      fetchSnapshot,
+      formatDisplayDate,
+      formatINR,
+      formatINRCompact,
+      getMonthBoundsFromKey,
+      getMonthKey,
+      getOrCreateCategory,
+      toISODate
+    } from "../js/trakex.js?v=65";
+    import {
+      bindMultiCatBar,
+      buildDonutSvg,
+      buildTreemapHtml,
+      escapeHtml,
+      getCategoryVisual,
+      hydrateTopbar,
+      renderMultiCatBar,
+      requireAuth,
+      setNotice,
+      showToast
+    } from "./shared.js?v=68";
+
+    const ADD_NEW_CAT = "__ADD_NEW__";
+    let activeMonthKey = getMonthKey(new Date());
+    let customRange = null; // { start, end }
+    let snapshot = null;
+    let txs = [];
+    let categories = [];
+    let userCards = [];
+    let editingId = null, selectedId = null, lastTap = { id: null, time: 0 };
+    let txType = "debit", txPm = "upi", activeView = "spends", pieMode = "debit";
+    let deckIdx = 0;
+    let loadSeq = 0;
+    const selectedCats = new Set();
+
+    const scrim = document.getElementById("scrim");
+    function openModal(id) { closeModals(); scrim.classList.add("open"); document.getElementById("sheet-" + id).classList.add("open"); }
+    function closeModals() { scrim.classList.remove("open"); document.querySelectorAll(".sheet").forEach((s) => s.classList.remove("open")); }
+    scrim.addEventListener("click", closeModals);
+    document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", closeModals));
+
+    function setDeck(idx) {
+      deckIdx = idx;
+      const cls = ["front", "mid", "back"];
+      for (let k = 0; k < 3; k++) {
+        const el = document.getElementById("wc-" + k);
+        el.classList.remove(...cls);
+        el.classList.add(cls[(k - idx + 3) % 3]);
+      }
+      document.querySelectorAll("#wc-dots button").forEach((b, i) => b.classList.toggle("active", i === idx));
+    }
+    document.getElementById("w-deck").addEventListener("click", (e) => {
+      if (e.target.closest("#btn-cycles")) return;
+      setDeck((deckIdx + 1) % 3);
+    });
+    document.querySelectorAll("#wc-dots button").forEach((b) => b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setDeck(Number(b.dataset.deck));
+    }));
+    document.getElementById("flip-verdict").addEventListener("click", (e) => e.currentTarget.classList.toggle("is-flipped"));
+    document.getElementById("flip-cat").addEventListener("click", (e) => {
+      if (e.target.closest("#pie-seg")) return;
+      e.currentTarget.classList.toggle("is-flipped");
+    });
+
+    function monthLabel(mk) {
+      const [y, m] = mk.split("-").map(Number);
+      return new Date(y, m - 1, 1).toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+    }
+
+    function renderScrubber() {
+      const now = new Date();
+      const keys = [];
+      for (let i = -2; i <= 0; i++) {
+        keys.push(getMonthKey(new Date(now.getFullYear(), now.getMonth() + i, 1)));
+      }
+      if (!keys.includes(activeMonthKey)) keys.push(activeMonthKey);
+      document.getElementById("scrub-months").innerHTML = keys.map((mk) =>
+        `<button type="button" class="sm-btn ${mk === activeMonthKey && !customRange ? "active" : ""}" data-mk="${mk}">${escapeHtml(monthLabel(mk))}</button>`
+      ).join("");
+      document.getElementById("cal-lbl").textContent = customRange ? `${formatDisplayDate(customRange.start).replace(/\s\d{4}$/, "")}–${formatDisplayDate(customRange.end).replace(/\s\d{4}$/, "")}` : "Range";
+    }
+
+    async function loadMonth() {
+      const seq = ++loadSeq;
+      const notice = document.getElementById("core-notice");
+      setNotice(notice, "");
+      try {
+        const bounds = customRange ? { startDate: customRange.start, endDate: customRange.end } : getMonthBoundsFromKey(activeMonthKey);
+        const snap = await fetchSnapshot(bounds.startDate, bounds.endDate);
+        if (seq !== loadSeq) return; // Ignore stale out-of-order response
+        snapshot = snap;
+        txs = Array.isArray(snap?.transactions) ? snap.transactions : [];
+        categories = Array.isArray(snap?.categories) ? snap.categories : [];
+        renderScrubber();
+        renderAll();
+      } catch (err) {
+        if (seq !== loadSeq) return;
+        setNotice(notice, err?.message || "Could not load transactions.", "error");
+      }
+    }
+
+    function renderAll() {
+      const totals = snapshot?.totals || { credit: 0, debit: 0, cc_spends: 0 };
+      const inc = Number(totals.credit || 0);
+      const exp = Number(totals.debit || 0);
+      const cc = Number(totals.cc_spends || 0);
+      const net = inc - exp;
+      const rate = inc > 0 ? Math.max(0, Math.round((net / inc) * 100)) : 0;
+
+      const visibleTxs = txs.filter((t) => !t.is_credit_card);
+      const debRows = visibleTxs.filter((t) => t.type === "debit");
+      const spendDays = new Set(debRows.map((t) => t.spent_date)).size;
+      const avg = spendDays > 0 ? exp / spendDays : 0;
+      const [y, m] = activeMonthKey.split("-").map(Number);
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const zeroDays = Math.max(0, daysInMonth - spendDays);
+
+      // Wallet Stack Cards
+      document.getElementById("w-month").textContent = (customRange ? "RANGE" : monthLabel(activeMonthKey)).toUpperCase();
+      document.getElementById("b-net").textContent = (net >= 0 ? "+" : "−") + formatINR(Math.abs(net));
+      document.getElementById("b-meter").style.width = `${rate}%`;
+      document.getElementById("b-inc").textContent = "↑ " + formatINRCompact(inc);
+      document.getElementById("b-exp").textContent = "↓ " + formatINRCompact(exp);
+      document.getElementById("b-cc").textContent = formatINR(cc);
+      const ccCount = userCards.filter((c) => c.card_type === "credit").length;
+      document.getElementById("b-cc-name").textContent = ccCount ? `${ccCount} credit ${ccCount === 1 ? "card" : "cards"}` : "Add card in Account";
+      document.getElementById("b-avg").textContent = formatINR(avg);
+      document.getElementById("b-rate").textContent = `${rate}% saved`;
+
+      // Multi-select capsule category chips + dropdown
+      const usedCats = visibleTxs.map((t) => t.category_name || "Misc");
+      renderMultiCatBar(document.getElementById("core-cat-bar"), usedCats, selectedCats, {
+        extraChips: [{ value: "__INCOME__", label: "Income" }]
+      });
+      let filtered = visibleTxs;
+      if (selectedCats.size > 0) {
+        const wantInc = selectedCats.has("__INCOME__");
+        filtered = visibleTxs.filter((t) => selectedCats.has(t.category_name || "Misc") || (wantInc && t.type === "credit"));
+      }
+      document.getElementById("b-cnt").textContent = filtered.length;
+      document.getElementById("list-b").innerHTML = filtered.length ? filtered.map((t) => {
+        const vis = getCategoryVisual(t.category_name, t.category_color);
+        const isCr = t.type === "credit";
+        const modeLabel = isCr ? "Income" : (t.payment_type === "card" ? (t.card_name || "Card") : t.payment_type === "upi" ? "UPI" : "Cash");
+        return `<button type="button" class="spend-row ${t.id === selectedId ? "is-selected" : ""}" data-tx-id="${escapeHtml(t.id)}">
+          <span class="cat-ico" style="background:${vis.bg}">${vis.ico}</span>
+          <div class="sp-mid">
+            <div class="sp-title">${escapeHtml(t.description)}</div>
+            <div class="sp-meta"><span>${escapeHtml(t.category_name || "Misc")}</span><span class="mode-dot">${escapeHtml(modeLabel)}</span></div>
+          </div>
+          <div class="sp-right">
+            <div class="sp-amt ${isCr ? "cr" : "db"}">${isCr ? "+" : "−"}${escapeHtml(formatINR(t.amount))}</div>
+            <div class="sp-date">${escapeHtml(formatDisplayDate(t.spent_date).replace(/\s\d{4}$/, ""))}</div>
+          </div>
+        </button>`;
+      }).join("") : `<div style="text-align:center;color:var(--ink-3);font-size:12px;padding:24px">No matching spends. Tap + to add one.</div>`;
+
+      // Money Radar Charts
+      const expTotals = {};
+      debRows.forEach((t) => {
+        const n = t.category_name || "Misc";
+        if (!expTotals[n]) expTotals[n] = { v: 0, c: getCategoryVisual(n, t.category_color).col };
+        expTotals[n].v += Number(t.amount || 0);
+      });
+      const ranked = Object.entries(expTotals).map(([n, o]) => [n, o.v, o.c]).sort((a, b) => b[1] - a[1]);
+      const topCat = ranked[0]?.[0] || "—";
+      const topPct = exp > 0 && ranked[0] ? Math.round((ranked[0][1] / exp) * 100) : 0;
+
+      document.getElementById("v-pct").textContent = `${rate}%`;
+      document.getElementById("v-note").innerHTML = ranked.length
+        ? `<b>${escapeHtml(topCat)}</b> is your top spend (${topPct}%). You kept <b>${zeroDays} zero-spend days</b>.`
+        : "No expenses recorded in this period yet.";
+      document.getElementById("v-in").textContent = formatINRCompact(inc);
+      document.getElementById("v-out").textContent = formatINRCompact(exp);
+      document.getElementById("v-net").textContent = (net >= 0 ? "+" : "−") + formatINRCompact(Math.abs(net));
+      document.getElementById("c1-spent").textContent = formatINR(exp);
+
+      // Burn Curve SVG
+      const byDay = {};
+      debRows.forEach((t) => { byDay[t.spent_date] = (byDay[t.spent_date] || 0) + Number(t.amount || 0); });
+      const dKeys = Object.keys(byDay).sort();
+      let run = 0;
+      const pts = dKeys.map((d) => { run += byDay[d]; return run; });
+      const bSvg = document.getElementById("burn-svg");
+      if (!pts.length) {
+        bSvg.innerHTML = `<text x="160" y="50" text-anchor="middle" fill="rgba(255,255,255,0.5)" font-size="11">No spend data yet</text>`;
+      } else {
+        const w = 300, h = 68, x0 = 10, y0 = 78, maxY = Math.max(1, run);
+        const coords = pts.map((v, i) => [x0 + (pts.length === 1 ? w : (i / (pts.length - 1)) * w), y0 - (v / maxY) * h]);
+        const lineD = coords.map((p, i) => `${i ? "L" : "M"} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+        const areaD = `${lineD} L ${coords[coords.length - 1][0].toFixed(1)} ${y0} L ${x0} ${y0} Z`;
+        const last = coords[coords.length - 1];
+        bSvg.innerHTML = `
+          <defs>
+            <linearGradient id="bArea" x1="0" y1="0" x2="0" y2="94" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.45"/><stop offset="100%" stop-color="#8B5CF6" stop-opacity="0"/></linearGradient>
+            <linearGradient id="bLine" x1="0" y1="0" x2="320" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FF5C38"/><stop offset="52%" stop-color="#8B5CF6"/><stop offset="100%" stop-color="#0EA5E9"/></linearGradient>
+          </defs>
+          <path d="${areaD}" fill="url(#bArea)"/>
+          <path d="${lineD}" stroke="url(#bLine)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4.5" fill="#0EA5E9" stroke="#fff" stroke-width="2"/>
+        `;
+      }
+
+      // Weekday vs Weekend
+      let wkSum = 0, weSum = 0; const wkDays = new Set(), weDays = new Set();
+      debRows.forEach((t) => {
+        const day = new Date(t.spent_date + "T00:00:00").getDay();
+        if (day === 0 || day === 6) { weSum += Number(t.amount || 0); weDays.add(t.spent_date); }
+        else { wkSum += Number(t.amount || 0); wkDays.add(t.spent_date); }
+      });
+      document.getElementById("wk-day").textContent = formatINR(wkSum);
+      document.getElementById("wk-day-avg").textContent = `Avg ${formatINR(wkDays.size ? wkSum / wkDays.size : 0)} / spend day`;
+      document.getElementById("wk-end").textContent = formatINR(weSum);
+      document.getElementById("wk-end-avg").textContent = `Avg ${formatINR(weDays.size ? weSum / weDays.size : 0)} / spend day`;
+      document.getElementById("ins-avg").textContent = formatINR(avg);
+      document.getElementById("ins-zero").textContent = String(zeroDays);
+      document.getElementById("ins-cnt").textContent = String(visibleTxs.length);
+
+      document.getElementById("treemap").innerHTML = buildTreemapHtml(ranked, exp);
+      renderDonut();
+    }
+
+    function renderDonut() {
+      const sub = txs.filter((t) => !t.is_credit_card && t.type === pieMode);
+      const map = {};
+      sub.forEach((t) => {
+        const n = t.category_name || "Misc";
+        if (!map[n]) map[n] = { v: 0, c: getCategoryVisual(n, t.category_color).col };
+        map[n].v += Number(t.amount || 0);
+      });
+      const ents = Object.entries(map).map(([n, o]) => [n, o.v, o.c]).sort((a, b) => b[1] - a[1]);
+      const sum = ents.reduce((a, b) => a + b[1], 0);
+      document.getElementById("donut-total").textContent = formatINRCompact(sum);
+      document.getElementById("donut-sub").textContent = pieMode === "debit" ? "Spent" : "Earned";
+      document.getElementById("donut-svg").innerHTML = buildDonutSvg(ents, sum, 116);
+      document.getElementById("donut-legend").innerHTML = ents.slice(0, 5).map(([c, v, col]) =>
+        `<div class="lg-row"><span class="lg-dot" style="background:${col}"></span><span class="lg-name">${escapeHtml(c)}</span><span class="lg-val">${formatINRCompact(v)}</span><span class="lg-pct">${sum > 0 ? Math.round((v / sum) * 100) : 0}%</span></div>`
+      ).join("") || `<div style="font-size:11px;color:var(--ink-3)">No data yet</div>`;
+    }
+
+    function switchView(v) {
+      activeView = v;
+      document.querySelectorAll(".view").forEach((el) => el.classList.remove("active"));
+      document.getElementById("view-" + v).classList.add("active");
+      document.getElementById("fab-add").style.display = v === "charts" ? "none" : "grid";
+      document.getElementById("fab-icon").innerHTML = v === "charts"
+        ? '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>'
+        : '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>';
+    }
+    document.getElementById("fab-toggle").addEventListener("click", () => switchView(activeView === "charts" ? "spends" : "charts"));
+    document.getElementById("brand-home").addEventListener("click", (e) => { e.preventDefault(); switchView("spends"); });
+    document.querySelectorAll("#pie-seg button").forEach((b) => b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      pieMode = b.dataset.pie;
+      document.querySelectorAll("#pie-seg button").forEach((x) => x.classList.toggle("active", x === b));
+      renderDonut();
+    }));
+
+    document.getElementById("scrub-months").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-mk]"); if (!b) return;
+      activeMonthKey = b.dataset.mk; customRange = null; loadMonth();
+    });
+    document.getElementById("btn-open-cal").addEventListener("click", () => {
+      const bounds = customRange || { start: getMonthBoundsFromKey(activeMonthKey).startDate, end: getMonthBoundsFromKey(activeMonthKey).endDate };
+      document.getElementById("cal-from").value = bounds.start;
+      document.getElementById("cal-to").value = bounds.end;
+      openModal("cal");
+    });
+    document.getElementById("cal-presets").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-preset]"); if (!b) return;
+      document.querySelectorAll("#cal-presets .chip").forEach((c) => c.classList.toggle("active", c === b));
+      const p = b.dataset.preset;
+      const today = toISODate(new Date());
+      if (p === "today") customRange = { start: today, end: today };
+      else if (p === "7d") { const s = new Date(); s.setDate(s.getDate() - 6); customRange = { start: toISODate(s), end: today }; }
+      else customRange = null;
+      closeModals(); loadMonth();
+    });
+    document.getElementById("btn-apply-range").addEventListener("click", () => {
+      const s = document.getElementById("cal-from").value;
+      const e = document.getElementById("cal-to").value;
+      if (s && e && s <= e) { customRange = { start: s, end: e }; closeModals(); loadMonth(); }
+      else showToast("Pick a valid date range");
+    });
+
+    bindMultiCatBar(document.getElementById("core-cat-bar"), selectedCats, renderAll);
+
+    // Add / Edit Spend Sheet
+    function populateCats(selectedIdVal = "") {
+      const sel = document.getElementById("tx-cat");
+      sel.innerHTML = categories.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("") + `<option value="${ADD_NEW_CAT}">+ Add new…</option>`;
+      if (selectedIdVal) sel.value = selectedIdVal;
+    }
+    function populateCards(selectedVal = "") {
+      const sel = document.getElementById("tx-card");
+      sel.innerHTML = userCards.length
+        ? userCards.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.card_name)} (${escapeHtml(c.card_type)})</option>`).join("")
+        : `<option value="">No cards saved</option>`;
+      if (selectedVal) sel.value = selectedVal;
+    }
+    function setTxType(tp) {
+      txType = tp;
+      const isCr = tp === "credit";
+      document.getElementById("amt-hero").classList.toggle("is-credit", isCr);
+      document.getElementById("amt-lbl").textContent = isCr ? "INCOME · MONEY RECEIVED" : "EXPENSE · MONEY SPENT";
+      document.getElementById("tb-deb").classList.toggle("active", !isCr);
+      document.getElementById("tb-cre").classList.toggle("active", isCr);
+      document.getElementById("pm-row").classList.toggle("hidden", isCr);
+      document.getElementById("card-pick-row").classList.toggle("hidden", isCr || txPm !== "card");
+    }
+    function pickPm(pm) {
+      txPm = pm;
+      document.querySelectorAll("[data-pm]").forEach((b) => b.classList.toggle("active", b.dataset.pm === pm));
+      document.getElementById("card-pick-row").classList.toggle("hidden", txType === "credit" || pm !== "card");
+    }
+    function openTxSheet(t = null) {
+      editingId = t?.id || null;
+      setNotice(document.getElementById("tx-err"), "");
+      document.getElementById("tx-title").textContent = t ? "Edit Spend" : "Add Spend";
+      document.getElementById("btn-save-tx").textContent = t ? "Update Spend →" : "Save Spend →";
+      document.getElementById("btn-del-tx").classList.toggle("hidden", !t);
+      document.getElementById("tx-amt").value = t ? Number(t.amount).toFixed(2) : "";
+      document.getElementById("tx-desc").value = t ? t.description : "";
+      document.getElementById("tx-date").value = t ? t.spent_date : toISODate(new Date());
+      populateCats(t?.category_id || "");
+      populateCards(t?.card_id || "");
+      document.getElementById("new-cat-row").classList.add("hidden");
+      setTxType(t?.type || "debit");
+      pickPm(t?.payment_type || "upi");
+      openModal("tx");
+    }
+
+    document.getElementById("fab-add").addEventListener("click", () => openTxSheet(null));
+    document.getElementById("tb-deb").addEventListener("click", () => setTxType("debit"));
+    document.getElementById("tb-cre").addEventListener("click", () => setTxType("credit"));
+    document.querySelectorAll("[data-pm]").forEach((b) => b.addEventListener("click", () => pickPm(b.dataset.pm)));
+    document.getElementById("tx-cat").addEventListener("change", (e) => {
+      document.getElementById("new-cat-row").classList.toggle("hidden", e.target.value !== ADD_NEW_CAT);
+    });
+    document.getElementById("btn-add-cat").addEventListener("click", async () => {
+      const name = document.getElementById("new-cat-inp").value.trim(); if (!name) return;
+      try {
+        const created = await getOrCreateCategory(name);
+        categories.push(created);
+        populateCats(created.id);
+        document.getElementById("new-cat-inp").value = "";
+        document.getElementById("new-cat-row").classList.add("hidden");
+        showToast(`Added “${created.name}”`);
+      } catch (err) { showToast(err?.message || "Could not add category"); }
+    });
+    document.getElementById("list-b").addEventListener("click", (e) => {
+      const row = e.target.closest("[data-tx-id]"); if (!row) return;
+      const id = row.dataset.txId, now = Date.now();
+      if (lastTap.id === id && (now - lastTap.time) < 360) {
+        lastTap = { id: null, time: 0 };
+        const tx = txs.find((t) => t.id === id);
+        if (tx) openTxSheet(tx);
+        return;
+      }
+      lastTap = { id, time: now };
+      selectedId = id;
+      document.querySelectorAll("#list-b .spend-row").forEach((r) => r.classList.toggle("is-selected", r.dataset.txId === id));
+    });
+    document.getElementById("form-tx").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("tx-err");
+      setNotice(errEl, "");
+      const payload = {
+        type: txType,
+        amount: Number(document.getElementById("tx-amt").value),
+        description: document.getElementById("tx-desc").value.trim(),
+        spent_date: document.getElementById("tx-date").value,
+        category_id: document.getElementById("tx-cat").value,
+        payment_type: txType === "credit" ? null : txPm,
+        card_id: txType === "credit" || txPm !== "card" ? null : (document.getElementById("tx-card").value || null)
+      };
+      if (payload.category_id === ADD_NEW_CAT) return setNotice(errEl, "Add the new category first.", "error");
+      try {
+        const client = await getClient();
+        if (editingId) { const { error } = await client.from("transactions").update(payload).eq("id", editingId); if (error) throw error; showToast("Updated ✓"); }
+        else { const { error } = await client.from("transactions").insert(payload); if (error) throw error; showToast("Added ✓"); }
+        closeModals();
+        await loadMonth();
+      } catch (err) { setNotice(errEl, err?.message || "Could not save spend.", "error"); }
+    });
+    document.getElementById("btn-del-tx").addEventListener("click", async () => {
+      if (!editingId) return;
+      const client = await getClient();
+      const { error } = await client.from("transactions").delete().eq("id", editingId);
+      if (error) return showToast(error.message);
+      closeModals(); showToast("Deleted"); await loadMonth();
+    });
+
+    (async () => {
+      const session = await requireAuth();
+      if (!session) return;
+      hydrateTopbar(session, { showGreeting: true });
+      try { userCards = await fetchUserCards(); } catch { userCards = []; }
+      await loadMonth();
+    })();
+  </script>
+</body>
+</html>

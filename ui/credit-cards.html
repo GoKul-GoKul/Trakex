@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F5F1" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Trakex · Credit Card Spends" />
+  <title>Trakex — Credit Card Spends</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg?v=8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
+  <style>
+    /* Period Scrubber (matches Revolution Daily Spends) */
+    .scrubber {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 0 16px 8px; flex-shrink: 0; position: relative; z-index: 4;
+    }
+    .scrub-months { display: flex; align-items: center; gap: 12px; overflow-x: auto; scrollbar-width: none; }
+    .scrub-months::-webkit-scrollbar { display: none; }
+    .sm-btn {
+      border: none; background: none; font-family: inherit; white-space: nowrap;
+      font-size: 11.5px; font-weight: 700; color: var(--ink-3); cursor: pointer;
+      position: relative; padding: 4px 0; flex-shrink: 0; transition: color 0.16s ease;
+    }
+    .sm-btn.active { color: var(--ink); font-weight: 800; }
+    .sm-btn.active::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2.5px;
+      border-radius: 999px; background: var(--prism);
+    }
+    .cal-pill {
+      display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+      padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line);
+      background: var(--paper); color: var(--ink); font-family: inherit;
+      font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+
+    .main-area { flex: 1; min-height: 0; overflow: hidden; padding: 0 16px; display: flex; flex-direction: column; position: relative; z-index: 3; }
+    .view { display: none; flex: 1; min-height: 0; overflow: hidden; flex-direction: column; gap: 9px; }
+    .view.active { display: flex; animation: fadeUp 0.22s cubic-bezier(0.22,1,0.36,1); }
+
+    /* Credit Cards Carousel with Credit Limit & Utilization Bar */
+    .cc-carousel { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 3px; scroll-snap-type: x mandatory; scrollbar-width: none; flex-shrink: 0; cursor: grab; }
+    .cc-carousel::-webkit-scrollbar { display: none; }
+    .cc-card {
+      flex: 0 0 272px; min-height: 146px; border-radius: 24px; padding: 15px 16px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      color: #fff; cursor: pointer; scroll-snap-align: start;
+      border: 2.5px solid transparent; text-align: left; font-family: inherit;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.18s ease;
+    }
+    .cc-card:active { transform: scale(0.98); }
+    .cc-card.active { border-color: var(--coral); box-shadow: 0 14px 28px rgba(11,13,16,0.18); }
+    .cc-top { display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 800; letter-spacing: 0.06em; opacity: 0.88; text-transform: uppercase; }
+    .cc-name { font-size: 12.5px; font-weight: 600; opacity: 0.9; }
+    .cc-amt { font-size: 24px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.08; margin-top: 1px; font-variant-numeric: tabular-nums; }
+    .cc-lim-bar { height: 5px; border-radius: 999px; background: rgba(255,255,255,0.22); overflow: hidden; margin-top: 7px; }
+    .cc-lim-bar i { display: block; height: 100%; border-radius: 999px; background: var(--prism); transition: width 0.35s ease; }
+    .cc-foot { display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 700; opacity: 0.92; margin-top: 6px; gap: 6px; }
+    .due-tag { color: #FDBA74; font-weight: 800; }
+
+    /* Multi-Card Bill Due Banner */
+    .due-stack {
+      display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
+      padding: 10px 12px; border-radius: 18px;
+      background: var(--warn-bg); border: 1px solid rgba(180,83,9,0.24);
+    }
+    .due-stack-head { font-size: 9.5px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; color: var(--warn); }
+    .due-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 1px solid rgba(180,83,9,0.14); }
+    .due-item:first-of-type { padding-top: 2px; border-top: none; }
+    .due-item b { font-size: 12px; color: var(--ink); display: block; }
+    .due-item span { font-size: 10.5px; color: var(--warn); font-weight: 700; }
+    .mark-paid-btn {
+      border: none; background: var(--ink); color: #fff; font-family: inherit;
+      font-size: 11px; font-weight: 700; padding: 8px 13px; border-radius: 999px;
+      cursor: pointer; white-space: nowrap; transition: transform 0.12s ease;
+    }
+    .mark-paid-btn:active { transform: scale(0.95); }
+
+    /* Billed / Unbilled / All Filter Pills with Live Amounts */
+    .bill-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; flex-shrink: 0; }
+    .bf-pill {
+      border: 1.5px solid var(--line); background: var(--paper); color: var(--ink);
+      border-radius: 16px; padding: 9px 10px; text-align: left; cursor: pointer;
+      font-family: inherit; display: flex; flex-direction: column; gap: 2px;
+      transition: all 0.15s ease;
+    }
+    .bf-pill span { font-size: 9.5px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-3); }
+    .bf-pill b { font-size: 14px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .bf-pill.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .bf-pill.active span { color: rgba(255,255,255,0.68); }
+
+    /* Elevated Spends Tray */
+    .tray {
+      flex: 1; min-height: 0; overflow: hidden; background: var(--paper);
+      border: 1px solid var(--line); border-radius: 26px 26px 20px 20px; padding: 11px 12px 0;
+      display: flex; flex-direction: column; gap: 8px;
+      box-shadow: 0 -6px 24px rgba(11,13,16,0.035);
+    }
+    .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; flex-shrink: 0; }
+    .sec-head h2 { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
+    .sec-head .hint { font-size: 10px; color: var(--ink-3); font-weight: 700; }
+
+    .cycle-list {
+      flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+      -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+      display: flex; flex-direction: column; gap: 7px; padding-bottom: 78px; scrollbar-width: none;
+    }
+    .cycle-list::-webkit-scrollbar { display: none; }
+    .spend-row {
+      display: flex; align-items: center; gap: 11px; width: 100%; text-align: left;
+      padding: 10px 12px; border-radius: 17px; border: 1.5px solid transparent;
+      background: var(--bg); cursor: pointer; font-family: inherit; flex-shrink: 0;
+    }
+    .spend-row.is-selected { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(124,58,237,0.12); }
+    .cat-ico { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; font-size: 15px; }
+    .sp-mid { flex: 1; min-width: 0; }
+    .sp-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sp-meta { font-size: 10px; color: var(--ink-3); font-weight: 600; display: flex; gap: 5px; align-items: center; margin-top: 2px; }
+    .st-pill { padding: 1px 6px; border-radius: 999px; font-size: 9px; font-weight: 800; }
+    .st-pill.billed { background: var(--warn-bg); color: var(--warn); }
+    .st-pill.unbilled { background: rgba(124,58,237,0.1); color: var(--violet); }
+    .sp-right { text-align: right; flex-shrink: 0; }
+    .sp-amt { font-size: 13.5px; font-weight: 800; color: var(--debit); font-variant-numeric: tabular-nums; }
+    .sp-date { font-size: 9.5px; color: var(--ink-3); font-weight: 600; margin-top: 2px; }
+
+    /* Credit Card Charts View (matches Revolution Money Radar!) */
+    #view-charts { overflow-y: auto; overflow-x: hidden; padding-bottom: 118px; gap: 11px; scrollbar-width: none; }
+    #view-charts::-webkit-scrollbar { display: none; }
+    .card {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 22px;
+      padding: 15px; display: flex; flex-direction: column; gap: 11px; flex-shrink: 0;
+      box-shadow: 0 6px 20px rgba(11,13,16,0.035);
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .card-head h3 { font-size: 14px; font-weight: 800; }
+    .verdict {
+      background: linear-gradient(145deg, #FFFFFF 0%, #FAF8F4 55%, #EFEAFF 100%);
+      border: 1px solid var(--line); border-radius: 24px; padding: 17px 16px; min-height: 176px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .verdict h3 { font-size: 27px; font-weight: 800; line-height: 1.05; letter-spacing: -0.04em; }
+    .verdict p { font-size: 12px; color: var(--ink-2); line-height: 1.45; margin-top: 6px; }
+    .burn-face { background: var(--ink); color: #fff; border-color: var(--ink); min-height: 176px; justify-content: space-between; border-radius: 24px; }
+    .burn-face .flip-hint { color: #C4B5FD; background: rgba(255,255,255,0.1); }
+    .treemap { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 7px; }
+    .tm-col { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    .tm-box { border-radius: 16px; padding: 11px 12px; color: #fff; display: flex; flex-direction: column; justify-content: space-between; }
+    .tm-box span { font-size: 9.5px; font-weight: 800; opacity: 0.85; text-transform: uppercase; }
+    .tm-box b { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .pie-layout { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: center; }
+    .donut-wrap { position: relative; width: 112px; height: 112px; }
+    .donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+    .donut-center b { font-size: 15px; font-weight: 800; }
+    .donut-center span { font-size: 9px; color: var(--ink-3); font-weight: 700; }
+    .legend { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .lg-row { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+    .lg-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .lg-name { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lg-val { font-weight: 800; font-variant-numeric: tabular-nums; }
+    .bar-item { display: flex; flex-direction: column; gap: 4px; }
+    .bar-top { display: flex; justify-content: space-between; font-size: 11.5px; }
+    .bar-track { height: 8px; border-radius: 999px; background: var(--sand); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+    .ins-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .ipill { background: var(--bg); border-radius: 13px; padding: 9px; }
+    .ipill span { display: block; font-size: 9px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; }
+    .ipill b { display: block; font-size: 12.5px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    .fab-left { position: absolute; left: 16px; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 12; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); background: var(--paper); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 10px 24px rgba(11,13,16,0.12); padding: 0; }
+    .fab-add { position: absolute; right: 16px; bottom: calc(75px + env(safe-area-inset-bottom)); z-index: 12; width: 52px; height: 52px; border-radius: 50%; border: none; background: var(--prism); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: var(--shadow-prism); padding: 0; }
+    .dock-footer { flex-shrink: 0; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); position: relative; z-index: 14; }
+    .bottom-nav { background: rgba(11,13,16,0.94); border-radius: 999px; padding: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .nav-tab { color: rgba(255,255,255,0.68); min-height: 42px; border-radius: 999px; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+    .nav-tab.active { background: var(--paper); color: var(--ink); }
+  </style>
+</head>
+<body>
+  <div class="device">
+    <div class="wash"></div>
+    <div class="toast" id="toast"></div>
+
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:9px;min-width:0">
+        <a class="icon-circle" href="./core.html" aria-label="Back to Daily Spends">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </a>
+        <span style="font-size:17.5px;font-weight:800;letter-spacing:-0.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Credit Card Spends</span>
+      </div>
+      <div class="hdr-actions">
+        <a class="icon-circle" href="./account.html" title="My Account" aria-label="My Account">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+        </a>
+        <a class="icon-circle" href="#" id="btn-signout" title="Sign out" aria-label="Sign out">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+        </a>
+      </div>
+    </header>
+
+    <!-- PERIOD SCRUBBER (matches Revolution!) -->
+    <div class="scrubber">
+      <div class="scrub-months" id="scrub-months"></div>
+      <button class="cal-pill" type="button" id="btn-open-cal">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+        <span id="cal-lbl">All Cycles</span>
+      </button>
+    </div>
+
+    <main class="main-area">
+      <div id="cc-notice" class="ui-notice" style="margin-bottom:6px"></div>
+
+      <!-- VIEW 1: CARDS, DUE STACK, BILLED/UNBILLED/ALL & SPENDS -->
+      <section class="view active" id="view-spends">
+        <div class="cc-carousel" id="cc-carousel"></div>
+        <div id="cc-due-stack" class="due-stack hidden"></div>
+
+        <div class="bill-filters">
+          <button type="button" class="bf-pill active" data-bf="all"><span>All</span><b id="bf-all">₹0</b></button>
+          <button type="button" class="bf-pill" data-bf="billed"><span style="color:var(--warn)">Billed</span><b id="bf-billed">₹0</b></button>
+          <button type="button" class="bf-pill" data-bf="unbilled"><span style="color:var(--violet)">Unbilled</span><b id="bf-unbilled">₹0</b></button>
+        </div>
+
+        <div class="tray">
+          <div class="sec-head">
+            <h2 id="list-title">Transactions</h2>
+            <span class="hint">Double-tap to edit</span>
+          </div>
+          <!-- Multi-select capsule category chips + "All categories" dropdown -->
+          <div class="cat-filter-row" id="cc-cat-bar"></div>
+          <div class="cycle-list" id="cc-list">
+            <div style="text-align:center;color:var(--ink-3);font-size:12px;padding:24px">Loading credit card cycles...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: REVOLUTION CREDIT CARD CHARTS -->
+      <section class="view" id="view-charts">
+        <!-- Flippable 1: Credit Utilization Verdict <-> Spend Pace Curve -->
+        <div class="flip-shell" onclick="this.classList.toggle('is-flipped')">
+          <div class="flip-inner">
+            <div class="flip-face verdict">
+              <div class="card-head">
+                <span style="font-size:9.5px;font-weight:800;letter-spacing:0.08em;color:var(--violet);text-transform:uppercase">Credit Utilization</span>
+                <span class="flip-hint">Flip: Trend &#8635;</span>
+              </div>
+              <div>
+                <h3 id="ch-verdict">You used <span class="serif-prism">0%</span><br />of your limit.</h3>
+                <p id="ch-note">Set a credit limit in My Account → Cards to track utilization.</p>
+              </div>
+              <div style="display:flex;gap:14px;font-size:11px;font-weight:700;color:var(--ink-2)">
+                <span>Used <b id="ch-used" style="color:var(--ink)">₹0</b></span>
+                <span>Limit <b id="ch-lim" style="color:var(--ink)">—</b></span>
+              </div>
+            </div>
+            <div class="flip-face flip-back card burn-face">
+              <div class="card-head">
+                <div><h3 style="color:#fff">Spend Pace Curve</h3><span style="font-size:10px;color:rgba(255,255,255,0.62)">Cumulative credit card spend</span></div>
+                <span class="flip-hint">Verdict &#8635;</span>
+              </div>
+              <svg id="cc-pace-svg" width="100%" height="90" viewBox="0 0 320 90" fill="none"></svg>
+              <div style="display:flex;justify-content:space-between;font-size:10.5px;color:rgba(255,255,255,0.78)">
+                <span id="cc-cap-lbl">30% safe cap: —</span>
+                <span id="cc-cap-status" style="color:#6EE7B7;font-weight:800">Active</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flippable 2: Category Weight <-> Donut Pie Chart -->
+        <div class="flip-shell" onclick="this.classList.toggle('is-flipped')">
+          <div class="flip-inner">
+            <div class="flip-face card">
+              <div class="card-head"><h3>Category Weight</h3><span class="flip-hint">Flip: Pie chart &#8635;</span></div>
+              <div class="treemap" id="cc-treemap"></div>
+            </div>
+            <div class="flip-face flip-back card">
+              <div class="card-head"><h3>By Category</h3><span class="flip-hint">Weight &#8635;</span></div>
+              <div class="pie-layout">
+                <div class="donut-wrap">
+                  <svg id="cc-donut" width="112" height="112" viewBox="0 0 112 112"></svg>
+                  <div class="donut-center"><b id="cc-dtot">₹0</b><span>Spent</span></div>
+                </div>
+                <div class="legend" id="cc-legend"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card-by-Card Limit Usage -->
+        <div class="card">
+          <div class="card-head"><h3>Limit Usage by Card</h3></div>
+          <div id="limit-bars" style="display:flex;flex-direction:column;gap:9px"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Quick Insights</h3></div>
+          <div class="ins-3">
+            <div class="ipill"><span>Total Limit</span><b id="qi-lim">—</b></div>
+            <div class="ipill"><span>Available</span><b id="qi-avail" style="color:var(--credit)">—</b></div>
+            <div class="ipill"><span>Avg / Spend Day</span><b id="qi-avg">₹0</b></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <button class="fab-left" type="button" id="btn-toggle-charts" aria-label="Toggle Credit Card Charts">
+      <svg id="fab-ic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+    </button>
+    <button class="fab-add" type="button" id="btn-cc-add" aria-label="Add credit card spend">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+
+    <div class="dock-footer">
+      <nav class="bottom-nav" aria-label="Main sections">
+        <a class="nav-tab active" href="./core.html">Trakex</a>
+        <a class="nav-tab" href="./tripex.html">Tripex</a>
+      </nav>
+    </div>
+
+    <div class="scrim" id="scrim"></div>
+
+    <!-- SHEET: ADD / EDIT CREDIT CARD SPEND -->
+    <section class="sheet" id="sheet-cc-tx" role="dialog" aria-modal="true">
+      <div class="grabber"></div>
+      <div class="sh-head"><h2 id="cctx-title">Add Credit Card Spend</h2><button class="sh-close" type="button" data-close>&times;</button></div>
+      <form id="form-cc-tx" style="display:flex;flex-direction:column;gap:12px">
+        <div class="u-field"><label for="cctx-desc">Description</label><div class="u-row"><input id="cctx-desc" type="text" required placeholder="e.g. Fuel, Dining, Electronics" /></div></div>
+        <div class="grid-2">
+          <div class="u-field"><label for="cctx-date">Date</label><div class="u-row"><input id="cctx-date" type="date" required /></div></div>
+          <div class="u-field"><label for="cctx-amt">Amount (₹)</label><div class="u-row"><input id="cctx-amt" type="number" step="0.01" min="0.01" inputmode="decimal" required /></div></div>
+        </div>
+        <div class="grid-2">
+          <div class="u-field"><label for="cctx-card">Card</label><div class="u-row"><select id="cctx-card" required></select></div></div>
+          <div class="u-field"><label for="cctx-cat">Category</label><div class="u-row"><select id="cctx-cat" required></select></div></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button type="button" class="btn-soft hidden" id="btn-del-cctx" style="width:auto;padding:0 16px;background:var(--debit-bg);color:var(--debit)">Delete</button>
+          <button class="btn-primary prism" type="submit" id="btn-save-cctx">Save Spend &rarr;</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- SHEET: DATE RANGE -->
+    <section class="sheet" id="sheet-cal" role="dialog" aria-modal="true">
+      <div class="grabber"></div>
+      <div class="sh-head"><h2>Date Range</h2><button class="sh-close" type="button" data-close>&times;</button></div>
+      <div class="chips" id="cal-presets">
+        <button type="button" class="chip" data-preset="7">Last 7 days</button>
+        <button type="button" class="chip" data-preset="30">Last 30 days</button>
+        <button type="button" class="chip active" data-preset="all">All cycles</button>
+      </div>
+      <div class="grid-2">
+        <div class="u-field"><label for="cal-from">From</label><div class="u-row"><input id="cal-from" type="date" /></div></div>
+        <div class="u-field"><label for="cal-to">To</label><div class="u-row"><input id="cal-to" type="date" /></div></div>
+      </div>
+      <button type="button" class="btn-primary" id="btn-apply-range">Apply Range</button>
+    </section>
+  </div>
+
+  <script type="module">
+    import { fetchUserCards } from "../js/accounts.js?v=32";
+    import { getClient } from "../js/auth.js?v=58";
+    import { formatDisplayDate, formatINR, formatINRCompact, toISODate } from "../js/trakex.js?v=65";
+    import {
+      bindMultiCatBar,
+      buildDonutSvg,
+      buildTreemapHtml,
+      escapeHtml,
+      getCardGradient,
+      getCardLimit,
+      getCategoryVisual,
+      hydrateTopbar,
+      renderMultiCatBar,
+      requireAuth,
+      setNotice,
+      showToast
+    } from "./shared.js?v=68";
+
+    let cards = [];
+    let cardCyclesMap = new Map();
+    let activeCardId = null;
+    let activeView = "spends";
+    let billFilter = "all";
+    let selectedCats = new Set();
+    let monthFilter = "all";
+    let rangeFrom = "";
+    let rangeTo = "";
+    let categories = [];
+    let editingId = null;
+    let lastTap = { id: null, at: 0 };
+
+    const scrim = document.getElementById("scrim");
+    function openSheet(id) { closeSheets(); scrim.classList.add("open"); document.getElementById("sheet-" + id).classList.add("open"); }
+    function closeSheets() { scrim.classList.remove("open"); document.querySelectorAll(".sheet").forEach((s) => s.classList.remove("open")); }
+    scrim.addEventListener("click", closeSheets);
+    document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", closeSheets));
+
+    function renderMonthScrubber() {
+      const now = new Date();
+      const items = [{ key: "all", label: "All" }];
+      for (let i = -2; i <= 0; i += 1) {
+        const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        items.push({ key, label: d.toLocaleDateString("en-IN", { month: "short", year: "numeric" }) });
+      }
+      const wrap = document.getElementById("scrub-months");
+      wrap.innerHTML = items.map((it) => `<button type="button" class="sm-btn ${monthFilter === it.key ? "active" : ""}" data-mf="${it.key}">${escapeHtml(it.label)}</button>`).join("");
+    }
+
+    function getCycleAmount(cy) {
+      if (!cy) return 0;
+      const net = Number(cy.net_amount ?? cy.debit_amount ?? cy.total_amount ?? NaN);
+      if (Number.isFinite(net)) return net;
+      return (cy.transactions || []).reduce((s, t) => s + (t.type === "credit" ? -Number(t.amount || 0) : Number(t.amount || 0)), 0);
+    }
+
+    function getAllCardTxs(cardId = null) {
+      const ids = cardId ? [cardId] : cards.map((c) => c.id);
+      const rows = [];
+      ids.forEach((cid) => {
+        const cycles = cardCyclesMap.get(cid) || [];
+        cycles.forEach((cy) => {
+          const isCurrent = Boolean(cy.is_current);
+          const status = isCurrent ? "unbilled" : "billed";
+          (cy.transactions || []).forEach((t) => {
+            rows.push({ ...t, card_id: cid, _status: status, _cycleStart: cy.cycle_start, _isPaid: Boolean(cy.is_paid) });
+          });
+        });
+      });
+      return rows.sort((a, b) => String(b.spent_date).localeCompare(String(a.spent_date)));
+    }
+
+    function applyDateFilter(rows) {
+      let out = rows;
+      if (rangeFrom) out = out.filter((t) => t.spent_date >= rangeFrom);
+      if (rangeTo) out = out.filter((t) => t.spent_date <= rangeTo);
+      if (!rangeFrom && !rangeTo && monthFilter !== "all") {
+        out = out.filter((t) => String(t.spent_date || "").startsWith(monthFilter));
+      }
+      return out;
+    }
+
+    function renderCarousel() {
+      const wrap = document.getElementById("cc-carousel");
+      if (!cards.length) {
+        wrap.innerHTML = `<a class="cc-card active" href="./account.html" style="background:var(--ink);text-decoration:none"><div class="cc-top"><span>NO CREDIT CARDS</span></div><div class="cc-name">Add a credit card in My Account →</div></a>`;
+        return;
+      }
+      wrap.innerHTML = cards.map((c) => {
+        const isAct = c.id === activeCardId;
+        const cycles = cardCyclesMap.get(c.id) || [];
+        const currCycle = cycles.find((cy) => cy.is_current) || cycles[0];
+        const currAmt = getCycleAmount(currCycle);
+        const unpaidCycles = cycles.filter((cy) => !cy.is_current && cy.is_closed && !cy.is_paid && getCycleAmount(cy) > 0);
+        const prevDue = unpaidCycles.reduce((s, cy) => s + getCycleAmount(cy), 0);
+        const nextDueCycle = unpaidCycles[0];
+        const cardTotal = currAmt + prevDue;
+        const limit = getCardLimit(c.id);
+        const pct = limit > 0 ? Math.min(100, Math.round((cardTotal / limit) * 100)) : 0;
+        const dateLine = nextDueCycle
+          ? `<span class="due-tag">Due: ${escapeHtml(formatDisplayDate(nextDueCycle.due_date || nextDueCycle.cycle_end))}</span>`
+          : `<span>Next statement: Day ${c.statement_day || "—"}</span>`;
+        return `<button type="button" class="cc-card ${isAct ? "active" : ""}" style="background:${getCardGradient(c.id)}" data-cid="${escapeHtml(c.id)}">
+          <div class="cc-top"><span>${escapeHtml(c.bank_name)}</span><span>${prevDue > 0 ? "BILL DUE" : "ACTIVE"}</span></div>
+          <div>
+            <div class="cc-name">${escapeHtml(c.card_name)}</div>
+            <div class="cc-amt">${escapeHtml(formatINR(cardTotal))}</div>
+            ${limit > 0 ? `<div class="cc-lim-bar"><i style="width:${Math.max(3, pct)}%"></i></div>` : ""}
+          </div>
+          <div class="cc-foot">
+            <span>${limit > 0 ? `Limit ${escapeHtml(formatINRCompact(limit))}` : `Due day ${c.due_day || "—"}`}</span>
+            ${dateLine}
+          </div>
+        </button>`;
+      }).join("");
+    }
+
+    function renderDueStack() {
+      const dueBox = document.getElementById("cc-due-stack");
+      const dues = [];
+      cards.forEach((c) => {
+        const cycles = cardCyclesMap.get(c.id) || [];
+        cycles.forEach((cy) => {
+          const amt = getCycleAmount(cy);
+          if (!cy.is_current && cy.is_closed && !cy.is_paid && amt > 0) {
+            dues.push({ card: c, cycle: cy, amt });
+          }
+        });
+      });
+      if (!dues.length) { dueBox.classList.add("hidden"); return; }
+      dueBox.classList.remove("hidden");
+      dueBox.innerHTML = `<div class="due-stack-head">${dues.length === 1 ? "Statement due" : `${dues.length} statements due`}</div>` + dues.map((d) => `
+        <div class="due-item">
+          <div><b>${escapeHtml(d.card.card_name)} · ${escapeHtml(formatINR(d.amt))}</b><span>Due ${escapeHtml(formatDisplayDate(d.cycle.due_date || d.cycle.cycle_end))}</span></div>
+          <button type="button" class="mark-paid-btn" data-pay-card="${escapeHtml(d.card.id)}" data-pay-cycle="${escapeHtml(d.cycle.cycle_start)}">Mark Paid</button>
+        </div>`).join("");
+    }
+
+    function renderSpends() {
+      const activeCard = cards.find((c) => c.id === activeCardId);
+      document.getElementById("list-title").textContent = activeCard ? activeCard.card_name : "Transactions";
+      const allTxs = applyDateFilter(getAllCardTxs(activeCardId));
+      const billedAmt = allTxs.filter((t) => t._status === "billed").reduce((s, t) => s + Number(t.amount || 0), 0);
+      const unbilledAmt = allTxs.filter((t) => t._status === "unbilled").reduce((s, t) => s + Number(t.amount || 0), 0);
+      document.getElementById("bf-all").textContent = formatINRCompact(billedAmt + unbilledAmt);
+      document.getElementById("bf-billed").textContent = formatINRCompact(billedAmt);
+      document.getElementById("bf-unbilled").textContent = formatINRCompact(unbilledAmt);
+
+      const usedCats = allTxs.map((t) => t.category_name || "Misc");
+      renderMultiCatBar(document.getElementById("cc-cat-bar"), usedCats, selectedCats);
+
+      let rows = allTxs;
+      if (billFilter === "billed") rows = rows.filter((t) => t._status === "billed");
+      if (billFilter === "unbilled") rows = rows.filter((t) => t._status === "unbilled");
+      if (selectedCats.size > 0) rows = rows.filter((t) => selectedCats.has(t.category_name || "Misc"));
+
+      const list = document.getElementById("cc-list");
+      if (!rows.length) {
+        list.innerHTML = `<div style="text-align:center;color:var(--ink-3);font-size:12px;padding:26px">No matching credit card spends.</div>`;
+        return;
+      }
+      list.innerHTML = rows.map((t) => {
+        const vis = getCategoryVisual(t.category_name, t.category_color);
+        return `<button type="button" class="spend-row" data-tx-id="${escapeHtml(t.id)}">
+          <span class="cat-ico" style="background:${vis.bg}">${vis.ico}</span>
+          <div class="sp-mid">
+            <div class="sp-title">${escapeHtml(t.description)}</div>
+            <div class="sp-meta"><span>${escapeHtml(t.category_name || "Misc")}</span><span class="st-pill ${t._status}">${t._status === "billed" ? "Billed" : "Unbilled"}</span></div>
+          </div>
+          <div class="sp-right">
+            <div class="sp-amt">−${escapeHtml(formatINR(t.amount))}</div>
+            <div class="sp-date">${escapeHtml(formatDisplayDate(t.spent_date))}</div>
+          </div>
+        </button>`;
+      }).join("");
+    }
+
+    function renderCharts() {
+      const allTxs = applyDateFilter(getAllCardTxs(null));
+      const totalUsed = allTxs.reduce((s, t) => s + Number(t.amount || 0), 0);
+      const totalLim = cards.reduce((s, c) => s + getCardLimit(c.id), 0);
+      const utilPct = totalLim > 0 ? Math.round((totalUsed / totalLim) * 100) : 0;
+
+      if (totalLim > 0) {
+        document.getElementById("ch-verdict").innerHTML = `You used <span class="serif-prism">${utilPct}%</span><br />of your limit.`;
+        document.getElementById("ch-note").textContent = utilPct <= 30 ? "Healthy credit ratio under 30% across all cards." : "Above 30% utilization — consider paying down early.";
+        document.getElementById("ch-lim").textContent = formatINR(totalLim);
+        document.getElementById("qi-lim").textContent = formatINRCompact(totalLim);
+        document.getElementById("qi-avail").textContent = formatINRCompact(Math.max(0, totalLim - totalUsed));
+        document.getElementById("cc-cap-lbl").textContent = `30% safe cap: ${formatINRCompact(totalLim * 0.3)}`;
+        document.getElementById("cc-cap-status").textContent = totalUsed <= totalLim * 0.3 ? "Below cap" : "Over 30%";
+        document.getElementById("cc-cap-status").style.color = totalUsed <= totalLim * 0.3 ? "#6EE7B7" : "#FDA4AF";
+      } else {
+        document.getElementById("ch-verdict").innerHTML = `${formatINRCompact(totalUsed)} <span class="serif-prism">swiped</span>`;
+        document.getElementById("ch-note").textContent = "Add a credit limit in My Account → Cards to see utilization %.";
+        document.getElementById("ch-lim").textContent = "Not set";
+        document.getElementById("qi-lim").textContent = "Not set";
+        document.getElementById("qi-avail").textContent = "—";
+        document.getElementById("cc-cap-lbl").textContent = "Set card limit to view cap";
+        document.getElementById("cc-cap-status").textContent = `${allTxs.length} swipes`;
+      }
+      document.getElementById("ch-used").textContent = formatINR(totalUsed);
+      const spendDays = new Set(allTxs.map((t) => t.spent_date)).size || 1;
+      document.getElementById("qi-avg").textContent = formatINRCompact(totalUsed / spendDays);
+
+      // Cumulative Spend Pace Curve SVG
+      const byDay = {};
+      allTxs.forEach((t) => { byDay[t.spent_date] = (byDay[t.spent_date] || 0) + Number(t.amount || 0); });
+      const dates = Object.keys(byDay).sort();
+      let run = 0;
+      const pts = dates.map((d) => { run += byDay[d]; return run; });
+      const maxY = Math.max(1, run, totalLim > 0 ? totalLim * 0.3 : 0);
+      const svg = document.getElementById("cc-pace-svg");
+      if (!pts.length) {
+        svg.innerHTML = `<text x="160" y="50" text-anchor="middle" fill="rgba(255,255,255,0.5)" font-size="11">No credit card spend data yet</text>`;
+      } else {
+        const w = 300, h = 66, x0 = 10, y0 = 76;
+        const coords = pts.map((v, i) => [x0 + (pts.length === 1 ? w : (i / (pts.length - 1)) * w), y0 - (v / maxY) * h]);
+        const lineD = coords.map((p, i) => `${i ? "L" : "M"} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+        const areaD = `${lineD} L ${coords[coords.length - 1][0].toFixed(1)} ${y0} L ${x0} ${y0} Z`;
+        const last = coords[coords.length - 1];
+        svg.innerHTML = `
+          <defs>
+            <linearGradient id="cbArea" x1="0" y1="0" x2="0" y2="90" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.45"/><stop offset="100%" stop-color="#8B5CF6" stop-opacity="0"/></linearGradient>
+            <linearGradient id="cbLine" x1="0" y1="0" x2="320" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FF5C38"/><stop offset="52%" stop-color="#8B5CF6"/><stop offset="100%" stop-color="#0EA5E9"/></linearGradient>
+          </defs>
+          <line x1="10" y1="${y0}" x2="310" y2="12" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" stroke-dasharray="4 4"/>
+          <path d="${areaD}" fill="url(#cbArea)"/>
+          <path d="${lineD}" stroke="url(#cbLine)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4.5" fill="#0EA5E9" stroke="#fff" stroke-width="2"/>
+        `;
+      }
+
+      const catMap = {};
+      allTxs.forEach((t) => {
+        const n = t.category_name || "Misc";
+        if (!catMap[n]) catMap[n] = { v: 0, c: getCategoryVisual(n, t.category_color).col };
+        catMap[n].v += Number(t.amount || 0);
+      });
+      const ents = Object.entries(catMap).map(([n, o]) => [n, o.v, o.c]).sort((a, b) => b[1] - a[1]);
+      document.getElementById("cc-treemap").innerHTML = buildTreemapHtml(ents, totalUsed);
+      document.getElementById("cc-donut").innerHTML = buildDonutSvg(ents, totalUsed, 112);
+      document.getElementById("cc-dtot").textContent = formatINRCompact(totalUsed);
+      document.getElementById("cc-legend").innerHTML = ents.slice(0, 5).map(([n, v, col]) =>
+        `<div class="lg-row"><span class="lg-dot" style="background:${col}"></span><span class="lg-name">${escapeHtml(n)}</span><span class="lg-val">${formatINRCompact(v)}</span></div>`
+      ).join("") || `<div style="font-size:11px;color:var(--ink-3)">No data yet</div>`;
+
+      // Limit Usage by Card
+      document.getElementById("limit-bars").innerHTML = cards.length ? cards.map((c) => {
+        const used = allTxs.filter((t) => t.card_id === c.id).reduce((s, t) => s + Number(t.amount || 0), 0);
+        const lim = getCardLimit(c.id);
+        const pct = lim > 0 ? Math.min(100, Math.round((used / lim) * 100)) : Math.min(100, totalUsed > 0 ? Math.round((used / totalUsed) * 100) : 0);
+        return `<div class="bar-item"><div class="bar-top"><b>${escapeHtml(c.card_name)}</b><span>${escapeHtml(formatINR(used))}${lim > 0 ? ` / ${escapeHtml(formatINRCompact(lim))}` : ""}</span></div><div class="bar-track"><div class="bar-fill" style="width:${Math.max(used > 0 ? 3 : 0, pct)}%;background:${getCardGradient(c.id)}"></div></div></div>`;
+      }).join("") : `<div style="font-size:12px;color:var(--ink-3)">No credit cards yet.</div>`;
+    }
+
+    async function loadAllCardCycles() {
+      const client = await getClient();
+      cardCyclesMap = new Map();
+      await Promise.all(cards.map(async (c) => {
+        try {
+          const { data } = await client.rpc("get_cc_card_cycles", { p_card_id: c.id });
+          cardCyclesMap.set(c.id, Array.isArray(data) ? data : (data?.cycles || []));
+        } catch { cardCyclesMap.set(c.id, []); }
+      }));
+      renderCarousel();
+      renderDueStack();
+      renderSpends();
+      if (activeView === "charts") renderCharts();
+    }
+
+    function openTxSheet(tx = null) {
+      if (!cards.length) { showToast("Add a credit card in My Account first"); return; }
+      editingId = tx?.id || null;
+      document.getElementById("cctx-title").textContent = tx ? "Edit Spend" : "Add Credit Card Spend";
+      document.getElementById("btn-save-cctx").textContent = tx ? "Update Spend →" : "Save Spend →";
+      document.getElementById("btn-del-cctx").classList.toggle("hidden", !tx);
+      document.getElementById("cctx-desc").value = tx?.description || "";
+      document.getElementById("cctx-amt").value = tx ? Number(tx.amount).toFixed(2) : "";
+      document.getElementById("cctx-date").value = tx?.spent_date || toISODate(new Date());
+      document.getElementById("cctx-card").innerHTML = cards.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.card_name)} (${escapeHtml(c.bank_name)})</option>`).join("");
+      document.getElementById("cctx-card").value = tx?.card_id || activeCardId || cards[0].id;
+      document.getElementById("cctx-cat").innerHTML = categories.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("");
+      if (tx?.category_id) document.getElementById("cctx-cat").value = tx.category_id;
+      openSheet("cc-tx");
+    }
+
+    // Drag-to-scroll carousel on desktop
+    const carousel = document.getElementById("cc-carousel");
+    let cDrag = false, cStartX = 0, cScrollL = 0;
+    carousel.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") { cDrag = true; cStartX = e.pageX - carousel.offsetLeft; cScrollL = carousel.scrollLeft; carousel.style.cursor = "grabbing"; } });
+    window.addEventListener("pointermove", (e) => { if (!cDrag) return; carousel.scrollLeft = cScrollL - (e.pageX - carousel.offsetLeft - cStartX) * 1.2; });
+    window.addEventListener("pointerup", () => { cDrag = false; carousel.style.cursor = "grab"; });
+
+    carousel.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cid]"); if (!btn) return;
+      activeCardId = btn.dataset.cid;
+      renderCarousel(); renderSpends();
+      if (activeView === "charts") renderCharts();
+    });
+    document.getElementById("scrub-months").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-mf]"); if (!b) return;
+      monthFilter = b.dataset.mf; rangeFrom = ""; rangeTo = "";
+      document.getElementById("cal-lbl").textContent = monthFilter === "all" ? "All Cycles" : b.textContent;
+      renderMonthScrubber(); renderSpends(); if (activeView === "charts") renderCharts();
+    });
+    document.getElementById("btn-open-cal").addEventListener("click", () => {
+      document.getElementById("cal-from").value = rangeFrom;
+      document.getElementById("cal-to").value = rangeTo;
+      openSheet("cal");
+    });
+    document.getElementById("cal-presets").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-preset]"); if (!b) return;
+      document.querySelectorAll("#cal-presets .chip").forEach((c) => c.classList.toggle("active", c === b));
+      const p = b.dataset.preset;
+      if (p === "all") { rangeFrom = ""; rangeTo = ""; monthFilter = "all"; document.getElementById("cal-lbl").textContent = "All Cycles"; }
+      else {
+        const end = new Date(), start = new Date();
+        start.setDate(end.getDate() - Number(p));
+        rangeFrom = toISODate(start); rangeTo = toISODate(end);
+        document.getElementById("cal-lbl").textContent = `Last ${p}d`;
+      }
+      renderMonthScrubber(); renderSpends(); if (activeView === "charts") renderCharts(); closeSheets();
+    });
+    document.getElementById("btn-apply-range").addEventListener("click", () => {
+      rangeFrom = document.getElementById("cal-from").value;
+      rangeTo = document.getElementById("cal-to").value;
+      document.getElementById("cal-lbl").textContent = rangeFrom || rangeTo ? `${rangeFrom || "…"} → ${rangeTo || "…"}` : "All Cycles";
+      renderSpends(); if (activeView === "charts") renderCharts(); closeSheets();
+    });
+    document.querySelectorAll("[data-bf]").forEach((b) => b.addEventListener("click", () => {
+      billFilter = b.dataset.bf;
+      document.querySelectorAll("[data-bf]").forEach((x) => x.classList.toggle("active", x === b));
+      renderSpends();
+    }));
+    bindMultiCatBar(document.getElementById("cc-cat-bar"), selectedCats, renderSpends);
+
+    document.getElementById("cc-due-stack").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-pay-card]"); if (!btn) return;
+      btn.disabled = true; btn.textContent = "Saving...";
+      try {
+        const client = await getClient();
+        const { error } = await client.rpc("mark_cc_bill_paid", { p_card_id: btn.dataset.payCard, p_cycle_start: btn.dataset.payCycle, p_paid_date: toISODate(new Date()) });
+        if (error) throw error;
+        showToast("Bill marked paid & added to Expenses ✓");
+        await loadAllCardCycles();
+      } catch (err) { showToast(err?.message || "Could not mark paid"); btn.disabled = false; btn.textContent = "Mark Paid"; }
+    });
+    document.getElementById("cc-list").addEventListener("click", (e) => {
+      const row = e.target.closest("[data-tx-id]"); if (!row) return;
+      const id = row.dataset.txId, now = Date.now();
+      if (lastTap.id === id && now - lastTap.at < 380) {
+        lastTap = { id: null, at: 0 };
+        const tx = getAllCardTxs(activeCardId).find((t) => t.id === id);
+        if (tx) openTxSheet(tx);
+        return;
+      }
+      lastTap = { id, at: now };
+      document.querySelectorAll("#cc-list .spend-row").forEach((r) => r.classList.toggle("is-selected", r.dataset.txId === id));
+    });
+    document.getElementById("btn-cc-add").addEventListener("click", () => openTxSheet(null));
+    document.getElementById("form-cc-tx").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        type: "debit", payment_type: "card",
+        card_id: document.getElementById("cctx-card").value,
+        category_id: document.getElementById("cctx-cat").value,
+        description: document.getElementById("cctx-desc").value.trim(),
+        spent_date: document.getElementById("cctx-date").value,
+        amount: Number(document.getElementById("cctx-amt").value)
+      };
+      try {
+        const client = await getClient();
+        if (editingId) { const { error } = await client.from("transactions").update(payload).eq("id", editingId); if (error) throw error; showToast("Updated ✓"); }
+        else { const { error } = await client.from("transactions").insert(payload); if (error) throw error; showToast("Card spend added ✓"); }
+        closeSheets(); await loadAllCardCycles();
+      } catch (err) { showToast(err?.message || "Could not save spend"); }
+    });
+    document.getElementById("btn-del-cctx").addEventListener("click", async () => {
+      if (!editingId) return;
+      const client = await getClient();
+      const { error } = await client.from("transactions").delete().eq("id", editingId);
+      if (error) return showToast(error.message);
+      showToast("Deleted ✓"); closeSheets(); await loadAllCardCycles();
+    });
+    document.getElementById("btn-toggle-charts").addEventListener("click", () => {
+      activeView = activeView === "spends" ? "charts" : "spends";
+      document.getElementById("view-spends").classList.toggle("active", activeView === "spends");
+      document.getElementById("view-charts").classList.toggle("active", activeView === "charts");
+      document.getElementById("btn-cc-add").style.display = activeView === "charts" ? "none" : "inline-flex";
+      document.getElementById("fab-ic").innerHTML = activeView === "charts"
+        ? '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>'
+        : '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>';
+      if (activeView === "charts") renderCharts();
+    });
+
+    (async () => {
+      const session = await requireAuth(); if (!session) return;
+      hydrateTopbar(session);
+      renderMonthScrubber();
+      try {
+        const client = await getClient();
+        const [cList, catRes] = await Promise.all([
+          fetchUserCards().catch(() => []),
+          client.from("categories").select("id,name,color").order("name")
+        ]);
+        cards = (Array.isArray(cList) ? cList : []).filter((c) => c.card_type === "credit");
+        activeCardId = cards[0]?.id || null;
+        categories = catRes.data || [];
+        await loadAllCardCycles();
+      } catch (err) { setNotice(document.getElementById("cc-notice"), err?.message || "Failed to load credit cards.", "error"); }
+    })();
+  </script>
+</body>
+</html>

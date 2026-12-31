@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F5F1" />
+  <title>Trakex — Trip Details</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg?v=8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
+  <style>
+    .trip-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin: 0 16px 8px; padding: 11px 13px; border-radius: 20px; flex-shrink: 0;
+      background: linear-gradient(135deg, #FFFFFF 0%, #FAF8F4 58%, #EFEAFF 100%);
+      border: 1px solid var(--line); position: relative; z-index: 4;
+    }
+    .tb-mid { flex: 1; min-width: 0; }
+    .tb-mid h1 { font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tb-mid span { display: block; font-size: 11px; color: var(--ink-2); font-weight: 600; }
+    .scrubber { display: flex; align-items: center; justify-content: space-between; gap: 7px; padding: 0 16px 8px; flex-shrink: 0; position: relative; z-index: 4; flex-wrap: wrap; }
+    .cal-pill { display: inline-flex; align-items: center; gap: 5px; padding: 7px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-family: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
+    .add-day-btn { padding: 7px 11px; border-radius: 999px; border: 1.5px dashed var(--violet); background: rgba(124,58,237,0.08); color: var(--violet); font-family: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
+    .main-area { flex: 1; min-height: 0; overflow: hidden; padding: 0 16px; display: flex; flex-direction: column; position: relative; z-index: 3; }
+    .view { display: none; flex: 1; min-height: 0; overflow: hidden; flex-direction: column; gap: 9px; }
+    .view.active { display: flex; animation: fadeUp 0.22s cubic-bezier(0.22,1,0.36,1); }
+    .scrub-dates { display: flex; align-items: center; gap: 10px; overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1; padding-right: 6px; -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%); mask-image: linear-gradient(to right, #000 88%, transparent 100%); }
+    .scrub-dates::-webkit-scrollbar { display: none; }
+    .sd-btn { border: none; background: none; font-family: inherit; white-space: nowrap; font-size: 11.5px; font-weight: 700; color: var(--ink-3); cursor: pointer; position: relative; padding: 4px 0; flex-shrink: 0; }
+    .sd-btn.active { color: var(--ink); font-weight: 800; }
+    .sd-btn.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2.5px; border-radius: 999px; background: var(--prism); }
+    .treemap { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 7px; }
+    .tm-col { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    .tm-box { border-radius: 16px; padding: 11px 12px; color: #fff; display: flex; flex-direction: column; justify-content: space-between; }
+    .tm-box span { font-size: 9.5px; font-weight: 800; opacity: 0.85; text-transform: uppercase; }
+    .tm-box b { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .summary-face { background: linear-gradient(145deg, #FFFFFF 0%, #FAF8F4 55%, #EFEAFF 100%); border: 1px solid var(--line); border-radius: 24px; padding: 16px; min-height: 174px; display: flex; flex-direction: column; justify-content: space-between; }
+    .burn-face .flip-hint { color: #C4B5FD; background: rgba(255,255,255,0.1); }
+    .ins-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .ipill { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 9px; }
+    .ipill span { display: block; font-size: 9px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; }
+    .ipill b { display: block; font-size: 12.5px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .sum-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex-shrink: 0; }
+    .s-card { border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 2px; }
+    .s-dark { background: var(--ink); color: #fff; }
+    .s-mint { background: var(--credit-bg); border: 1px solid rgba(5,150,105,0.2); }
+    .s-mint.owe { background: var(--debit-bg); border-color: rgba(225,29,72,0.2); }
+    .s-card span { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.78; }
+    .s-card b { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .tray { flex: 1; min-height: 0; overflow: hidden; background: var(--paper); border: 1px solid var(--line); border-radius: 26px 26px 20px 20px; padding: 11px 12px 0; display: flex; flex-direction: column; gap: 8px; }
+    .spend-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding-bottom: 76px; scrollbar-width: none; }
+    .spend-list::-webkit-scrollbar { display: none; }
+    .spend-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 11px; border-radius: 16px; border: 1.5px solid transparent; background: var(--bg); cursor: pointer; font-family: inherit; flex-shrink: 0; }
+    .spend-row.is-selected { border-color: var(--violet); }
+    .cat-ico { width: 35px; height: 35px; border-radius: 11px; display: grid; place-items: center; flex-shrink: 0; font-size: 15px; }
+    .sp-mid { flex: 1; min-width: 0; }
+    .sp-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sp-meta { font-size: 9.5px; color: var(--ink-3); font-weight: 700; margin-top: 2px; }
+    .sp-amt { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    #view-charts { overflow-y: auto; padding-bottom: 120px; gap: 10px; scrollbar-width: none; }
+    #view-charts::-webkit-scrollbar { display: none; }
+    .flip-face.burn-face { background: var(--ink) !important; color: #fff !important; border-color: var(--ink) !important; min-height: 174px; justify-content: flex-start; gap: 10px; border-radius: 24px; padding: 15px; }
+    .td-bars { display: flex; align-items: flex-end; gap: 8px; height: 96px; padding-top: 8px; }
+    .td-bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+    .td-bar-fill { width: 100%; max-width: 34px; border-radius: 8px 8px 4px 4px; background: var(--prism); transition: height 0.25s ease; }
+    .td-bar-lbl { font-size: 9.5px; font-weight: 700; color: var(--ink-3); white-space: nowrap; }
+    .td-bar-val { font-size: 9px; font-weight: 800; color: var(--ink-2); white-space: nowrap; }
+    .card { background: var(--paper); border: 1px solid var(--line); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
+    .card h3 { font-size: 14px; font-weight: 800; }
+    .pie-layout { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 10px; align-items: center; }
+    .pie-wrap svg { width: 116px; height: auto; display: block; }
+    .legend-row { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+    .legend-swatch { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .legend-info { flex: 1; min-width: 0; }
+    .legend-top { display: flex; justify-content: space-between; gap: 4px; }
+    .mb-row { display: flex; flex-direction: column; gap: 4px; }
+    .mb-top { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; }
+    .mb-track { height: 8px; border-radius: 999px; background: var(--sand); position: relative; }
+    .mb-fill { height: 100%; border-radius: 999px; background: var(--prism); }
+    .fair-line { position: absolute; top: -3px; bottom: -3px; width: 0; border-left: 2px dashed var(--ink); opacity: 0.65; }
+    .settle-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 10px 11px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); font-size: 12px; }
+    .s-btn { border: none; border-radius: 999px; padding: 6px 11px; font-family: inherit; font-size: 11px; font-weight: 800; cursor: pointer; background: var(--ink); color: #fff; }
+    .s-btn.ok { background: var(--credit); }
+    .s-btn.no { background: var(--debit-bg); color: var(--debit); }
+    .s-pill { font-size: 10.5px; font-weight: 800; padding: 4px 9px; border-radius: 999px; background: var(--sand); color: var(--ink-2); }
+    .s-pill.paid { background: var(--credit-bg); color: var(--credit); }
+    .split-tgl { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 13px; background: var(--sand); }
+    .split-tgl button { border: none; background: transparent; color: var(--ink-2); border-radius: 9px; padding: 7px; font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .split-tgl button.active { background: var(--paper); color: var(--ink); }
+    .cs-box { display: flex; flex-direction: column; gap: 7px; padding: 10px 12px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); }
+    .cs-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; }
+    .cs-inp { width: 104px; text-align: right; border: 1.5px solid var(--line); border-radius: 9px; padding: 5px 8px; font-family: inherit; font-size: 13.5px; font-weight: 700; background: var(--paper); }
+    .et-search-row { display: flex; gap: 7px; }
+    .et-search-row input { flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); padding: 9px 11px; font-family: inherit; font-size: 13px; outline: none; }
+    .et-find-btn { border: none; border-radius: 12px; background: var(--ink); color: #fff; font-family: inherit; font-size: 12px; font-weight: 800; padding: 0 13px; cursor: pointer; }
+    .et-results { display: flex; flex-direction: column; gap: 5px; max-height: 140px; overflow-y: auto; padding: 6px; border-radius: 12px; background: var(--paper); border: 1.5px solid rgba(124,58,237,0.3); }
+    .et-res-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px; border-radius: 9px; background: var(--bg); }
+    .et-add-btn { border: none; border-radius: 999px; background: var(--violet); color: #fff; font-family: inherit; font-size: 10.5px; font-weight: 800; padding: 5px 10px; cursor: pointer; }
+    .drag-cal { padding: 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); user-select: none; }
+    .drag-cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 13px; font-weight: 800; }
+    .drag-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; touch-action: none; }
+    .drag-day { height: 32px; border: none; border-radius: 8px; background: var(--paper); color: var(--ink); font-size: 12px; font-weight: 700; cursor: pointer; }
+    .drag-day.in-range { background: rgba(124,58,237,0.14); color: var(--violet); }
+    .drag-day.edge { background: var(--ink); color: #fff; }
+    .drag-day:disabled { opacity: 0.3; cursor: not-allowed; background: transparent; }
+    .upi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .upi-app { border: 1px solid var(--line); background: var(--bg); border-radius: 13px; padding: 10px; font-family: inherit; font-size: 13px; font-weight: 800; text-decoration: none; color: var(--ink); text-align: center; cursor: pointer; }
+    .fab-left { position: absolute; left: 16px; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 12; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); background: var(--paper); color: var(--ink); display: grid; place-items: center; cursor: pointer; box-shadow: 0 10px 24px rgba(11,13,16,0.12); }
+    .fab-add { position: absolute; right: 16px; bottom: calc(75px + env(safe-area-inset-bottom)); z-index: 12; width: 52px; height: 52px; border-radius: 50%; border: none; background: var(--prism); color: #fff; display: grid; place-items: center; cursor: pointer; box-shadow: var(--shadow-prism); }
+    .dock-footer { flex-shrink: 0; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); }
+    .bottom-nav { background: rgba(11,13,16,0.94); border-radius: 999px; padding: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .nav-tab { color: rgba(255,255,255,0.68); min-height: 42px; border-radius: 999px; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+    .nav-tab.active { background: var(--paper); color: var(--ink); }
+  </style>
+</head>
+<body>
+  <div class="device">
+    <div class="wash"></div>
+    <div class="toast" id="toast"></div>
+
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:9px;min-width:0">
+        <a class="icon-circle" href="./tripex.html" aria-label="Back to Trips">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+        </a>
+        <a class="brand" href="./core.html" style="font-size:18px">Trakex</a>
+      </div>
+      <div class="hdr-actions">
+        <a class="icon-circle" href="./account.html" aria-label="My Account">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+        </a>
+        <a class="icon-circle" href="#" id="btn-signout" title="Sign out" aria-label="Sign out">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+        </a>
+      </div>
+    </header>
+
+    <div class="trip-banner">
+      <div class="tb-mid">
+        <h1 id="det-name">Trip</h1>
+        <span id="det-meta">Loading...</span>
+      </div>
+      <button class="icon-circle" type="button" id="btn-edit-trip" aria-label="Edit trip" title="Edit Trip &amp; Add Users">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      </button>
+    </div>
+
+    <div class="scrubber">
+      <div class="scrub-dates" id="scrub-dates"></div>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+        <button class="cal-pill" type="button" id="btn-open-cal">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+          <span id="cal-lbl">Full trip</span>
+        </button>
+        <button class="add-day-btn" type="button" id="btn-add-day">+ Add Day</button>
+      </div>
+    </div>
+
+    <main class="main-area">
+      <div id="td-notice" class="ui-notice" style="margin-bottom:6px"></div>
+
+      <section class="view active" id="view-spends">
+        <div class="sum-2">
+          <div class="s-card s-dark"><span>Total Expense</span><b id="det-tot">₹0</b><small id="det-each" style="opacity:.75;font-size:10px">₹0 / person</small></div>
+          <div class="s-card s-mint" id="yours-card"><span id="yours-lbl">Your Paid</span><b id="det-yours">₹0</b><small id="det-bal" style="font-size:10px;font-weight:700">Settled</small></div>
+        </div>
+        <div class="tray">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h2 style="font-size:15px;font-weight:800">Trip Spends <span id="sp-cnt" style="font-size:11px;color:var(--ink-3)"></span></h2>
+            <span style="font-size:10px;color:var(--ink-3);font-weight:700">Double-tap to edit</span>
+          </div>
+          <!-- Multi-select capsule category chips + "All categories" dropdown -->
+          <div class="cat-filter-row" id="trip-cat-bar"></div>
+          <div class="spend-list" id="spend-list">
+            <div style="text-align:center;color:var(--ink-3);font-size:12px;padding:24px">Loading trip expenses...</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-charts">
+        <!-- Flippable 1: Category Weight (Treemap) <-> Donut Pie -->
+        <div class="flip-shell" onclick="this.classList.toggle('is-flipped')">
+          <div class="flip-inner">
+            <div class="flip-face card">
+              <div class="card-head"><h3>Category Weight</h3><span class="flip-hint">Flip: Pie chart &#8635;</span></div>
+              <div class="treemap" id="trip-treemap"></div>
+            </div>
+            <div class="flip-face flip-back card">
+              <div class="card-head"><h3>By Category</h3><span class="flip-hint">Weight &#8635;</span></div>
+              <div class="pie-layout"><div id="trip-pie" class="pie-wrap"></div><div id="trip-pie-legend"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flippable 2: Trip Summary <-> Cumulative Daily Burn Curve -->
+        <div class="flip-shell" onclick="this.classList.toggle('is-flipped')">
+          <div class="flip-inner">
+            <div class="flip-face summary-face">
+              <div class="card-head"><h3>Trip Summary</h3><span class="flip-hint">Flip: Burn curve &#8635;</span></div>
+              <div class="ins-3">
+                <div class="ipill"><span>Total</span><b id="sum-tot">₹0</b></div>
+                <div class="ipill"><span>Per Person</span><b id="sum-each">₹0</b></div>
+                <div class="ipill"><span>Active Days</span><b id="sum-days">0</b></div>
+              </div>
+              <span style="font-size:11px;color:var(--ink-2)" id="sum-note">Tap to inspect daily cumulative spend curve.</span>
+            </div>
+            <div class="flip-face flip-back card burn-face">
+              <div class="card-head"><div><h3 style="color:#fff">Daily Burn Curve</h3><span style="font-size:10px;color:rgba(255,255,255,0.65)">Cumulative trip spend</span></div><span class="flip-hint">Summary &#8635;</span></div>
+              <svg id="trip-burn-svg" width="100%" height="88" viewBox="0 0 320 88" fill="none"></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="card"><h3>Daily Trip Spend</h3><div id="trip-bars"></div></div>
+        <div class="card">
+          <h3>Member Contributions &amp; Split</h3>
+          <div id="member-bars" style="display:flex;flex-direction:column;gap:8px"></div>
+          <div id="settle-list" style="display:flex;flex-direction:column;gap:6px;margin-top:4px"></div>
+        </div>
+      </section>
+    </main>
+
+    <button class="fab-left" type="button" id="btn-toggle-charts" aria-label="Toggle charts">
+      <svg id="fab-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+    </button>
+    <button class="fab-add" type="button" id="btn-add-tx" aria-label="Add trip expense">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+
+    <div class="dock-footer">
+      <nav class="bottom-nav">
+        <a class="nav-tab" href="./core.html">Trakex</a>
+        <a class="nav-tab active" href="./tripex.html">Tripex</a>
+      </nav>
+    </div>
+
+    <div class="scrim" id="scrim"></div>
+
+    <!-- SHEET: EDIT TRIP (with Add Users search box!) -->
+    <section class="sheet" id="sheet-edit" role="dialog" aria-modal="true">
+      <div class="grabber"></div>
+      <div class="sh-head"><h2>Edit Trip</h2><button class="sh-close" type="button" data-close>&times;</button></div>
+      <form id="form-edit" style="display:flex;flex-direction:column;gap:12px">
+        <div id="et-err" class="ui-notice ui-notice--error"></div>
+        <div class="u-field"><label for="et-name">Trip Name</label><div class="u-row"><input id="et-name" type="text" maxlength="80" required /></div></div>
+        <div class="grid-2">
+          <div class="u-field"><label for="et-start">Start Date</label><div class="u-row"><input id="et-start" type="date" required /></div></div>
+          <div class="u-field"><label for="et-end">End Date</label><div class="u-row"><input id="et-end" type="date" required /></div></div>
+        </div>
+        <div class="u-field"><label>Members</label><div class="chips" id="et-members" style="margin-top:4px"></div></div>
+        <div class="u-field">
+          <label for="et-user-search">Add Users (username / email / mobile)</label>
+          <div class="et-search-row">
+            <input id="et-user-search" type="search" placeholder="Search registered users..." />
+            <button type="button" class="et-find-btn" id="btn-et-find">Find</button>
+          </div>
+          <div id="et-results" class="et-results hidden"></div>
+          <span style="font-size:10px;color:var(--ink-3);font-weight:600">Added users are saved to both this trip and your Friends list.</span>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn-soft hidden" id="btn-del-trip" style="width:auto;padding:0 16px;background:var(--debit-bg);color:var(--debit)">Delete</button>
+          <button type="submit" class="btn-primary prism" id="btn-save-edit">Save Changes</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- SHEET: ADD / EDIT TRIP EXPENSE (Equal / Custom Split!) -->
+    <section class="sheet" id="sheet-tx" role="dialog" aria-modal="true">
+      <div class="grabber"></div>
+      <div class="sh-head"><h2 id="tx-title">Add Expense</h2><button class="sh-close" type="button" data-close>&times;</button></div>
+      <form id="form-tx" style="display:flex;flex-direction:column;gap:12px">
+        <div id="tx-err" class="ui-notice ui-notice--error"></div>
+        <div class="u-field"><label for="tx-desc">Description</label><div class="u-row"><input id="tx-desc" type="text" maxlength="160" required /></div></div>
+        <div class="grid-2">
+          <div class="u-field"><label for="tx-date">Date</label><div class="u-row"><input id="tx-date" type="date" required /></div></div>
+          <div class="u-field"><label for="tx-cat">Category</label><div class="u-row"><select id="tx-cat" required></select></div></div>
+        </div>
+        <div class="grid-2">
+          <div class="u-field"><label for="tx-by">Paid By</label><div class="u-row"><select id="tx-by" required></select></div></div>
+          <div class="u-field"><label for="tx-amt">Amount (₹)</label><div class="u-row"><input id="tx-amt" type="number" step="0.01" min="0.01" inputmode="decimal" required /></div></div>
+        </div>
+        <div class="u-field">
+          <label>Split Method</label>
+          <div class="split-tgl">
+            <button type="button" id="sp-eq" class="active">Equal Split</button>
+            <button type="button" id="sp-cu">Custom Split</button>
+          </div>
+        </div>
+        <div id="cs-box" class="cs-box hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800">
+            <span id="cs-status">Enter amounts</span>
+            <button type="button" class="chip" id="btn-cs-even" style="padding:3px 8px;font-size:10px">Split evenly</button>
+          </div>
+          <div id="cs-rows" style="display:flex;flex-direction:column;gap:6px"></div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn-soft hidden" id="btn-del-tx" style="width:auto;padding:0 16px;background:var(--debit-bg);color:var(--debit)">Delete</button>
+          <button type="submit" class="btn-primary prism" id="btn-save-tx">Save Expense</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- SHEET: DRAG DATE RANGE FILTER -->
+    <section class="sheet" id="sheet-cal" role="dialog" aria-modal="true">
+      <div class="grabber"></div>
+      <div class="sh-head"><h2>Filter Spend Dates</h2><button class="sh-close" type="button" data-close>&times;</button></div>
+      <div class="drag-cal">
+        <div class="drag-cal-head">
+          <button class="icon-circle" type="button" id="dc-prev" style="width:28px;height:28px">&lsaquo;</button>
+          <span id="dc-lbl"></span>
+          <button class="icon-circle" type="button" id="dc-next" style="width:28px;height:28px">&rsaquo;</button>
+        </div>
+        <div class="drag-cal-grid" id="dc-grid"></div>
+      </div>
+      <div class="grid-2">
+        <div class="u-field"><label for="rf-from">From</label><div class="u-row"><input id="rf-from" type="date" /></div></div>
+        <div class="u-field"><label for="rf-to">To</label><div class="u-row"><input id="rf-to" type="date" /></div></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-soft" type="button" id="btn-cal-reset" style="width:auto;padding:0 16px">Full trip</button>
+        <button class="btn-primary" type="button" id="btn-cal-apply">Apply Filter</button>
+      </div>
+    </section>
+
+    <!-- SHEET: UPI PAY / QR -->
+    <section class="sheet" id="sheet-upi" role="dialog" aria-modal="true">
+      <div class="grabber"></div>
+      <div class="sh-head"><h2 id="upi-title">Pay via UPI</h2><button class="sh-close" type="button" data-close>&times;</button></div>
+      <div id="upi-qr-wrap" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;background:#fff;border-radius:14px;border:1px solid var(--line)">
+        <canvas id="upi-qr-canvas" width="210" height="210"></canvas>
+        <span id="upi-qr-meta" style="font-size:11px;color:var(--ink-2);text-align:center"></span>
+      </div>
+      <div id="upi-apps" class="upi-grid"></div>
+      <button type="button" class="btn-soft" id="btn-copy-upi">Copy UPI Link</button>
+    </section>
+  </div>
+
+  <script type="module">
+    import { addFriend, buildTripUpiPayLink, searchUserForFriend } from "../js/accounts.js?v=32";
+    import { getClient } from "../js/auth.js?v=58";
+    import { formatDisplayDate, formatINR, formatINRCompact, renderCategoryPie, renderDailyBars, toISODate } from "../js/trakex.js?v=65";
+    import { bindMultiCatBar, buildTreemapHtml, escapeHtml, getCategoryVisual, hydrateTopbar, renderMultiCatBar, requireAuth, setNotice, showToast } from "./shared.js?v=68";
+
+    const tripId = new URLSearchParams(location.search).get("trip");
+    if (!tripId) location.replace("./tripex.html");
+
+    let userId = null;
+    let snap = null;
+    let startDate = "";
+    let endDate = "";
+    let activeView = "spends";
+    let editingTxId = null;
+    let splitMode = "equal";
+    let selectedCats = new Set();
+    let activeDayFilter = "";
+    let customSplitsMap = new Map();
+    let pendingMembers = new Set();
+    let settleRows = [];
+    let currentUpiUrl = "";
+    let dcYear = new Date().getFullYear(), dcMonth = new Date().getMonth(), dcDragging = false, dcAnchor = null;
+    let lastTap = { id: null, at: 0 };
+
+    const scrim = document.getElementById("scrim");
+    const notice = document.getElementById("td-notice");
+    function openSheet(id) { closeSheets(); scrim.classList.add("open"); document.getElementById("sheet-" + id).classList.add("open"); }
+    function closeSheets() { scrim.classList.remove("open"); document.querySelectorAll(".sheet").forEach((s) => s.classList.remove("open")); }
+    scrim.addEventListener("click", closeSheets);
+    document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", closeSheets));
+
+    function addDays(iso, n) { const [y, m, d] = iso.split("-").map(Number); return toISODate(new Date(y, m - 1, d + n)); }
+
+    function canEditTx(tx) {
+      if (!tx) return false;
+      if (tx.paid_by && tx.paid_by === userId) return true;
+      const me = (snap?.members || []).find((m) => m.id === userId);
+      return Boolean(me && tx.paid_by_member_id === me.member_id);
+    }
+
+    async function loadSplitsForTrip() {
+      customSplitsMap = new Map();
+      try {
+        const client = await getClient();
+        const { data, error } = await client.from("trip_expense_splits").select("expense_id, member_id, amount").eq("trip_id", tripId);
+        if (error) return; // Table optional until migration 11 is run
+        for (const r of data || []) {
+          if (!customSplitsMap.has(r.expense_id)) customSplitsMap.set(r.expense_id, {});
+          customSplitsMap.get(r.expense_id)[r.member_id] = Number(r.amount || 0);
+        }
+      } catch {}
+    }
+
+    async function loadTrip() {
+      try {
+        const client = await getClient();
+        const { data, error } = await client.rpc("get_trip_snapshot", {
+          p_trip_id: tripId,
+          p_start_date: startDate || "2000-01-01",
+          p_end_date: endDate || "2099-12-31"
+        });
+        if (error) throw error;
+        snap = data;
+        await loadSplitsForTrip();
+        try {
+          const sr = await client.rpc("list_trip_settlements", { p_trip_id: tripId });
+          settleRows = Array.isArray(sr.data) ? sr.data : [];
+        } catch { settleRows = []; }
+        renderAll();
+      } catch (err) {
+        setNotice(notice, err?.message || "Could not load trip.", "error");
+      }
+    }
+
+    function computeMemberLedger() {
+      const members = snap?.members || [];
+      const txs = snap?.transactions || [];
+      const paid = {}; const owed = {};
+      members.forEach((m) => { paid[m.member_id] = 0; owed[m.member_id] = 0; });
+      for (const tx of txs) {
+        const amt = Number(tx.amount || 0);
+        if (tx.paid_by_member_id && paid[tx.paid_by_member_id] !== undefined) paid[tx.paid_by_member_id] += amt;
+        const cMap = customSplitsMap.get(tx.id);
+        if (cMap && Object.keys(cMap).length) {
+          members.forEach((m) => { owed[m.member_id] += Number(cMap[m.member_id] || 0); });
+        } else {
+          const eq = members.length ? amt / members.length : 0;
+          members.forEach((m) => { owed[m.member_id] += eq; });
+        }
+      }
+      return members.map((m) => ({ ...m, paid: paid[m.member_id] || 0, owed: owed[m.member_id] || 0, balance: (paid[m.member_id] || 0) - (owed[m.member_id] || 0) }));
+    }
+
+    function renderAll() {
+      const trip = snap?.trip || {};
+      const members = snap?.members || [];
+      const txs = snap?.transactions || [];
+      document.getElementById("det-name").textContent = trip.name || "Trip";
+      document.getElementById("det-meta").textContent = `${members.length} members · ${formatDisplayDate(trip.start_date)}${trip.end_date && trip.end_date !== trip.start_date ? ` – ${formatDisplayDate(trip.end_date)}` : ""}`;
+      document.getElementById("cal-lbl").textContent = startDate && endDate
+        ? (startDate === endDate ? formatDisplayDate(startDate).replace(/\s\d{4}$/, "") : `${formatDisplayDate(startDate).replace(/\s\d{4}$/, "")}–${formatDisplayDate(endDate).replace(/\s\d{4}$/, "")}`)
+        : "Full trip";
+
+      // Date-only scrubber pills (All, Dec 20, Dec 21, ...)
+      const sDate = trip.start_date || startDate;
+      const eDate = trip.end_date || sDate;
+      const dayPills = [];
+      if (sDate && eDate && sDate <= eDate) {
+        let cur = sDate, guard = 0;
+        while (cur <= eDate && guard < 45) {
+          dayPills.push(cur);
+          cur = addDays(cur, 1);
+          guard += 1;
+        }
+      }
+      document.getElementById("scrub-dates").innerHTML =
+        `<button type="button" class="sd-btn ${!activeDayFilter ? "active" : ""}" data-sday="">All</button>` +
+        dayPills.map((iso) => {
+          const shortLbl = formatDisplayDate(iso).replace(/,\s*\d{4}$/, "").replace(/\s+\d{4}$/, "");
+          return `<button type="button" class="sd-btn ${activeDayFilter === iso ? "active" : ""}" data-sday="${iso}">${escapeHtml(shortLbl)}</button>`;
+        }).join("");
+
+      const tot = txs.reduce((s, t) => s + Number(t.amount || 0), 0);
+      const ledger = computeMemberLedger();
+      const me = ledger.find((m) => m.id === userId) || { paid: 0, owed: 0, balance: 0 };
+      document.getElementById("det-tot").textContent = formatINR(tot);
+      document.getElementById("det-each").textContent = `${formatINR(members.length ? tot / members.length : 0)} avg / person`;
+      document.getElementById("det-yours").textContent = formatINR(me.paid);
+      const yc = document.getElementById("yours-card");
+      yc.classList.toggle("owe", me.balance < -0.01);
+      document.getElementById("det-bal").textContent = Math.abs(me.balance) < 0.01 ? "All settled" : me.balance > 0 ? `↑ Get back ${formatINR(me.balance)}` : `↓ Owe ${formatINR(Math.abs(me.balance))}`;
+
+      const usedCats = txs.map((t) => t.category_name || "Misc");
+      renderMultiCatBar(document.getElementById("trip-cat-bar"), usedCats, selectedCats);
+      let shownTxs = txs;
+      if (activeDayFilter) shownTxs = shownTxs.filter((t) => t.spent_date === activeDayFilter);
+      if (selectedCats.size > 0) shownTxs = shownTxs.filter((t) => selectedCats.has(t.category_name || "Misc"));
+
+      document.getElementById("sp-cnt").textContent = `(${shownTxs.length})`;
+      document.getElementById("spend-list").innerHTML = shownTxs.length ? shownTxs.map((t) => {
+        const vis = getCategoryVisual(t.category_name, t.category_color);
+        const isCustom = customSplitsMap.has(t.id);
+        const payerObj = members.find((m) => m.member_id === t.paid_by_member_id || m.id === t.paid_by);
+        const paidLabel = t.paid_by === userId ? "You" : (t.paid_by_name || t.paid_by_username || payerObj?.username || "Member");
+        return `<button type="button" class="spend-row" data-tx-id="${escapeHtml(t.id)}">
+          <span class="cat-ico" style="background:${vis.bg}">${vis.ico}</span>
+          <div class="sp-mid">
+            <div class="sp-title">${escapeHtml(t.description)}</div>
+            <div class="sp-meta">${escapeHtml(t.category_name || "Misc")} · Paid by ${escapeHtml(paidLabel)} · ${isCustom ? "Custom split" : "Equal split"}</div>
+          </div>
+          <span class="sp-amt">${escapeHtml(formatINR(t.amount))}</span>
+        </button>`;
+      }).join("") : `<div style="text-align:center;color:var(--ink-3);font-size:12px;padding:24px">No matching expenses.</div>`;
+
+      // Charts: compute category totals directly from shownTxs so Treemap + Pie ALWAYS match 100%
+      const catAgg = {};
+      shownTxs.forEach((t) => {
+        const n = t.category_name || "Misc";
+        if (!catAgg[n]) catAgg[n] = { v: 0, c: getCategoryVisual(n, t.category_color).col };
+        catAgg[n].v += Number(t.amount || 0);
+      });
+      const byCatRows = Object.entries(catAgg).map(([n, o]) => [n, o.v, o.c]).sort((a, b) => b[1] - a[1]);
+      const pieInput = byCatRows.map(([n, v, c]) => ({ category_name: n, category_color: c, debit: v, credit: 0, tx_count: 1 }));
+      document.getElementById("trip-treemap").innerHTML = buildTreemapHtml(byCatRows, tot);
+      renderCategoryPie(document.getElementById("trip-pie"), document.getElementById("trip-pie-legend"), pieInput, "debit");
+
+      const dMap = new Map();
+      shownTxs.forEach((t) => dMap.set(t.spent_date, (dMap.get(t.spent_date) || 0) + Number(t.amount || 0)));
+      const dayEntries = Array.from(dMap.entries()).sort(([a], [b]) => a.localeCompare(b));
+      const maxDayAmt = Math.max(1, ...dayEntries.map(([, v]) => v));
+      document.getElementById("trip-bars").innerHTML = dayEntries.length
+        ? `<div class="td-bars">${dayEntries.map(([iso, val]) => {
+            const h = Math.max(10, Math.round((val / maxDayAmt) * 62));
+            const lbl = formatDisplayDate(iso).replace(/\s+\d{4}$/, "");
+            return `<div class="td-bar-col"><span class="td-bar-val">${escapeHtml(formatINRCompact(val))}</span><div class="td-bar-fill" style="height:${h}px"></div><span class="td-bar-lbl">${escapeHtml(lbl)}</span></div>`;
+          }).join("")}</div>`
+        : `<div style="font-size:12px;color:var(--ink-3);text-align:center;padding:18px">No expenses yet</div>`;
+
+      document.getElementById("sum-tot").textContent = formatINRCompact(tot);
+      document.getElementById("sum-each").textContent = formatINRCompact(members.length ? tot / members.length : 0);
+      document.getElementById("sum-days").textContent = String(dayEntries.length);
+
+      let run = 0;
+      const pts = dayEntries.map(([, v]) => { run += v; return run; });
+      const bSvg = document.getElementById("trip-burn-svg");
+      if (!pts.length) {
+        bSvg.innerHTML = `<text x="160" y="48" text-anchor="middle" fill="rgba(255,255,255,0.5)" font-size="11">No spend data yet</text>`;
+      } else {
+        const w = 300, h = 64, x0 = 10, y0 = 74, maxY = Math.max(1, run);
+        const coords = pts.map((v, i) => [x0 + (pts.length === 1 ? w : (i / (pts.length - 1)) * w), y0 - (v / maxY) * h]);
+        const lineD = coords.map((p, i) => `${i ? "L" : "M"} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+        const areaD = `${lineD} L ${coords[coords.length - 1][0].toFixed(1)} ${y0} L ${x0} ${y0} Z`;
+        const last = coords[coords.length - 1];
+        bSvg.innerHTML = `
+          <defs>
+            <linearGradient id="tbArea" x1="0" y1="0" x2="0" y2="88" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.45"/><stop offset="100%" stop-color="#8B5CF6" stop-opacity="0"/></linearGradient>
+            <linearGradient id="tbLine" x1="0" y1="0" x2="320" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FF5C38"/><stop offset="52%" stop-color="#8B5CF6"/><stop offset="100%" stop-color="#0EA5E9"/></linearGradient>
+          </defs>
+          <path d="${areaD}" fill="url(#tbArea)"/>
+          <path d="${lineD}" stroke="url(#tbLine)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4.5" fill="#0EA5E9" stroke="#fff" stroke-width="2"/>
+        `;
+      }
+
+      const eqShare = members.length ? tot / members.length : 0;
+      const maxVal = Math.max(1, eqShare, ...ledger.map((m) => m.paid));
+      const fairPct = Math.min(100, (eqShare / maxVal) * 100).toFixed(1);
+      document.getElementById("member-bars").innerHTML = ledger.map((m) => `
+        <div class="mb-row">
+          <div class="mb-top"><span>${escapeHtml(m.username)} · ${escapeHtml(formatINR(m.paid))}</span><b style="color:${m.balance >= 0 ? "var(--credit)" : "var(--debit)"}">${m.balance >= 0 ? "+" : "−"}${escapeHtml(formatINR(Math.abs(m.balance)))}</b></div>
+          <div class="mb-track"><div class="mb-fill" style="width:${Math.min(100, (m.paid / maxVal) * 100).toFixed(1)}%"></div><span class="fair-line" style="left:${fairPct}%"></span></div>
+        </div>`).join("");
+
+      const debtors = ledger.filter((m) => m.balance < -0.01).map((m) => ({ ...m, rem: Math.abs(m.balance) }));
+      const creditors = ledger.filter((m) => m.balance > 0.01).map((m) => ({ ...m, rem: m.balance }));
+      const settles = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const amt = Math.min(debtors[i].rem, creditors[j].rem);
+        if (amt > 0.01) settles.push({ from: debtors[i], to: creditors[j], amount: +amt.toFixed(2) });
+        debtors[i].rem -= amt; creditors[j].rem -= amt;
+        if (debtors[i].rem <= 0.01) i++;
+        if (creditors[j].rem <= 0.01) j++;
+      }
+      const sMap = new Map(settleRows.map((r) => [`${r.from_member_key}::${r.to_member_key}`, r]));
+      document.getElementById("settle-list").innerHTML = settles.length ? settles.map((s) => {
+        const fk = s.from.id || s.from.member_id, tk = s.to.id || s.to.member_id;
+        const rec = sMap.get(`${fk}::${tk}`);
+        const matches = rec && Math.abs(Number(rec.amount) - s.amount) < 0.01;
+        const st = matches ? rec.status : "unpaid";
+        const isPayer = s.from.id === userId, isRec = s.to.id === userId;
+        let act = `<span class="s-pill">${escapeHtml(formatINR(s.amount))} Not Paid</span>`;
+        if (st === "approved") act = `<span class="s-pill paid">Paid ${escapeHtml(formatINR(s.amount))}</span>`;
+        else if (st === "pending" && isRec) act = `<button type="button" class="s-btn ok" data-approve="${escapeHtml(fk)}::${escapeHtml(tk)}">Approve</button><button type="button" class="s-btn no" data-reject="${escapeHtml(fk)}::${escapeHtml(tk)}">Not Received</button>`;
+        else if (isPayer) act = `<button type="button" class="s-btn" data-pay-to="${escapeHtml(s.to.id || "")}" data-pay-name="${escapeHtml(s.to.username)}" data-pay-amt="${s.amount}" data-fk="${escapeHtml(fk)}" data-tk="${escapeHtml(tk)}">Pay ${escapeHtml(formatINR(s.amount))}</button>`;
+        return `<div class="settle-row"><span><b>${escapeHtml(s.from.username)}</b> pays <b>${escapeHtml(s.to.username)}</b></span><div style="display:flex;gap:5px">${act}</div></div>`;
+      }).join("") : `<div style="font-size:11.5px;color:var(--ink-3);text-align:center">Everyone is settled!</div>`;
+    }
+
+    // Equal / Custom Split UI
+    function setSplitMode(mode, existing = null) {
+      splitMode = mode;
+      document.getElementById("sp-eq").classList.toggle("active", mode === "equal");
+      document.getElementById("sp-cu").classList.toggle("active", mode === "custom");
+      document.getElementById("cs-box").classList.toggle("hidden", mode !== "custom");
+      if (mode === "custom") {
+        const members = snap?.members || [];
+        const total = Number(document.getElementById("tx-amt").value || 0);
+        const eq = members.length ? +(total / members.length).toFixed(2) : 0;
+        document.getElementById("cs-rows").innerHTML = members.map((m) => `
+          <div class="cs-row"><span>${escapeHtml(m.username)}</span><input type="number" class="cs-inp" data-mid="${escapeHtml(m.member_id)}" min="0" step="0.01" value="${existing?.[m.member_id] ?? (total > 0 ? eq : "")}" /></div>
+        `).join("");
+        updateCsStatus();
+      }
+    }
+    function updateCsStatus() {
+      if (splitMode !== "custom") return;
+      const tot = Number(document.getElementById("tx-amt").value || 0);
+      let sum = 0;
+      document.querySelectorAll("#cs-rows [data-mid]").forEach((i) => sum += Number(i.value || 0));
+      const diff = +(tot - sum).toFixed(2);
+      const st = document.getElementById("cs-status");
+      st.textContent = tot <= 0 ? "Enter total first" : Math.abs(diff) < 0.01 ? "Exact match ✓" : diff > 0 ? `₹${diff.toFixed(2)} left` : `Over by ₹${Math.abs(diff).toFixed(2)}`;
+      st.style.color = Math.abs(diff) < 0.01 && tot > 0 ? "var(--credit)" : "var(--debit)";
+    }
+    document.getElementById("sp-eq").addEventListener("click", () => setSplitMode("equal"));
+    document.getElementById("sp-cu").addEventListener("click", () => setSplitMode("custom"));
+    document.getElementById("tx-amt").addEventListener("input", updateCsStatus);
+    document.getElementById("cs-rows").addEventListener("input", updateCsStatus);
+    document.getElementById("btn-cs-even").addEventListener("click", () => {
+      const tot = Number(document.getElementById("tx-amt").value || 0);
+      const inputs = Array.from(document.querySelectorAll("#cs-rows [data-mid]"));
+      const base = Math.floor((tot / Math.max(1, inputs.length)) * 100) / 100;
+      let rem = +(tot - base * inputs.length).toFixed(2);
+      inputs.forEach((inp, idx) => inp.value = (base + (idx === 0 ? rem : 0)).toFixed(2));
+      updateCsStatus();
+    });
+
+    // Edit Trip with Add Users Search
+    function renderEtMembers() {
+      const all = snap?.members || [];
+      document.getElementById("et-members").innerHTML = Array.from(pendingMembers).map((uid) => {
+        const m = all.find((x) => x.id === uid);
+        const lbl = m?.username || (uid === userId ? "You" : "Member");
+        return `<span class="chip active">${escapeHtml(lbl)}</span>`;
+      }).join("");
+    }
+    document.getElementById("btn-edit-trip").addEventListener("click", () => {
+      const t = snap?.trip; if (!t) return;
+      document.getElementById("et-name").value = t.name;
+      document.getElementById("et-start").value = t.start_date;
+      document.getElementById("et-end").value = t.end_date || t.start_date;
+      pendingMembers = new Set((snap?.members || []).filter((m) => m.id).map((m) => m.id));
+      if (userId) pendingMembers.add(userId);
+      document.getElementById("btn-del-trip").classList.toggle("hidden", !t.is_creator);
+      document.getElementById("et-results").classList.add("hidden");
+      document.getElementById("et-user-search").value = "";
+      renderEtMembers();
+      openSheet("edit");
+    });
+    async function runEtSearch() {
+      const q = document.getElementById("et-user-search").value.trim();
+      const box = document.getElementById("et-results");
+      if (q.length < 2) { box.innerHTML = `<div style="font-size:11px;color:var(--ink-3);text-align:center;padding:5px">Type at least 2 characters</div>`; box.classList.remove("hidden"); return; }
+      try {
+        const res = await searchUserForFriend(q);
+        const list = (Array.isArray(res) ? res : (res ? [res] : [])).filter((u) => u && !pendingMembers.has(u.id));
+        box.innerHTML = list.length ? list.map((u) => `<div class="et-res-row"><div style="min-width:0"><b style="font-size:12px;display:block">${escapeHtml(u.display_name || u.username)}</b><span style="font-size:10px;color:var(--ink-3)">@${escapeHtml(u.username)}</span></div><button type="button" class="et-add-btn" data-add-id="${escapeHtml(u.id)}" data-add-nm="${escapeHtml(u.display_name || u.username)}">+ Add</button></div>`).join("") : `<div style="font-size:11px;color:var(--ink-3);text-align:center;padding:5px">No users found</div>`;
+        box.classList.remove("hidden");
+      } catch (err) { box.innerHTML = `<div style="font-size:11px;color:var(--debit);text-align:center;padding:5px">${escapeHtml(err?.message)}</div>`; box.classList.remove("hidden"); }
+    }
+    document.getElementById("btn-et-find").addEventListener("click", runEtSearch);
+    document.getElementById("et-user-search").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); runEtSearch(); } });
+    document.getElementById("et-results").addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-add-id]"); if (!b) return;
+      await addFriend(b.dataset.addId).catch(() => {});
+      pendingMembers.add(b.dataset.addId);
+      if (!snap.members.some((m) => m.id === b.dataset.addId)) snap.members.push({ id: b.dataset.addId, username: b.dataset.addNm });
+      renderEtMembers();
+      document.getElementById("et-results").classList.add("hidden");
+      document.getElementById("et-user-search").value = "";
+      showToast(`Added ${b.dataset.addNm} to trip & friends ✓`);
+    });
+    document.getElementById("form-edit").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const client = await getClient();
+        const s = document.getElementById("et-start").value;
+        const en = document.getElementById("et-end").value || s;
+        const { error } = await client.rpc("update_trip_with_members", {
+          p_trip_id: tripId,
+          p_name: document.getElementById("et-name").value.trim(),
+          p_start_date: s, p_end_date: en,
+          p_member_ids: Array.from(pendingMembers), p_guest_names: []
+        });
+        if (error) throw error;
+        startDate = s; endDate = en;
+        closeSheets(); showToast("Trip updated ✓"); await loadTrip();
+      } catch (err) { setNotice(document.getElementById("et-err"), err?.message || "Could not update trip.", "error"); }
+    });
+    document.getElementById("btn-del-trip").addEventListener("click", async () => {
+      if (!snap?.trip?.is_creator) return;
+      if (!confirm("Delete this trip permanently?")) return;
+      const client = await getClient();
+      const { error } = await client.from("trips").delete().eq("id", tripId).eq("created_by", userId);
+      if (error) return showToast(error.message);
+      location.href = "./tripex.html";
+    });
+    document.getElementById("btn-add-day").addEventListener("click", async () => {
+      const t = snap?.trip; if (!t) return;
+      const next = addDays(t.end_date || t.start_date, 1);
+      const client = await getClient();
+      const { error } = await client.from("trips").update({ end_date: next }).eq("id", tripId);
+      if (error) return showToast(error.message);
+      endDate = next; showToast(`Extended to ${formatDisplayDate(next)} ✓`); await loadTrip();
+    });
+
+    // Add / Edit Trip Expense
+    function openTx(tx = null) {
+      if (tx && !canEditTx(tx)) { showToast("Only the payer can edit or delete this expense."); return; }
+      editingTxId = tx?.id || null;
+      const t = snap?.trip || {};
+      document.getElementById("tx-title").textContent = tx ? "Edit Expense" : "Add Expense";
+      document.getElementById("btn-del-tx").classList.toggle("hidden", !tx);
+      document.getElementById("tx-desc").value = tx?.description || "";
+      document.getElementById("tx-amt").value = tx ? Number(tx.amount).toFixed(2) : "";
+      const dtEl = document.getElementById("tx-date");
+      dtEl.min = t.start_date || ""; dtEl.max = t.end_date || "";
+      let def = toISODate(new Date());
+      if (t.start_date && def < t.start_date) def = t.start_date;
+      if (t.end_date && def > t.end_date) def = t.end_date;
+      dtEl.value = tx?.spent_date || def;
+      document.getElementById("tx-cat").innerHTML = (snap?.categories || []).map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("");
+      if (tx?.category_id) document.getElementById("tx-cat").value = tx.category_id;
+      document.getElementById("tx-by").innerHTML = (snap?.members || []).map((m) => `<option value="${escapeHtml(m.member_id)}">${escapeHtml(m.username)}</option>`).join("");
+      const me = (snap?.members || []).find((m) => m.id === userId);
+      document.getElementById("tx-by").value = tx?.paid_by_member_id || me?.member_id || "";
+      const existingSplits = tx ? customSplitsMap.get(tx.id) : null;
+      setSplitMode(existingSplits ? "custom" : "equal", existingSplits);
+      openSheet("tx");
+    }
+    document.getElementById("btn-add-tx").addEventListener("click", () => openTx(null));
+    document.getElementById("spend-list").addEventListener("click", (e) => {
+      const row = e.target.closest("[data-tx-id]"); if (!row) return;
+      const id = row.dataset.txId, now = Date.now();
+      if (lastTap.id === id && now - lastTap.at < 380) {
+        lastTap = { id: null, at: 0 };
+        const tx = (snap?.transactions || []).find((x) => x.id === id);
+        if (tx) openTx(tx);
+        return;
+      }
+      lastTap = { id, at: now };
+      document.querySelectorAll("#spend-list .spend-row").forEach((r) => r.classList.toggle("is-selected", r.dataset.txId === id));
+    });
+    document.getElementById("form-tx").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("tx-err"); setNotice(errEl, "");
+      const amt = Number(document.getElementById("tx-amt").value);
+      const splits = {};
+      if (splitMode === "custom") {
+        let sum = 0;
+        document.querySelectorAll("#cs-rows [data-mid]").forEach((i) => { splits[i.dataset.mid] = +(Number(i.value) || 0).toFixed(2); sum += Number(i.value) || 0; });
+        if (Math.abs(amt - sum) >= 0.01) return setNotice(errEl, `Custom splits must equal ${formatINR(amt)}.`, "error");
+      }
+      const paidByMid = document.getElementById("tx-by").value;
+      const memberObj = (snap?.members || []).find((m) => m.member_id === paidByMid);
+      const payload = { trip_id: tripId, paid_by_member_id: paidByMid, paid_by: memberObj?.id || null, category_id: document.getElementById("tx-cat").value, description: document.getElementById("tx-desc").value.trim(), spent_date: document.getElementById("tx-date").value, amount: amt };
+      try {
+        const client = await getClient();
+        let savedId = editingTxId;
+        if (editingTxId) {
+          const { error } = await client.from("trip_expenses").update(payload).eq("id", editingTxId);
+          if (error) throw error;
+        } else {
+          const { data, error } = await client.from("trip_expenses").insert(payload).select("id").single();
+          if (error) throw error;
+          savedId = data?.id;
+        }
+        if (savedId && splitMode === "custom") {
+          await client.from("trip_expense_splits").delete().eq("expense_id", savedId);
+          const rows = Object.entries(splits).map(([member_id, amount]) => ({ expense_id: savedId, trip_id: tripId, member_id, amount }));
+          const { error: sErr } = await client.from("trip_expense_splits").insert(rows);
+          if (sErr) showToast("Expense saved (run SQL 11 for custom splits)");
+        } else if (savedId) {
+          await client.from("trip_expense_splits").delete().eq("expense_id", savedId).catch(() => {});
+        }
+        closeSheets(); showToast("Saved ✓"); await loadTrip();
+      } catch (err) { setNotice(errEl, err?.message || "Could not save.", "error"); }
+    });
+    document.getElementById("btn-del-tx").addEventListener("click", async () => {
+      if (!editingTxId) return;
+      const client = await getClient();
+      const { error } = await client.from("trip_expenses").delete().eq("id", editingTxId);
+      if (error) return showToast(error.message);
+      closeSheets(); showToast("Deleted"); await loadTrip();
+    });
+
+    // Drag Calendar
+    function renderDragCal() {
+      const t = snap?.trip || {}, minD = t.start_date || "", maxD = t.end_date || "";
+      const f = new Date(dcYear, dcMonth, 1), days = new Date(dcYear, dcMonth + 1, 0).getDate();
+      document.getElementById("dc-lbl").textContent = f.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+      const lo = document.getElementById("rf-from").value, hi = document.getElementById("rf-to").value;
+      let html = `<span></span>`.repeat(f.getDay());
+      for (let d = 1; d <= days; d++) {
+        const iso = `${dcYear}-${String(dcMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const dis = (minD && iso < minD) || (maxD && iso > maxD);
+        const cls = ["drag-day", lo && hi && iso >= lo && iso <= hi ? "in-range" : "", (iso === lo || iso === hi) ? "edge" : ""].join(" ");
+        html += `<button type="button" class="${cls}" data-iso="${iso}" ${dis ? "disabled" : ""}>${d}</button>`;
+      }
+      document.getElementById("dc-grid").innerHTML = html;
+    }
+    document.getElementById("btn-open-cal").addEventListener("click", () => {
+      document.getElementById("rf-from").value = startDate;
+      document.getElementById("rf-to").value = endDate;
+      const [y, m] = (startDate || toISODate(new Date())).split("-").map(Number);
+      dcYear = y; dcMonth = m - 1;
+      renderDragCal(); openSheet("cal");
+    });
+    document.getElementById("dc-prev").addEventListener("click", () => { dcMonth--; if (dcMonth < 0) { dcMonth = 11; dcYear--; } renderDragCal(); });
+    document.getElementById("dc-next").addEventListener("click", () => { dcMonth++; if (dcMonth > 11) { dcMonth = 0; dcYear++; } renderDragCal(); });
+    document.getElementById("dc-grid").addEventListener("pointerdown", (e) => {
+      const b = e.target.closest("[data-iso]:not(:disabled)"); if (!b) return;
+      e.preventDefault(); dcDragging = true; dcAnchor = b.dataset.iso;
+      document.getElementById("rf-from").value = dcAnchor; document.getElementById("rf-to").value = dcAnchor; renderDragCal();
+    });
+    document.getElementById("dc-grid").addEventListener("pointermove", (e) => {
+      if (!dcDragging) return;
+      const b = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("[data-iso]:not(:disabled)");
+      if (!b) return;
+      const iso = b.dataset.iso;
+      document.getElementById("rf-from").value = iso >= dcAnchor ? dcAnchor : iso;
+      document.getElementById("rf-to").value = iso >= dcAnchor ? iso : dcAnchor;
+      renderDragCal();
+    });
+    document.addEventListener("pointerup", () => dcDragging = false);
+    document.getElementById("btn-cal-apply").addEventListener("click", () => {
+      startDate = document.getElementById("rf-from").value;
+      endDate = document.getElementById("rf-to").value;
+      closeSheets(); loadTrip();
+    });
+    document.getElementById("btn-cal-reset").addEventListener("click", () => {
+      startDate = snap?.trip?.start_date; endDate = snap?.trip?.end_date || startDate;
+      closeSheets(); loadTrip();
+    });
+
+    // Settlement Actions + UPI Pay
+    document.getElementById("settle-list").addEventListener("click", async (e) => {
+      const pay = e.target.closest("[data-pay-amt]");
+      if (pay) {
+        const res = await buildTripUpiPayLink({ tripId, toUserId: pay.dataset.payTo, amount: Number(pay.dataset.payAmt), tripName: snap.trip.name, tripDate: snap.trip.start_date }).catch(() => null);
+        if (!res?.upiPayUrl) { showToast("Receiver has not saved a UPI ID yet"); return; }
+        currentUpiUrl = res.upiPayUrl;
+        const client = await getClient();
+        await client.rpc("initiate_trip_settlement", { p_trip_id: tripId, p_from_key: pay.dataset.fk, p_to_key: pay.dataset.tk, p_from_user_id: userId, p_to_user_id: pay.dataset.payTo || null, p_amount: Number(pay.dataset.payAmt) }).catch(() => {});
+        const qs = currentUpiUrl.split("?")[1] || "";
+        const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
+        const isAndroid = /Android/i.test(navigator.userAgent);
+        if (isAndroid) { window.location.href = currentUpiUrl; return; }
+        document.getElementById("upi-title").textContent = `Pay ${pay.dataset.payName}`;
+        document.getElementById("upi-apps").innerHTML = isIOS ? [["GPay", "tez://upi/pay?"], ["PhonePe", "phonepe://pay?"], ["Paytm", "paytmmp://pay?"], ["BHIM", "bhim://upi/pay?"]].map(([n, p]) => `<a class="upi-app" href="${p}${qs}">${n}</a>`).join("") : "";
+        const qrWrap = document.getElementById("upi-qr-wrap");
+        qrWrap.classList.toggle("hidden", isIOS);
+        if (!isIOS) {
+          document.getElementById("upi-qr-meta").textContent = `${formatINR(pay.dataset.payAmt)} to ${pay.dataset.payName}`;
+          try {
+            const QR = await import("https://esm.sh/qrcode@1.5.4");
+            await QR.toCanvas(document.getElementById("upi-qr-canvas"), currentUpiUrl, { width: 210, margin: 1 });
+          } catch {}
+        }
+        openSheet("upi"); return;
+      }
+      const app = e.target.closest("[data-approve]");
+      if (app) {
+        const [fk, tk] = app.dataset.approve.split("::");
+        const client = await getClient();
+        await client.rpc("approve_trip_settlement", { p_trip_id: tripId, p_from_key: fk, p_to_key: tk, p_paid_date: toISODate(new Date()) });
+        showToast("Approved & logged ✓"); await loadTrip(); return;
+      }
+      const rej = e.target.closest("[data-reject]");
+      if (rej) {
+        const [fk, tk] = rej.dataset.reject.split("::");
+        const client = await getClient();
+        await client.rpc("reject_trip_settlement", { p_trip_id: tripId, p_from_key: fk, p_to_key: tk });
+        showToast("Reset to unpaid"); await loadTrip();
+      }
+    });
+    document.getElementById("scrub-dates").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-sday]"); if (!b) return;
+      activeDayFilter = b.dataset.sday;
+      renderAll();
+    });
+    bindMultiCatBar(document.getElementById("trip-cat-bar"), selectedCats, renderAll);
+
+    document.getElementById("btn-copy-upi").addEventListener("click", () => {
+      navigator.clipboard?.writeText(currentUpiUrl).then(() => showToast("UPI link copied ✓"));
+    });
+    document.getElementById("btn-toggle-charts").addEventListener("click", () => {
+      activeView = activeView === "charts" ? "spends" : "charts";
+      document.getElementById("view-spends").classList.toggle("active", activeView === "spends");
+      document.getElementById("view-charts").classList.toggle("active", activeView === "charts");
+      document.getElementById("btn-add-tx").style.display = activeView === "charts" ? "none" : "grid";
+      document.getElementById("fab-ic").innerHTML = activeView === "charts"
+        ? '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>'
+        : '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>';
+    });
+
+    (async () => {
+      const session = await requireAuth();
+      if (!session) return;
+      userId = session.user.id;
+      hydrateTopbar(session);
+      await loadTrip();
+    })();
+  </script>
+</body>
+</html>

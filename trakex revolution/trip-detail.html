@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
   <style>
     /* Trip Name & Duration Banner (dates editable ONLY via Edit pencil icon!) */
     .trip-banner {
@@ -235,6 +235,81 @@
       cursor: pointer; box-shadow: 0 10px 24px rgba(5,150,105,0.24);
     }
 
+    /* Equal / Custom Split Toggle & Inputs */
+    .split-tgl {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+      padding: 4px; border-radius: 14px; background: var(--sand); border: 1px solid var(--line);
+    }
+    .split-tgl button {
+      border: none; background: transparent; color: var(--ink-2);
+      border-radius: 10px; padding: 8px 10px; font-family: inherit;
+      font-size: 12px; font-weight: 800; cursor: pointer; transition: background 0.16s, color 0.16s;
+    }
+    .split-tgl button.active {
+      background: var(--paper); color: var(--ink);
+      box-shadow: 0 4px 10px rgba(11,13,16,0.08);
+    }
+    .custom-split-box {
+      display: flex; flex-direction: column; gap: 7px;
+      padding: 11px 12px; border-radius: 16px;
+      background: var(--bg); border: 1px solid var(--line);
+    }
+    .cs-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 10.5px; font-weight: 700; color: var(--ink-2);
+    }
+    .cs-status { font-weight: 800; font-variant-numeric: tabular-nums; }
+    .cs-status.ok { color: var(--credit); }
+    .cs-status.bad { color: var(--debit); }
+    .cs-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .cs-name { font-size: 12.5px; font-weight: 700; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cs-inp {
+      width: 108px; flex-shrink: 0; text-align: right;
+      border: 1.5px solid var(--line); border-radius: 10px; background: var(--paper);
+      padding: 6px 9px; font-family: inherit; font-size: 14px; font-weight: 700;
+      color: var(--ink); outline: none; font-variant-numeric: tabular-nums;
+    }
+    .cs-inp:focus { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(124,58,237,0.12); }
+
+    /* Edit Trip Member Search & Dropdown */
+    .et-search-wrap { position: relative; display: flex; flex-direction: column; gap: 7px; }
+    .et-search-row { display: flex; gap: 7px; align-items: stretch; }
+    .et-search-row input {
+      flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: 12px;
+      background: var(--bg); padding: 9px 11px; font-family: inherit; font-size: 13.5px;
+      font-weight: 600; color: var(--ink); outline: none;
+    }
+    .et-search-row input:focus { border-color: var(--violet); background: var(--paper); box-shadow: 0 0 0 3px rgba(124,58,237,0.12); }
+    .et-find-btn {
+      flex-shrink: 0; border: 1.5px solid var(--ink); border-radius: 12px;
+      background: var(--ink); color: #fff; font-family: inherit; font-size: 12px;
+      font-weight: 800; padding: 0 14px; cursor: pointer; white-space: nowrap;
+    }
+    .et-results {
+      display: flex; flex-direction: column; gap: 5px; max-height: 150px; overflow-y: auto;
+      padding: 6px; border-radius: 13px; background: var(--paper);
+      border: 1.5px solid rgba(124,58,237,0.35); box-shadow: 0 10px 26px rgba(11,13,16,0.1);
+    }
+    .et-res-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 9px; border-radius: 10px; background: var(--bg);
+    }
+    .et-res-info { min-width: 0; }
+    .et-res-info b { display: block; font-size: 12.5px; color: var(--ink); }
+    .et-res-info span { display: block; font-size: 10px; color: var(--ink-3); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+    .et-add-btn {
+      flex-shrink: 0; border: none; border-radius: 999px; background: var(--violet);
+      color: #fff; font-family: inherit; font-size: 10.5px; font-weight: 800;
+      padding: 6px 11px; cursor: pointer; white-space: nowrap;
+    }
+    .et-chip-rm {
+      border: none; background: transparent; color: inherit; opacity: 0.7;
+      font-size: 13px; font-weight: 800; margin-left: 4px; cursor: pointer; padding: 0;
+    }
+    .et-chip-rm:hover { opacity: 1; }
+
     /* FABs & Docked Footer */
     .fab-left {
       position: absolute; left: 16px; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 12;
@@ -457,6 +532,21 @@
           <div class="u-field"><label for="et-start">Start Date</label><div class="u-row"><input id="et-start" type="date" required /></div></div>
           <div class="u-field"><label for="et-end">End Date</label><div class="u-row"><input id="et-end" type="date" required /></div></div>
         </div>
+        <div class="u-field">
+          <label>Trip Members</label>
+          <div class="chips" id="et-members-chips" style="margin-top:4px"></div>
+        </div>
+        <div class="u-field">
+          <label for="et-user-search">Add Users (Username / Email / Mobile No.)</label>
+          <div class="et-search-wrap">
+            <div class="et-search-row">
+              <input id="et-user-search" type="search" placeholder="Search username, email, or mobile..." onkeydown="if(event.key==='Enter'){event.preventDefault();runEtUserSearch();}" />
+              <button class="et-find-btn" type="button" onclick="runEtUserSearch()">Find</button>
+            </div>
+            <div id="et-search-results" class="et-results hidden"></div>
+          </div>
+          <span style="font-size:10px;color:var(--ink-3);font-weight:600;margin-top:2px">Added users are saved to both this trip and your Friends list.</span>
+        </div>
         <button class="btn-primary prism" type="submit">Save Trip Changes &rarr;</button>
       </form>
     </section>
@@ -505,7 +595,21 @@
         </div>
         <div class="grid-2">
           <div class="u-field"><label for="tt-by">Paid By</label><div class="u-row"><select id="tt-by"></select></div></div>
-          <div class="u-field"><label for="tt-amt">Amount (&#8377;)</label><div class="u-row"><input id="tt-amt" type="number" min="1" step="0.01" inputmode="decimal" placeholder="0.00" required /></div></div>
+          <div class="u-field"><label for="tt-amt">Amount (&#8377;)</label><div class="u-row"><input id="tt-amt" type="number" min="1" step="0.01" inputmode="decimal" placeholder="0.00" oninput="updateCustomSplitStatus()" required /></div></div>
+        </div>
+        <div class="u-field">
+          <label>Split Method</label>
+          <div class="split-tgl" role="group" aria-label="Split method">
+            <button type="button" id="split-tgl-equal" class="active" onclick="setSplitMode('equal')">Equal Split</button>
+            <button type="button" id="split-tgl-custom" onclick="setSplitMode('custom')">Custom Split</button>
+          </div>
+        </div>
+        <div id="custom-split-box" class="custom-split-box hidden">
+          <div class="cs-head">
+            <span id="cs-status" class="cs-status ok">Enter amounts per member</span>
+            <button type="button" class="copy-btn" onclick="distributeEquallyIntoCustom()">Split evenly</button>
+          </div>
+          <div id="cs-rows" style="display:flex;flex-direction:column;gap:7px"></div>
         </div>
         <div style="display:flex;gap:8px;margin-top:4px">
           <button type="button" class="btn-soft hidden" id="btn-del-tx" style="width:auto;padding:0 18px;background:var(--debit-bg);color:var(--debit)" onclick="deleteTripTx()">Delete</button>
@@ -712,11 +816,26 @@
       const filtered = getFilteredSpends();
       const tot = filtered.reduce((a, b) => a + b.amt, 0);
       const yours = filtered.filter(s => s.by === 'You').reduce((a, b) => a + b.amt, 0);
+      const memberOwed = {};
+      trip.members.forEach(m => memberOwed[m] = 0);
+      filtered.forEach(s => {
+        if (s.splitType === 'custom' && s.splits) {
+          trip.members.forEach(m => {
+            memberOwed[m] = (memberOwed[m] || 0) + Number(s.splits[m] || 0);
+          });
+        } else {
+          const eq = s.amt / Math.max(1, trip.members.length);
+          trip.members.forEach(m => {
+            memberOwed[m] = (memberOwed[m] || 0) + eq;
+          });
+        }
+      });
       const share = tot / Math.max(1, trip.members.length);
-      const diff = yours - share;
+      const yourShare = memberOwed['You'] ?? share;
+      const diff = yours - yourShare;
 
       document.getElementById('det-total').textContent = fmt(tot);
-      document.getElementById('det-each').textContent = `${fmt(share)} / person`;
+      document.getElementById('det-each').textContent = `${fmt(share)} avg / person`;
       document.getElementById('det-yours').textContent = fmt(yours);
       const yc = document.getElementById('yours-card');
       yc.classList.toggle('is-owe', diff < 0);
@@ -727,21 +846,22 @@
       document.getElementById('sp-cnt').textContent = filtered.length;
       document.getElementById('trip-spends').innerHTML = filtered.map(s => {
         const m = CAT_META[s.cat] || CAT_META.Misc;
+        const splitTag = s.splitType === 'custom' ? 'Custom split' : 'Equal split';
         return `<button type="button" class="spend-row" data-id="${s.id}" onclick="handleTap(${s.id})" ondblclick="openTxSheet(${s.id})">
           <span class="cat-ico" style="background:${m.bg}">${m.ico}</span>
           <div class="sp-mid">
             <div class="sp-title">${s.title}</div>
-            <div class="sp-meta"><span>${s.cat}</span><span class="by-chip ${s.by==='You'?'mine':''}">Paid by ${s.by}</span></div>
+            <div class="sp-meta"><span>${s.cat}</span><span class="by-chip ${s.by==='You'?'mine':''}">Paid by ${s.by}</span><span>· ${splitTag}</span></div>
           </div>
           <div class="sp-right"><b>${fmt(s.amt)}</b><span>${fmtDayOnly(s.date)}</span></div>
         </button>`;
       }).join('') || '<div style="text-align:center;color:var(--ink-3);font-size:12px;padding:26px">No spends match this filter.</div>';
 
       // Charts computed on filtered spends
-      renderCharts(filtered, tot, share);
+      renderCharts(filtered, tot, share, memberOwed);
     }
 
-    function renderCharts(rows, tot, share) {
+    function renderCharts(rows, tot, share, memberOwed = {}) {
       // 1. Donut Pie <-> Treemap
       const map = {};
       rows.forEach(s => map[s.cat] = (map[s.cat] || 0) + s.amt);
@@ -828,7 +948,8 @@
       const fairPct = Math.min(100, (share / maxVal) * 100);
       document.getElementById('member-bars').innerHTML = Object.entries(memTotals).map(([m, v]) => {
         const label = m === 'You' ? 'Gokul (You)' : m;
-        const bal = v - share;
+        const owed = memberOwed[m] ?? share;
+        const bal = v - owed;
         const pct = Math.min(100, (v / maxVal) * 100);
         return `<div class="mb-row">
           <div class="mb-top"><span>${label} · ${fmt(v)}</span><b style="color:${bal>=0?'var(--credit)':'var(--debit)'}">${bal>=0?'+':'−'}${fmt(Math.abs(bal))}</b></div>
@@ -855,18 +976,91 @@
         : '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>';
     }
 
+    // Directory of registered Trakex users searchable by username, email, or mobile no.
+    const APP_USER_DIRECTORY = [
+      { name: 'Priya', username: 'priya98', email: 'priya@mail.com', mobile: '9876543210' },
+      { name: 'Deepak', username: 'deepak22', email: 'deepak@mail.com', mobile: '9123456789' },
+      { name: 'Karthik', username: 'karthik07', email: 'karthik@mail.com', mobile: '9000112233' },
+      { name: 'Sneha', username: 'sneha99', email: 'sneha@mail.com', mobile: '9845012345' },
+      { name: 'Vikram', username: 'vikram05', email: 'vikram@mail.com', mobile: '9988776655' },
+      { name: 'Manoj', username: 'manoj88', email: 'manoj@mail.com', mobile: '9700112244' },
+      { name: 'Arjun', username: 'arjun12', email: 'arjun@mail.com', mobile: '9811223344' },
+      { name: 'Rahul', username: 'rahul45', email: 'rahul@mail.com', mobile: '9822334455' },
+      { name: 'Kiran', username: 'kiran77', email: 'kiran@mail.com', mobile: '9833445566' },
+    ];
+    let pendingEtMembers = [];
+    const friendsList = new Set(trip.members);
+
+    function renderEtMemberChips() {
+      const wrap = document.getElementById('et-members-chips');
+      if (!wrap) return;
+      wrap.innerHTML = pendingEtMembers.map(m => {
+        const label = m === 'You' ? 'Gokul (You)' : m;
+        const rm = m === 'You' ? '' : `<button type="button" class="et-chip-rm" aria-label="Remove ${m}" onclick="removeEtMember('${m}')">&times;</button>`;
+        return `<span class="chip active" style="display:inline-flex;align-items:center">${label}${rm}</span>`;
+      }).join('');
+    }
+    function removeEtMember(name) {
+      pendingEtMembers = pendingEtMembers.filter(m => m !== name);
+      renderEtMemberChips();
+    }
+    function runEtUserSearch() {
+      const q = (document.getElementById('et-user-search').value || '').trim().toLowerCase();
+      const box = document.getElementById('et-search-results');
+      if (q.length < 2) {
+        box.innerHTML = `<div style="font-size:11px;color:var(--ink-3);text-align:center;padding:6px">Enter at least 2 characters to search</div>`;
+        box.classList.remove('hidden');
+        return;
+      }
+      const matches = APP_USER_DIRECTORY.filter(u =>
+        !pendingEtMembers.includes(u.name) && (
+          u.name.toLowerCase().includes(q) ||
+          u.username.toLowerCase().includes(q) ||
+          u.email.toLowerCase().includes(q) ||
+          u.mobile.includes(q)
+        )
+      );
+      if (!matches.length) {
+        box.innerHTML = `<div style="font-size:11px;color:var(--ink-3);text-align:center;padding:6px">No matching users found</div>`;
+      } else {
+        box.innerHTML = matches.map(u => `
+          <div class="et-res-row">
+            <div class="et-res-info">
+              <b>${u.name} <span style="display:inline;color:var(--violet)">@${u.username}</span></b>
+              <span>${u.email} · ${u.mobile}</span>
+            </div>
+            <button type="button" class="et-add-btn" onclick="addEtUser('${u.name}')">+ Add</button>
+          </div>
+        `).join('');
+      }
+      box.classList.remove('hidden');
+    }
+    function addEtUser(name) {
+      if (!pendingEtMembers.includes(name)) pendingEtMembers.push(name);
+      friendsList.add(name);
+      renderEtMemberChips();
+      document.getElementById('et-search-results').classList.add('hidden');
+      document.getElementById('et-user-search').value = '';
+      showToast(`Added ${name} to trip & friends ✓`);
+    }
+
     function openEditTrip() {
       document.getElementById('et-name').value = trip.name;
       document.getElementById('et-start').value = trip.start;
       document.getElementById('et-end').value = trip.end;
+      pendingEtMembers = [...trip.members];
+      document.getElementById('et-user-search').value = '';
+      document.getElementById('et-search-results').classList.add('hidden');
+      renderEtMemberChips();
       openModal('trip');
     }
     function saveEditTrip(e) {
       e.preventDefault();
       trip.name = document.getElementById('et-name').value.trim() || trip.name;
       const s = document.getElementById('et-start').value;
-      const en = document.getElementById('et-end').value;
+      const en = document.getElementById('et-end').value || s;
       if (s && en && s <= en) { trip.start = s; trip.end = en; }
+      if (pendingEtMembers.length) trip.members = [...pendingEtMembers];
       activeDate = 'All'; rangeFrom = null; rangeTo = null;
       renderAll(); closeModals(); showToast('Trip updated ✓');
     }
@@ -877,6 +1071,61 @@
       renderAll(); closeModals(); showToast('Date filter applied');
     }
     function resetRange() { rangeFrom = null; rangeTo = null; activeDate = 'All'; renderAll(); closeModals(); }
+
+    let splitMode = 'equal';
+    function renderCustomSplitRows(existingSplits = null) {
+      const box = document.getElementById('cs-rows');
+      const total = parseFloat(document.getElementById('tt-amt').value) || 0;
+      const eq = trip.members.length ? +(total / trip.members.length).toFixed(2) : 0;
+      box.innerHTML = trip.members.map(m => {
+        const label = m === 'You' ? 'Gokul (You)' : m;
+        const val = existingSplits && existingSplits[m] !== undefined ? existingSplits[m] : (total > 0 ? eq : '');
+        return `<div class="cs-row">
+          <span class="cs-name">${label}</span>
+          <input type="number" class="cs-inp" data-cs-member="${m}" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="${val}" oninput="updateCustomSplitStatus()" />
+        </div>`;
+      }).join('');
+      updateCustomSplitStatus();
+    }
+    function setSplitMode(mode, existingSplits = null) {
+      splitMode = mode;
+      document.getElementById('split-tgl-equal').classList.toggle('active', mode === 'equal');
+      document.getElementById('split-tgl-custom').classList.toggle('active', mode === 'custom');
+      document.getElementById('custom-split-box').classList.toggle('hidden', mode !== 'custom');
+      if (mode === 'custom') renderCustomSplitRows(existingSplits);
+    }
+    function distributeEquallyIntoCustom() {
+      const total = parseFloat(document.getElementById('tt-amt').value) || 0;
+      const n = Math.max(1, trip.members.length);
+      const base = Math.floor((total / n) * 100) / 100;
+      let rem = +(total - base * n).toFixed(2);
+      document.querySelectorAll('#cs-rows [data-cs-member]').forEach((inp, idx) => {
+        const extra = idx === 0 ? rem : 0;
+        inp.value = total > 0 ? +(base + extra).toFixed(2) : '';
+      });
+      updateCustomSplitStatus();
+    }
+    function updateCustomSplitStatus() {
+      if (splitMode !== 'custom') return;
+      const total = parseFloat(document.getElementById('tt-amt').value) || 0;
+      let sum = 0;
+      document.querySelectorAll('#cs-rows [data-cs-member]').forEach(inp => sum += parseFloat(inp.value) || 0);
+      const diff = +(total - sum).toFixed(2);
+      const st = document.getElementById('cs-status');
+      if (total <= 0) {
+        st.textContent = 'Enter total amount first';
+        st.className = 'cs-status';
+      } else if (Math.abs(diff) < 0.01) {
+        st.textContent = 'Exact match ✓';
+        st.className = 'cs-status ok';
+      } else if (diff > 0) {
+        st.textContent = `₹${diff.toFixed(2)} left to assign`;
+        st.className = 'cs-status bad';
+      } else {
+        st.textContent = `Over by ₹${Math.abs(diff).toFixed(2)}`;
+        st.className = 'cs-status bad';
+      }
+    }
 
     function openTxSheet(id) {
       editingId = id;
@@ -892,17 +1141,35 @@
       document.getElementById('tt-amt').value = ex ? ex.amt : '';
       document.getElementById('tt-by').innerHTML = trip.members.map(m => `<option value="${m}">${m}</option>`).join('');
       document.getElementById('tt-by').value = ex ? ex.by : 'You';
+      setSplitMode(ex?.splitType === 'custom' ? 'custom' : 'equal', ex?.splits || null);
       openModal('tx');
     }
     function saveTripTx(e) {
       e.preventDefault();
+      const amt = parseFloat(document.getElementById('tt-amt').value);
+      let splits = null;
+      if (splitMode === 'custom') {
+        splits = {};
+        let sum = 0;
+        document.querySelectorAll('#cs-rows [data-cs-member]').forEach(inp => {
+          const val = parseFloat(inp.value) || 0;
+          splits[inp.dataset.csMember] = +val.toFixed(2);
+          sum += val;
+        });
+        if (Math.abs(amt - sum) >= 0.01) {
+          showToast(`Custom splits must add up to ${fmt(amt)}`);
+          return;
+        }
+      }
       const row = {
         id: editingId || Date.now(),
         title: document.getElementById('tt-desc').value.trim(),
         cat: document.getElementById('tt-cat').value,
         by: document.getElementById('tt-by').value,
-        amt: parseFloat(document.getElementById('tt-amt').value),
+        amt,
         date: document.getElementById('tt-date').value,
+        splitType: splitMode,
+        splits,
       };
       if (editingId) { const i = trip.spends.findIndex(x => x.id === editingId); trip.spends[i] = row; showToast('Updated ✓'); }
       else { trip.spends.unshift(row); showToast('Expense added ✓'); }

@@ -1,0 +1,351 @@
+// Shared helpers for Trakex Revolution UI (wired to real Supabase backend)
+import { getClient, signOutUser } from "../js/auth.js?v=58";
+
+export function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export function showToast(msg, duration = 2200) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window.__trakexToastTimer);
+  window.__trakexToastTimer = setTimeout(() => el.classList.remove("show"), duration);
+}
+
+export function setNotice(el, message, type = "info") {
+  if (!el) return;
+  if (!message) {
+    el.textContent = "";
+    el.className = "ui-notice";
+    return;
+  }
+  el.textContent = message;
+  el.className = `ui-notice is-visible ui-notice--${type}`;
+}
+
+export async function requireAuth() {
+  const client = await getClient();
+  const { data } = await client.auth.getSession();
+  const session = data?.session || null;
+  if (!session?.user) {
+    window.location.replace("./index.html");
+    return null;
+  }
+  return session;
+}
+
+export async function getDisplayNameForUser(user) {
+  if (!user) return "User";
+  try {
+    const client = await getClient();
+    const { data } = await client
+      .from("user_accounts")
+      .select("username, full_name")
+      .eq("id", user.id)
+      .maybeSingle();
+    const full = (data?.full_name || "").trim();
+    const uname = (data?.username || "").trim();
+    return full || uname || user.user_metadata?.username || user.email?.split("@")[0] || "User";
+  } catch {
+    return user.user_metadata?.username || user.email?.split("@")[0] || "User";
+  }
+}
+
+export async function hydrateTopbar(session, { showGreeting = false } = {}) {
+  const name = await getDisplayNameForUser(session?.user);
+  const greetingEl = document.getElementById("hi-greeting");
+  const signoutBtn = document.getElementById("btn-signout");
+
+  if (showGreeting && greetingEl) {
+    greetingEl.textContent = `Hi ${name}`;
+  }
+  if (signoutBtn) {
+    signoutBtn.addEventListener("click", async (e) => {
+      e.preventDefault();
+      try {
+        await signOutUser();
+      } catch {
+        // Proceed to login screen even if network fails
+      }
+      window.location.href = "./index.html";
+    });
+  }
+  return name;
+}
+
+// Vibrant persistent card gradient colors (shared across My Account & Credit Card Spends)
+const CARD_COLOR_PALETTE = [
+  "linear-gradient(135deg, #0B0D10 0%, #263238 100%)",
+  "linear-gradient(135deg, #5B21B6 0%, #9333EA 52%, #EC4899 100%)",
+  "linear-gradient(135deg, #0F766E 0%, #0EA5E9 100%)",
+  "linear-gradient(135deg, #BE123C 0%, #F97316 100%)",
+  "linear-gradient(135deg, #1E3A8A 0%, #3B82F6 100%)",
+  "linear-gradient(135deg, #065F46 0%, #10B981 100%)",
+  "linear-gradient(135deg, #92400E 0%, #F59E0B 100%)",
+  "linear-gradient(135deg, #701A75 0%, #E11D48 100%)"
+];
+const CARD_COLOR_STORAGE = "trakex_card_colors_v1";
+
+function loadCardColorMap() {
+  try {
+    return JSON.parse(localStorage.getItem(CARD_COLOR_STORAGE) || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+
+function saveCardColorMap(map) {
+  try {
+    localStorage.setItem(CARD_COLOR_STORAGE, JSON.stringify(map));
+  } catch {}
+}
+
+function hashString(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i += 1) {
+    h = (h * 31 + str.charCodeAt(i)) >>> 0;
+  }
+  return h;
+}
+
+export function getCardGradient(cardId) {
+  const id = String(cardId || "");
+  if (!id) return CARD_COLOR_PALETTE[0];
+  const map = loadCardColorMap();
+  if (map[id]) return map[id];
+  const used = new Set(Object.values(map));
+  let pick = CARD_COLOR_PALETTE.find((g) => !used.has(g));
+  if (!pick) pick = CARD_COLOR_PALETTE[hashString(id) % CARD_COLOR_PALETTE.length];
+  map[id] = pick;
+  saveCardColorMap(map);
+  return pick;
+}
+
+export function assignRandomCardGradient(cardId) {
+  const id = String(cardId || "");
+  if (!id) return CARD_COLOR_PALETTE[0];
+  const map = loadCardColorMap();
+  const used = new Set(Object.values(map));
+  const pool = CARD_COLOR_PALETTE.filter((g) => !used.has(g));
+  const source = pool.length ? pool : CARD_COLOR_PALETTE;
+  const pick = source[Math.floor(Math.random() * source.length)];
+  map[id] = pick;
+  saveCardColorMap(map);
+  return pick;
+}
+
+// Optional credit limit persisted locally per card so utilization bars work everywhere
+const CARD_LIMIT_STORAGE = "trakex_card_limits_v1";
+
+function loadCardLimitMap() {
+  try {
+    return JSON.parse(localStorage.getItem(CARD_LIMIT_STORAGE) || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+
+export function getCardLimit(cardId) {
+  const map = loadCardLimitMap();
+  const val = Number(map[String(cardId || "")] || 0);
+  return Number.isFinite(val) && val > 0 ? val : 0;
+}
+
+export function setCardLimit(cardId, limit) {
+  const id = String(cardId || "");
+  if (!id) return;
+  const map = loadCardLimitMap();
+  const num = Number(limit || 0);
+  if (Number.isFinite(num) && num > 0) map[id] = Math.round(num);
+  else delete map[id];
+  try {
+    localStorage.setItem(CARD_LIMIT_STORAGE, JSON.stringify(map));
+  } catch {}
+}
+
+// Multi-select capsule category filter bar + trailing "All categories" dropdown
+export function renderMultiCatBar(container, allCategories, selectedSet, { extraChips = [] } = {}) {
+  if (!container) return;
+  const cats = Array.from(new Set((allCategories || []).map((c) => String(c || "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+  // Drop any stale selections no longer present
+  for (const s of Array.from(selectedSet)) {
+    if (!cats.includes(s) && !extraChips.some((x) => x.value === s)) {
+      selectedSet.delete(s);
+    }
+  }
+  const allActive = selectedSet.size === 0;
+  const quickCats = cats.slice(0, 6);
+  const chipHtml = [
+    `<button type="button" class="fchip ${allActive ? "active" : ""}" data-mcat="__ALL__">All${allActive ? "" : ` (${selectedSet.size})`}</button>`,
+    ...extraChips.map((x) => `<button type="button" class="fchip ${selectedSet.has(x.value) ? "active" : ""}" data-mcat="${escapeHtml(x.value)}">${escapeHtml(x.label)}</button>`),
+    ...quickCats.map((name) => `<button type="button" class="fchip ${selectedSet.has(name) ? "active" : ""}" data-mcat="${escapeHtml(name)}">${escapeHtml(name)}</button>`)
+  ].join("");
+
+  const optionsHtml = [
+    `<option value="">All categories (${cats.length})</option>`,
+    ...cats.map((name) => `<option value="${escapeHtml(name)}">${selectedSet.has(name) ? "✓ " : ""}${escapeHtml(name)}</option>`)
+  ].join("");
+
+  container.innerHTML = `
+    <div class="filter-chips" data-mcat-chips>${chipHtml}</div>
+    ${cats.length ? `<select class="cat-all-select" data-mcat-select aria-label="Select category filter">${optionsHtml}</select>` : ""}
+  `;
+}
+
+export function bindMultiCatBar(container, selectedSet, onChange) {
+  if (!container) return;
+  container.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-mcat]");
+    if (!btn) return;
+    const val = btn.dataset.mcat;
+    if (val === "__ALL__") {
+      selectedSet.clear();
+    } else if (selectedSet.has(val)) {
+      selectedSet.delete(val);
+    } else {
+      selectedSet.add(val);
+    }
+    onChange();
+  });
+  container.addEventListener("change", (e) => {
+    const sel = e.target.closest("[data-mcat-select]");
+    if (!sel) return;
+    const val = sel.value;
+    if (!val) {
+      selectedSet.clear();
+    } else if (selectedSet.has(val)) {
+      selectedSet.delete(val);
+    } else {
+      selectedSet.add(val);
+    }
+    onChange();
+  });
+}
+
+export function getCategoryVisual(catName = "", color = "") {
+  const lower = String(catName || "").toLowerCase();
+  if (lower.includes("food") || lower.includes("dining") || lower.includes("lunch") || lower.includes("tea")) {
+    return { ico: "🍽️", bg: "#FFF3EE", col: color || "#FF5C38" };
+  }
+  if (lower.includes("fuel") || lower.includes("petrol") || lower.includes("diesel")) {
+    return { ico: "⛽", bg: "#EFF6FF", col: color || "#0EA5E9" };
+  }
+  if (lower.includes("hotel") || lower.includes("stay") || lower.includes("rent")) {
+    return { ico: "🏨", bg: "#EFEAFF", col: color || "#7C3AED" };
+  }
+  if (lower.includes("travel") || lower.includes("transport") || lower.includes("cab") || lower.includes("flight")) {
+    return { ico: "🚗", bg: "#FDF2F8", col: color || "#EC4899" };
+  }
+  if (lower.includes("shop") || lower.includes("grocer")) {
+    return { ico: "🛍️", bg: "#FEF3C7", col: color || "#D97706" };
+  }
+  if (lower.includes("salary") || lower.includes("income") || lower.includes("bonus")) {
+    return { ico: "💰", bg: "#ECFDF5", col: color || "#059669" };
+  }
+  if (lower.includes("bill") || lower.includes("credit")) {
+    return { ico: "💳", bg: "#FEF3C7", col: color || "#B45309" };
+  }
+  if (lower.includes("tripex") || lower.includes("trip")) {
+    return { ico: "🧳", bg: "#EFEAFF", col: color || "#7C3AED" };
+  }
+  if (lower.includes("entertain") || lower.includes("movie")) {
+    return { ico: "🎬", bg: "#F3E8FF", col: color || "#8B5CF6" };
+  }
+  return { ico: "🧾", bg: "#EFECE5", col: color || "#64748B" };
+}
+
+export function setupPasswordAutoHide() {
+  const AUTO_HIDE_MS = 5000;
+  const timers = new Map();
+
+  function hideBtn(btn) {
+    const id = btn.dataset.togglePw;
+    const prev = timers.get(id);
+    if (prev) {
+      clearTimeout(prev);
+      timers.delete(id);
+    }
+    const input = document.getElementById(id);
+    if (input) input.type = "password";
+    btn.setAttribute("aria-pressed", "false");
+    btn.setAttribute("aria-label", "Show password");
+  }
+
+  function hideAll() {
+    document.querySelectorAll("[data-toggle-pw]").forEach(hideBtn);
+  }
+
+  document.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.togglePw;
+      const input = document.getElementById(id);
+      if (!input) return;
+      if (input.type === "password") {
+        input.type = "text";
+        btn.setAttribute("aria-pressed", "true");
+        btn.setAttribute("aria-label", "Hide password");
+        const prev = timers.get(id);
+        if (prev) clearTimeout(prev);
+        timers.set(id, setTimeout(() => hideBtn(btn), AUTO_HIDE_MS));
+      } else {
+        hideBtn(btn);
+      }
+    });
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) hideAll();
+  });
+  document.addEventListener("submit", hideAll);
+  return hideAll;
+}
+
+export function buildTreemapHtml(entries, sum) {
+  const valid = (entries || []).filter((e) => e && Number(e[1] || 0) > 0);
+  const total = sum > 0 ? sum : valid.reduce((s, e) => s + Number(e[1] || 0), 0);
+  const box = (entry, bg, h, extraStyle = "") => {
+    if (!entry) return "";
+    const [c, v] = entry;
+    const pct = total > 0 ? Math.round((Number(v) / total) * 100) : 0;
+    return `<div class="tm-box" style="background:${bg};min-height:${h}px;${extraStyle}"><span>${escapeHtml(c)} · ${pct}%</span><b>₹${Math.round(Number(v)).toLocaleString("en-IN")}</b></div>`;
+  };
+  if (!valid.length) return `<div style="grid-column:1/-1;font-size:12px;color:var(--ink-3);padding:24px;text-align:center">No expense data yet</div>`;
+  if (valid.length === 1) {
+    return box(valid[0], "var(--ink)", 118, "grid-column:1 / -1;");
+  }
+  if (valid.length === 2) {
+    return `${box(valid[0], "var(--ink)", 118)}${box(valid[1], "var(--prism)", 118)}`;
+  }
+  return `
+    <div class="tm-col">${box(valid[0], "var(--ink)", 132)}</div>
+    <div class="tm-col">${box(valid[1], "var(--prism)", 68)}${box(valid[2], "#0EA5E9", 56)}</div>
+  `;
+}
+
+export function buildDonutSvg(entries, sum, size = 116) {
+  const c = size / 2;
+  const r = size * 0.36;
+  const pt = (a) => [c + r * Math.cos(a), c + r * Math.sin(a)];
+  let ang = -Math.PI / 2;
+  let out = `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#EFECE5" stroke-width="15"/>`;
+  entries.forEach(([, val, col]) => {
+    const frac = sum > 0 ? val / sum : 0;
+    if (frac >= 0.999) {
+      out += `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${col}" stroke-width="15"/>`;
+    } else if (frac > 0.005) {
+      const end = ang + frac * Math.PI * 2 - 0.04;
+      const [x1, y1] = pt(ang);
+      const [x2, y2] = pt(end);
+      out += `<path d="M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${frac > 0.5 ? 1 : 0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}" fill="none" stroke="${col}" stroke-width="15"/>`;
+      ang += frac * Math.PI * 2;
+    }
+  });
+  return out;
+}

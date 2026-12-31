@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en" data-app-version="2.0.0">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="app-version" content="2.0.0" />
+  <meta name="theme-color" content="#F6F5F1" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Trakex" />
+  <title>Trakex — Login &amp; Sign Up</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg?v=8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Noto+Sans+Tamil:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
+  <style>
+    .hero { padding: 14px 22px 6px; position: relative; z-index: 3; }
+    .hero h1 { font-size: clamp(38px, 11vw, 46px); font-weight: 800; line-height: 0.96; letter-spacing: -0.045em; }
+    .hero .tamil { margin-top: 10px; }
+
+    /* Stacked Prism Card Deck */
+    .deck-wrap { padding: 18px 22px 8px; position: relative; z-index: 3; }
+    .deck { position: relative; height: 196px; }
+    .pcard {
+      position: absolute; inset: 0; border-radius: 26px; padding: 20px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      cursor: pointer; user-select: none;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease, box-shadow 0.35s ease;
+    }
+    .pcard.c-front { z-index: 3; transform: translateY(0) scale(1); opacity: 1; box-shadow: 0 22px 44px rgba(11,13,16,0.14); }
+    .pcard.c-mid { z-index: 2; transform: translateY(14px) scale(0.94); opacity: 0.92; box-shadow: 0 14px 28px rgba(11,13,16,0.08); }
+    .pcard.c-back { z-index: 1; transform: translateY(28px) scale(0.88); opacity: 0.72; }
+    .pc-obsidian { background: var(--ink); color: #fff; }
+    .pc-prism { background: var(--prism); color: #fff; }
+    .pc-paper { background: var(--paper); color: var(--ink); border: 1px solid var(--line); }
+
+    .pc-top { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+    .pc-big { font-size: 32px; font-weight: 800; letter-spacing: -0.04em; }
+    .pc-sub { font-size: 12px; opacity: 0.78; margin-top: 3px; }
+    .pc-foot { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; }
+
+    .deck-dots { display: flex; justify-content: center; gap: 6px; margin-top: 38px; }
+    .deck-dots button {
+      border: none; height: 6px; width: 6px; border-radius: 999px;
+      background: rgba(11,13,16,0.18); cursor: pointer; transition: all 0.25s ease; padding: 0;
+    }
+    .deck-dots button.active { width: 22px; background: var(--ink); }
+    .tap-hint { text-align: center; font-size: 10.5px; color: var(--ink-3); margin-top: 6px; font-weight: 600; }
+
+    .entry-cta {
+      margin-top: auto; padding: 14px 22px calc(30px + env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; gap: 10px; position: relative; z-index: 3;
+    }
+    .btn-quick {
+      width: 100%; min-height: 50px; border-radius: 999px;
+      background: var(--paper); border: 1px solid var(--line); color: var(--ink);
+      font-family: inherit; font-size: 13.5px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer;
+    }
+
+    .bar-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 4px; }
+    .bar-row span { height: 4px; border-radius: 999px; background: var(--sand); transition: background 0.2s; }
+    .bar-row span.on { background: var(--prism); }
+    .note { font-size: 11.5px; color: var(--ink-3); min-height: 15px; margin-top: 2px; }
+    .note.ok { color: var(--credit); font-weight: 700; }
+    .note.err { color: var(--debit); font-weight: 700; }
+    .rem-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-radius: 16px; background: var(--bg);
+    }
+
+    /* Interactive v2.0 Pill + Hover/Tap What's New Popover */
+    .v-wrap { position: relative; }
+    .v-btn {
+      font-family: inherit;
+      font-size: 10px; font-weight: 800; letter-spacing: 0.06em;
+      color: var(--ink-2); background: var(--paper);
+      border: 1px solid var(--line); padding: 5px 11px; border-radius: 999px;
+      cursor: pointer; transition: all 0.2s cubic-bezier(0.22,1,0.36,1);
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .v-btn::before {
+      content: ""; width: 6px; height: 6px; border-radius: 50%;
+      background: var(--prism);
+    }
+    .v-wrap:hover .v-btn,
+    .v-wrap.open .v-btn,
+    .v-btn:focus-visible {
+      color: #fff; background: var(--ink); border-color: var(--ink);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(124, 58, 237, 0.24);
+      outline: none;
+    }
+    .v-tip {
+      position: absolute; right: 0; top: calc(100% + 8px); width: 228px;
+      background: var(--ink); color: #fff; border-radius: 18px;
+      padding: 13px 14px; z-index: 40;
+      box-shadow: 0 18px 40px rgba(11,13,16,0.28);
+      opacity: 0; transform: translateY(-6px) scale(0.97);
+      pointer-events: none; transition: all 0.2s cubic-bezier(0.22,1,0.36,1);
+    }
+    .v-wrap:hover .v-tip,
+    .v-wrap.open .v-tip,
+    .v-wrap:focus-within .v-tip {
+      opacity: 1; transform: translateY(0) scale(1); pointer-events: auto;
+    }
+    .v-tip-head {
+      font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+      background: var(--prism); -webkit-background-clip: text; background-clip: text; color: transparent;
+      margin-bottom: 6px;
+    }
+    .v-tip ul { list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 11px; color: rgba(255,255,255,0.86); line-height: 1.35; }
+    .v-tip li b { color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="device">
+    <div class="wash"></div>
+
+    <header class="topbar">
+      <a class="brand" href="./index.html">
+        <span class="mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 64 64" fill="none">
+            <polygon points="8,28 18,15 37,15 27,28" fill="#FFFFFF" />
+            <polygon points="26,33 36,24 36,48 26,57" fill="#FFFFFF" />
+            <path d="M26,45 C26,34.5 27.2,30.5 32.5,25.2 L42,15.7 L37,10.7 L56,7.5 L52.8,26.5 L47.8,21.5 L36.8,32.5 C31.8,37.5 28.4,40.2 26,45 Z" fill="#FF8C42" />
+          </svg>
+        </span>
+        Trakex
+      </a>
+      <div class="v-wrap" id="v-wrap">
+        <button class="v-btn" type="button" id="v-btn" aria-label="Release notes for v2.0">v2.0</button>
+        <div class="v-tip" role="tooltip">
+          <div class="v-tip-head">Trakex Revolution &middot; v2.0</div>
+          <ul>
+            <li><b>Solar Ivory &amp; Prism</b> UI</li>
+            <li><b>1-field</b> quick unlock</li>
+            <li><b>Double-tap</b> rows to edit</li>
+            <li><b>CC Cycles</b> &amp; Tripex splits</li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1>Welcome<br /><span class="serif-prism">homies.</span></h1>
+      <p class="tamil" lang="ta">இயற்றலும் ஈட்டலுங் காத்தலும் காத்த<br />வகுத்தலும் வல்ல தரசு</p>
+    </section>
+
+    <section class="deck-wrap">
+      <div class="deck" id="deck">
+        <article class="pcard pc-obsidian c-front" id="card-0">
+          <div class="pc-top"><span>Daily INR Ledger</span><span>DEC 2026</span></div>
+          <div>
+            <div class="pc-big">+&#8377;41,520</div>
+            <div class="pc-sub">Income &#8377;54,000 &minus; Expense &#8377;12,480</div>
+          </div>
+          <div class="pc-foot"><span style="color:#6EE7B7">77% Saved</span><span>Tap to flip &rarr;</span></div>
+        </article>
+
+        <article class="pcard pc-prism c-mid" id="card-1">
+          <div class="pc-top"><span>Tripex Group Split</span><span>4 FRIENDS</span></div>
+          <div>
+            <div class="pc-big">&#8377;1,300 / ea</div>
+            <div class="pc-sub">Trivandrum &middot; Equal split auto-calculated</div>
+          </div>
+          <div class="pc-foot"><span>1-Tap UPI Settle</span><span>Tap to flip &rarr;</span></div>
+        </article>
+
+        <article class="pcard pc-paper c-back" id="card-2">
+          <div class="pc-top"><span>Credit Card Cycles</span><span style="color:var(--coral)">DUE IN 5D</span></div>
+          <div>
+            <div class="pc-big">&#8377;4,890</div>
+            <div class="pc-sub">HDFC Millennia &middot; Nov 21 – Dec 20</div>
+          </div>
+          <div class="pc-foot"><span style="color:var(--violet)">AES-256 Protected</span><span>Tap to flip &rarr;</span></div>
+        </article>
+      </div>
+      <div class="deck-dots" id="deck-dots">
+        <button class="active" type="button" data-card="0" aria-label="Daily Ledger card"></button>
+        <button type="button" data-card="1" aria-label="Tripex Split card"></button>
+        <button type="button" data-card="2" aria-label="CC Cycles card"></button>
+      </div>
+      <p class="tap-hint">Tap deck to preview Trakex, Tripex &amp; CC Cycles</p>
+    </section>
+
+    <div class="entry-cta">
+      <button class="btn-primary prism" type="button" id="btn-get-started">Get started free &rarr;</button>
+      <button class="btn-quick" type="button" id="btn-unlock-quick">
+        <span class="mini-av" id="quick-av">T</span>
+        <span id="quick-lbl">Sign in to Trakex</span>
+      </button>
+    </div>
+
+    <!-- Bottom Sheet Auth -->
+    <div class="scrim" id="scrim"></div>
+    <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title">
+      <div class="grabber"></div>
+      <div class="sh-head">
+        <h2 id="sh-title">Unlock vault</h2>
+        <button class="sh-close" type="button" id="btn-close-sheet" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="seg" role="tablist">
+        <button id="seg-in" class="active" type="button">Sign in</button>
+        <button id="seg-up" type="button">Create account</button>
+      </div>
+
+      <div id="auth-notice" class="note err hidden" style="padding:8px 10px;border-radius:12px;background:var(--debit-bg)"></div>
+
+      <!-- Sign in -->
+      <form id="f-in" style="display:flex;flex-direction:column;gap:15px">
+        <div class="rem-row hidden" id="rem-row">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="mini-av" id="rem-av" style="width:34px;height:34px;font-size:14px">U</span>
+            <div>
+              <b id="rem-name" style="font-size:14px;display:block">User</b>
+              <span style="font-size:11px;color:var(--ink-3)">Password only &middot; Remembered</span>
+            </div>
+          </div>
+          <button type="button" class="chip" id="btn-switch-user">Switch</button>
+        </div>
+
+        <div class="u-field" id="in-u-row">
+          <label for="in-u">Username or Email</label>
+          <div class="u-row"><input id="in-u" type="text" placeholder="Enter your username or email" autocomplete="username" /></div>
+        </div>
+
+        <div class="u-field">
+          <label for="in-p">Password</label>
+          <div class="u-row">
+            <input id="in-p" type="password" placeholder="Enter your password" autocomplete="current-password" required />
+            <button class="u-act" type="button" data-toggle-pw="in-p">Show</button>
+          </div>
+        </div>
+
+        <button class="btn-primary" type="submit" id="btn-signin">Unlock Trakex &rarr;</button>
+      </form>
+
+      <!-- Sign up (2-step keyboard-safe) -->
+      <form id="f-up" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+        <div id="step1" style="display:flex;flex-direction:column;gap:14px">
+          <div class="u-field">
+            <label for="su-u">Username (Step 1 of 2)</label>
+            <div class="u-row"><input id="su-u" type="text" placeholder="e.g. arjun123" autocomplete="username" /></div>
+          </div>
+          <div class="u-field">
+            <label for="su-e">Email</label>
+            <div class="u-row"><input id="su-e" type="email" placeholder="you@email.com" autocomplete="email" /></div>
+          </div>
+          <div class="chips" id="dom-chips">
+            <button class="chip" type="button" data-dom="@gmail.com">@gmail.com</button>
+            <button class="chip" type="button" data-dom="@outlook.com">@outlook.com</button>
+            <button class="chip" type="button" data-dom="@icloud.com">@icloud.com</button>
+          </div>
+          <button class="btn-primary prism" type="button" id="btn-step2">Next: Password &rarr;</button>
+        </div>
+
+        <div id="step2" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+          <div class="u-field">
+            <label for="su-p">Password (Step 2 of 2)</label>
+            <div class="u-row">
+              <input id="su-p" type="password" placeholder="8+ chars, number &amp; symbol" autocomplete="new-password" />
+              <button class="u-act" type="button" data-toggle-pw="su-p">Show</button>
+            </div>
+            <div class="bar-row"><span id="b1"></span><span id="b2"></span><span id="b3"></span><span id="b4"></span></div>
+            <div class="note" id="pn">Still needed: 8+ chars, number, symbol</div>
+          </div>
+          <div class="u-field">
+            <label for="su-c">Confirm Password</label>
+            <div class="u-row"><input id="su-c" type="password" placeholder="Repeat password" autocomplete="new-password" /></div>
+            <div class="note" id="cn"></div>
+          </div>
+          <div style="display:grid;grid-template-columns:auto 1fr;gap:8px">
+            <button class="btn-soft" type="button" id="btn-step1" style="width:auto;padding:0 18px">&larr;</button>
+            <button class="btn-primary prism" type="submit" id="btn-signup">Create Vault &rarr;</button>
+          </div>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <script type="module">
+    import {
+      getCurrentSession,
+      getRememberedUser,
+      setRememberedUser,
+      signInWithIdentifier,
+      signUpWithUsername,
+      validatePassword,
+      validateUsername
+    } from "../js/auth.js?v=58";
+
+    window.__TRAKEX_VERSION__ = "2.0.0";
+
+    const vWrap = document.getElementById("v-wrap");
+    document.getElementById("v-btn").addEventListener("click", () => vWrap.classList.toggle("open"));
+    document.addEventListener("click", (e) => { if (!vWrap.contains(e.target)) vWrap.classList.remove("open"); });
+
+    let cur = 0;
+    function setCard(n) {
+      cur = n;
+      const cls = ["c-front", "c-mid", "c-back"];
+      for (let i = 0; i < 3; i++) {
+        const el = document.getElementById("card-" + i);
+        el.classList.remove(...cls);
+        el.classList.add(cls[(i - cur + 3) % 3]);
+      }
+      document.querySelectorAll("#deck-dots button").forEach((b, i) => b.classList.toggle("active", i === cur));
+    }
+    document.getElementById("deck").addEventListener("click", () => setCard((cur + 1) % 3));
+    document.querySelectorAll("#deck-dots button").forEach((b) => b.addEventListener("click", () => setCard(Number(b.dataset.card))));
+
+    const notice = document.getElementById("auth-notice");
+    function showErr(msg) {
+      if (!msg) { notice.textContent = ""; notice.classList.add("hidden"); return; }
+      notice.textContent = msg;
+      notice.classList.remove("hidden");
+    }
+
+    // 5-second auto-hide password toggles (always hidden by default)
+    const pwTimers = new Map();
+    function hideAllPasswords() {
+      document.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
+        const id = btn.dataset.togglePw;
+        const inp = document.getElementById(id);
+        if (inp) inp.type = "password";
+        btn.textContent = "Show";
+        if (pwTimers.has(id)) { clearTimeout(pwTimers.get(id)); pwTimers.delete(id); }
+      });
+    }
+    document.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.togglePw;
+        const inp = document.getElementById(id);
+        if (!inp) return;
+        if (inp.type === "password") {
+          inp.type = "text";
+          btn.textContent = "Hide";
+          if (pwTimers.has(id)) clearTimeout(pwTimers.get(id));
+          pwTimers.set(id, setTimeout(() => { inp.type = "password"; btn.textContent = "Show"; }, 5000));
+        } else {
+          inp.type = "password";
+          btn.textContent = "Show";
+          if (pwTimers.has(id)) { clearTimeout(pwTimers.get(id)); pwTimers.delete(id); }
+        }
+      });
+    });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) hideAllPasswords(); });
+
+    const scrim = document.getElementById("scrim");
+    const sheet = document.getElementById("sheet");
+    function openSheet(mode) {
+      showErr("");
+      hideAllPasswords();
+      setAuth(mode);
+      scrim.classList.add("open");
+      sheet.classList.add("open");
+    }
+    function closeSheet() {
+      hideAllPasswords();
+      scrim.classList.remove("open");
+      sheet.classList.remove("open");
+    }
+    function setAuth(m) {
+      const up = m === "up";
+      showErr("");
+      hideAllPasswords();
+      document.getElementById("seg-in").classList.toggle("active", !up);
+      document.getElementById("seg-up").classList.toggle("active", up);
+      document.getElementById("f-in").classList.toggle("hidden", up);
+      document.getElementById("f-up").classList.toggle("hidden", !up);
+      document.getElementById("sh-title").textContent = up ? "Create account" : "Unlock vault";
+      if (up) showStep(1);
+    }
+    function showStep(n) {
+      document.getElementById("step1").classList.toggle("hidden", n !== 1);
+      document.getElementById("step2").classList.toggle("hidden", n !== 2);
+    }
+
+    document.getElementById("btn-get-started").addEventListener("click", () => openSheet("up"));
+    document.getElementById("btn-unlock-quick").addEventListener("click", () => openSheet("in"));
+    document.getElementById("btn-close-sheet").addEventListener("click", closeSheet);
+    scrim.addEventListener("click", closeSheet);
+    document.getElementById("seg-in").addEventListener("click", () => setAuth("in"));
+    document.getElementById("seg-up").addEventListener("click", () => setAuth("up"));
+    document.getElementById("btn-step1").addEventListener("click", () => showStep(1));
+    document.getElementById("btn-step2").addEventListener("click", () => {
+      const u = document.getElementById("su-u").value.trim();
+      const e = document.getElementById("su-e").value.trim();
+      const uErr = validateUsername(u);
+      if (uErr) return showErr(uErr);
+      if (!e || !e.includes("@")) return showErr("Enter a valid email address.");
+      showErr("");
+      showStep(2);
+    });
+
+    document.getElementById("su-u").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\s+/g, ""); });
+    document.getElementById("dom-chips").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-dom]");
+      if (!b) return;
+      const el = document.getElementById("su-e");
+      el.value = (el.value.split("@")[0].trim() || document.getElementById("su-u").value.trim() || "you") + b.dataset.dom;
+      el.focus();
+    });
+
+    function strength() {
+      const p = document.getElementById("su-p").value;
+      const c = document.getElementById("su-c").value;
+      const miss = []; let s = 0;
+      if (p.length >= 8) s++; else miss.push("8+ chars");
+      if (/\d/.test(p)) s++; else miss.push("number");
+      if (/[^A-Za-z0-9\s]/.test(p)) s++; else miss.push("symbol");
+      if (p.length && !/\s/.test(p)) s++;
+      ["b1", "b2", "b3", "b4"].forEach((id, i) => document.getElementById(id).classList.toggle("on", i < s));
+      const pn = document.getElementById("pn");
+      pn.textContent = miss.length ? "Still needed: " + miss.join(", ") : "✓ Strong password · bcrypt hashed";
+      pn.className = miss.length ? "note" : "note ok";
+      const cn = document.getElementById("cn");
+      if (c.length) {
+        cn.textContent = c === p ? "✓ Passwords match" : "Doesn’t match yet";
+        cn.className = c === p ? "note ok" : "note err";
+      } else cn.textContent = "";
+    }
+    document.getElementById("su-p").addEventListener("input", strength);
+    document.getElementById("su-c").addEventListener("input", strength);
+
+    // Remembered user quick unlock
+    let remembered = getRememberedUser();
+    let useRemembered = Boolean(remembered?.identifier || remembered?.email || remembered?.username);
+    function syncRememberedUI() {
+      const disp = remembered?.displayName || remembered?.fullName || remembered?.username || remembered?.email || "";
+      if (useRemembered && disp) {
+        document.getElementById("quick-av").textContent = disp[0].toUpperCase();
+        document.getElementById("quick-lbl").textContent = `Unlock as ${disp}`;
+        document.getElementById("rem-row").classList.remove("hidden");
+        document.getElementById("rem-av").textContent = disp[0].toUpperCase();
+        document.getElementById("rem-name").textContent = disp;
+        document.getElementById("in-u-row").classList.add("hidden");
+      } else {
+        document.getElementById("quick-av").textContent = "T";
+        document.getElementById("quick-lbl").textContent = "Sign in to Trakex";
+        document.getElementById("rem-row").classList.add("hidden");
+        document.getElementById("in-u-row").classList.remove("hidden");
+      }
+    }
+    syncRememberedUI();
+    document.getElementById("btn-switch-user").addEventListener("click", () => {
+      useRemembered = false;
+      syncRememberedUI();
+      document.getElementById("in-u").focus();
+    });
+
+    document.getElementById("f-in").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showErr("");
+      hideAllPasswords();
+      const identifier = useRemembered
+        ? (remembered?.username || remembered?.email || remembered?.identifier || "")
+        : document.getElementById("in-u").value.trim();
+      const password = document.getElementById("in-p").value;
+      if (!identifier || !password) return showErr("Enter your username/email and password.");
+      const btn = document.getElementById("btn-signin");
+      btn.disabled = true; btn.textContent = "Unlocking…";
+      try {
+        const res = await signInWithIdentifier(identifier, password);
+        if (res?.user) {
+          setRememberedUser({
+            email: res.user.email,
+            username: res.user.user_metadata?.username || identifier,
+            displayName: res.user.user_metadata?.full_name || res.user.user_metadata?.username || identifier
+          });
+        }
+        window.location.href = "./core.html";
+      } catch (err) {
+        showErr(err?.message || "Invalid credentials.");
+      } finally { btn.disabled = false; btn.textContent = "Unlock Trakex →"; }
+    });
+
+    document.getElementById("f-up").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showErr("");
+      hideAllPasswords();
+      const username = document.getElementById("su-u").value.trim();
+      const email = document.getElementById("su-e").value.trim();
+      const password = document.getElementById("su-p").value;
+      const confirm = document.getElementById("su-c").value;
+      const uErr = validateUsername(username); if (uErr) return showErr(uErr);
+      const pErr = validatePassword(password); if (pErr) return showErr(pErr);
+      if (password !== confirm) return showErr("Passwords do not match.");
+      const btn = document.getElementById("btn-signup");
+      btn.disabled = true; btn.textContent = "Creating…";
+      try {
+        const res = await signUpWithUsername({ username, email, password });
+        setRememberedUser({ email, username, displayName: username });
+        if (res?.session) window.location.href = "./core.html";
+        else { showErr("Account created! Verify your email to sign in."); setAuth("in"); }
+      } catch (err) {
+        showErr(err?.message || "Could not create account.");
+      } finally { btn.disabled = false; btn.textContent = "Create Vault →"; }
+    });
+
+    // Already signed in? Go straight to Daily Spends
+    (async () => {
+      try {
+        const session = await getCurrentSession();
+        if (session?.user) window.location.replace("./core.html");
+      } catch {}
+    })();
+  </script>
+</body>
+</html>

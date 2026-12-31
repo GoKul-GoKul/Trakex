@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F5F1" />
+  <title>Trakex — My Account</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg?v=8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
+  <style>
+    .acc-body { flex: 1; min-height: 0; overflow: hidden; padding: 4px 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 11px; position: relative; z-index: 3; }
+    .hero-card { background: var(--ink); color: #fff; border-radius: 26px; padding: 17px 18px; display: flex; align-items: center; gap: 13px; flex-shrink: 0; box-shadow: 0 16px 34px rgba(11,13,16,0.14); }
+    .hero-av { width: 54px; height: 54px; border-radius: 50%; background: var(--prism); color: #fff; display: grid; place-items: center; font-size: 22px; font-weight: 800; flex-shrink: 0; }
+    .hero-meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+    .hero-meta h1 { font-size: 18px; font-weight: 800; letter-spacing: -0.025em; overflow-wrap: anywhere; }
+    .hero-handle { font-size: 12.5px; font-weight: 700; color: #C4B5FD; }
+    .hero-email { font-size: 11.5px; color: rgba(255,255,255,0.72); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .acc-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; background: var(--sand); padding: 4px; border-radius: 999px; flex-shrink: 0; }
+    .acc-tabs button { border: none; background: transparent; padding: 8px 4px; border-radius: 999px; font-family: inherit; font-size: 11.5px; font-weight: 700; color: var(--ink-2); cursor: pointer; }
+    .acc-tabs button.active { background: var(--paper); color: var(--ink); box-shadow: 0 2px 8px rgba(11,13,16,0.08); }
+    .tab-pane { display: none; flex: 1; min-height: 0; overflow-y: auto; flex-direction: column; gap: 11px; padding-bottom: 12px; scrollbar-width: none; }
+    .tab-pane::-webkit-scrollbar { display: none; }
+    .tab-pane.active { display: flex; }
+    .card { background: var(--paper); border: 1px solid var(--line); border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px; flex-shrink: 0; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .card-head h3 { font-size: 14.5px; font-weight: 800; }
+    .enc-pill { padding: 3px 8px; border-radius: 999px; background: var(--credit-bg); color: var(--credit); font-size: 9px; font-weight: 800; }
+    .upi-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 13px; border-radius: 15px; background: var(--bg); }
+    .btn-xs { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 999px; padding: 6px 11px; font-family: inherit; font-size: 10.5px; font-weight: 700; cursor: pointer; }
+    .btn-xs.danger { background: var(--debit-bg); color: var(--debit); border-color: rgba(225,29,72,0.2); }
+    .saved-card { border-radius: 18px; padding: 14px 15px; color: #fff; display: flex; flex-direction: column; gap: 9px; box-shadow: 0 10px 22px rgba(11,13,16,0.12); }
+    .sc-edit-btn {
+      width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.16);
+      color: #fff; display: grid; place-items: center; cursor: pointer;
+    }
+    .sc-edit-btn:hover { background: rgba(255,255,255,0.28); }
+    .sc-type-pill { font-size: 9px; font-weight: 800; letter-spacing: 0.05em; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.2); text-transform: uppercase; }
+    .friend-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 11px; border-radius: 14px; background: var(--bg); }
+    .search-row { display: flex; gap: 7px; }
+    .search-row input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--bg); border-radius: 12px; padding: 10px 12px; font-family: inherit; font-size: 13px; outline: none; }
+    .search-row button { border: none; background: var(--ink); color: #fff; border-radius: 12px; padding: 0 14px; font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .sec-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-outline { min-height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn-danger { min-height: 44px; border-radius: 14px; border: 1px solid rgba(225,29,72,0.22); background: var(--debit-bg); color: var(--debit); font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .u-act.eye-toggle { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; }
+  </style>
+</head>
+<body>
+  <div class="device">
+    <div class="wash"></div>
+    <div class="toast" id="toast"></div>
+
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:10px">
+        <a class="icon-circle" href="./core.html" aria-label="Back to Home">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg>
+        </a>
+        <span style="font-size:19px;font-weight:800;letter-spacing:-0.03em">My Account</span>
+      </div>
+      <a class="icon-circle" href="#" id="btn-signout" title="Sign out" aria-label="Sign out">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+      </a>
+    </header>
+
+    <main class="acc-body">
+      <div id="acc-notice" class="ui-notice"></div>
+      <!-- 3-line profile hero: Full Name -> @username -> email -->
+      <section class="hero-card">
+        <div class="hero-av" id="hero-av">U</div>
+        <div class="hero-meta">
+          <h1 id="hero-name">User</h1>
+          <div class="hero-handle" id="hero-username">@user</div>
+          <div class="hero-email" id="hero-email">Loading...</div>
+        </div>
+      </section>
+
+      <div class="acc-tabs">
+        <button class="active" type="button" data-tab="profile">Profile</button>
+        <button type="button" data-tab="upi">UPI</button>
+        <button type="button" data-tab="cards">Cards</button>
+        <button type="button" data-tab="friends">Friends</button>
+      </div>
+
+      <section class="tab-pane active" id="tab-profile">
+        <form class="card" id="form-profile">
+          <div class="u-field"><label for="pf-name">Full Name</label><div class="u-row"><input id="pf-name" type="text" required /></div></div>
+          <div class="grid-2">
+            <div class="u-field"><label for="pf-phone">Phone</label><div class="u-row"><input id="pf-phone" type="tel" /></div></div>
+            <div class="u-field"><label for="pf-dob">Date of Birth</label><div class="u-row"><input id="pf-dob" type="date" /></div></div>
+          </div>
+          <div class="u-field"><label for="pf-bio">Bio</label><div class="u-row"><input id="pf-bio" type="text" /></div></div>
+          <button class="btn-primary prism" type="submit">Save Profile</button>
+        </form>
+        <div class="card">
+          <div class="card-head"><h3>Security</h3></div>
+          <div class="sec-btns">
+            <button class="btn-outline" type="button" id="btn-open-pw">Change Password</button>
+            <button class="btn-danger" type="button" id="btn-open-del">Delete Account</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-pane" id="tab-upi">
+        <div class="card">
+          <div class="card-head"><h3>Saved UPI ID</h3><span class="enc-pill">AES-256-GCM</span></div>
+          <div class="upi-box"><b id="upi-val">Not saved</b><button class="btn-xs" type="button" id="btn-upi-show">Show</button></div>
+          <div style="display:flex;gap:8px"><button class="btn-xs danger" type="button" id="btn-upi-del">Remove</button></div>
+        </div>
+        <form class="card" id="form-upi">
+          <div class="u-field"><label for="upi-inp">Update UPI ID</label><div class="u-row"><input id="upi-inp" type="text" placeholder="e.g. name@okaxis" required /></div></div>
+          <button class="btn-primary prism" type="submit">Save Encrypted</button>
+        </form>
+      </section>
+
+      <section class="tab-pane" id="tab-cards">
+        <div class="card">
+          <div class="card-head"><h3>Saved Cards <span id="cards-cnt" style="font-size:11px;color:var(--ink-3)"></span></h3><button class="btn-xs" type="button" id="btn-add-card" style="background:var(--ink);color:#fff">+ Add Card</button></div>
+          <div id="cards-wrap" style="display:flex;flex-direction:column;gap:9px"></div>
+        </div>
+      </section>
+
+      <section class="tab-pane" id="tab-friends">
+        <div class="card">
+          <div class="card-head"><h3>Friends</h3><span id="fr-cnt" style="font-size:11px;color:var(--ink-3)"></span></div>
+          <form class="search-row" id="form-fr-search"><input id="fr-inp" type="search" placeholder="Username, email, or mobile" /><button type="submit">Find</button></form>
+          <div id="fr-results" style="display:flex;flex-direction:column;gap:5px"></div>
+          <div id="friends-wrap" style="display:flex;flex-direction:column;gap:7px"></div>
+        </div>
+      </section>
+    </main>
+
+    <div class="scrim" id="scrim"></div>
+
+    <!-- SHEET: ADD / EDIT CARD (Delete option inside!) -->
+    <section class="sheet" id="sheet-card" role="dialog" aria-modal="true">
+      <div class="grabber"></div>
+      <div class="sh-head"><h2 id="cd-sheet-title">Add Card</h2><button class="sh-close" type="button" data-close>&times;</button></div>
+      <form id="form-card" style="display:flex;flex-direction:column;gap:12px">
+        <div class="seg"><button type="button" id="ct-deb">Debit</button><button type="button" id="ct-cre" class="active">Credit</button></div>
+        <div class="u-field"><label for="cd-bank">Bank Name</label><div class="u-row"><select id="cd-bank" required></select></div></div>
+        <div class="u-field"><label for="cd-name">Card Name</label><div class="u-row"><input id="cd-name" type="text" placeholder="e.g. Millennia" required /></div></div>
+        <div class="u-field" id="cd-limit-row">
+          <label for="cd-limit">Credit Limit (₹, optional)</label>
+          <div class="u-row"><input id="cd-limit" type="number" min="0" step="500" inputmode="numeric" placeholder="e.g. 150000" /></div>
+        </div>
+        <div class="grid-2" id="cd-cycle-row">
+          <div class="u-field"><label for="cd-stmt">Statement Day</label><div class="u-row"><input id="cd-stmt" type="number" min="1" max="31" value="20" /></div></div>
+          <div class="u-field"><label for="cd-due">Bill Due Day</label><div class="u-row"><input id="cd-due" type="number" min="1" max="31" value="5" /></div></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button type="button" class="btn-danger hidden" id="btn-del-card-modal" style="width:auto;padding:0 16px;border-radius:999px">Delete</button>
+          <button class="btn-primary prism" type="submit" id="btn-save-card">Save Card</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="sheet" id="sheet-pw" role="dialog" aria-modal="true">
+      <div class="grabber"></div>
+      <div class="sh-head"><h2>Change Password</h2><button class="sh-close" type="button" data-close>&times;</button></div>
+      <form id="form-pw" style="display:flex;flex-direction:column;gap:12px">
+        <div id="pw-err" class="ui-notice ui-notice--error"></div>
+        <div class="u-field"><label for="pw-cur">Current Password</label><div class="u-row"><input id="pw-cur" type="password" required /><button class="u-act eye-toggle" type="button" data-toggle-pw="pw-cur" aria-pressed="false" aria-label="Show password"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path class="eye-body" d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7Z"/><circle class="eye-pupil" cx="12" cy="12" r="3"/></svg></button></div></div>
+        <div class="u-field"><label for="pw-new">New Password</label><div class="u-row"><input id="pw-new" type="password" required /><button class="u-act eye-toggle" type="button" data-toggle-pw="pw-new" aria-pressed="false" aria-label="Show password"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path class="eye-body" d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7Z"/><circle class="eye-pupil" cx="12" cy="12" r="3"/></svg></button></div></div>
+        <div class="u-field"><label for="pw-conf">Confirm New Password</label><div class="u-row"><input id="pw-conf" type="password" required /></div></div>
+        <button class="btn-primary prism" type="submit">Update Password</button>
+      </form>
+    </section>
+
+    <section class="sheet" id="sheet-del" role="dialog" aria-modal="true">
+      <div class="grabber"></div>
+      <div class="sh-head"><h2>Delete Account</h2><button class="sh-close" type="button" data-close>&times;</button></div>
+      <form id="form-del" style="display:flex;flex-direction:column;gap:12px">
+        <div class="u-field"><label for="del-pw">Confirm Current Password</label><div class="u-row"><input id="del-pw" type="password" required /></div></div>
+        <button class="btn-danger" type="submit" style="width:100%;min-height:48px;border-radius:999px">Permanently Delete</button>
+      </form>
+    </section>
+  </div>
+
+  <script type="module">
+    import { addFriend, createUserCard, deleteMyAccount, deleteUserCard, deleteUpi, fetchDecryptedUpi, fetchMyFriends, fetchUserCards, removeFriend, saveEncryptedUpi, searchUserForFriend, updateUserCard } from "../js/accounts.js?v=32";
+    import { changeUserPassword, getClient, validatePassword } from "../js/auth.js?v=58";
+    import { renderIndianBankOptionsHtml } from "../js/indian-banks.js";
+    import { assignRandomCardGradient, escapeHtml, getCardGradient, getCardLimit, hydrateTopbar, requireAuth, setCardLimit, setNotice, setupPasswordAutoHide, showToast } from "./shared.js?v=68";
+
+    setupPasswordAutoHide();
+    let userId = null, userEmail = "", upiVal = "", upiMasked = "", upiShown = false;
+    let cardType = "credit", editingCardId = null, savedCards = [];
+    const scrim = document.getElementById("scrim");
+    function openSheet(id) { closeSheets(); scrim.classList.add("open"); document.getElementById("sheet-" + id).classList.add("open"); }
+    function closeSheets() { scrim.classList.remove("open"); document.querySelectorAll(".sheet").forEach((s) => s.classList.remove("open")); }
+    scrim.addEventListener("click", closeSheets);
+    document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", closeSheets));
+
+    document.querySelectorAll("[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === "tab-" + btn.dataset.tab));
+      });
+    });
+
+    async function loadProfile() {
+      const client = await getClient();
+      const { data } = await client.from("user_accounts").select("username, email, full_name, phone, date_of_birth, bio").eq("id", userId).single();
+      if (!data) return;
+      userEmail = data.email || "";
+      const disp = (data.full_name || "").trim() || data.username || "User";
+      document.getElementById("hero-av").textContent = disp[0].toUpperCase();
+      document.getElementById("hero-name").textContent = disp;
+      document.getElementById("hero-username").textContent = `@${data.username || "user"}`;
+      document.getElementById("hero-email").textContent = userEmail;
+      document.getElementById("pf-name").value = data.full_name || "";
+      document.getElementById("pf-phone").value = data.phone || "";
+      document.getElementById("pf-dob").value = data.date_of_birth || "";
+      document.getElementById("pf-bio").value = data.bio || "";
+    }
+
+    async function loadUpi() {
+      try {
+        const res = await fetchDecryptedUpi();
+        upiVal = res?.upi_id || res?.upiId || "";
+        upiMasked = upiVal ? upiVal.replace(/^(.{2}).*(@.*)$/, "$1••••$2") : "Not saved";
+        document.getElementById("upi-val").textContent = upiShown && upiVal ? upiVal : upiMasked;
+      } catch { document.getElementById("upi-val").textContent = "Unavailable"; }
+    }
+
+    function setCardTypeUI(t) {
+      cardType = t;
+      document.getElementById("ct-deb").classList.toggle("active", t === "debit");
+      document.getElementById("ct-cre").classList.toggle("active", t === "credit");
+      document.getElementById("cd-cycle-row").classList.toggle("hidden", t !== "credit");
+      document.getElementById("cd-limit-row").classList.toggle("hidden", t !== "credit");
+    }
+
+    async function loadCards() {
+      savedCards = await fetchUserCards().catch(() => []);
+      document.getElementById("cards-cnt").textContent = `(${savedCards.length})`;
+      document.getElementById("cards-wrap").innerHTML = savedCards.length ? savedCards.map((c) => `
+        <div class="saved-card" style="background:${getCardGradient(c.id)}">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+            <div style="min-width:0">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <b style="font-size:14.5px">${escapeHtml(c.card_name)}</b>
+                <span class="sc-type-pill">${escapeHtml(c.card_type)}</span>
+              </div>
+              <span style="font-size:11px;opacity:.85;display:block;margin-top:2px">${escapeHtml(c.bank_name)}</span>
+            </div>
+            <button type="button" class="sc-edit-btn" data-edit-card="${escapeHtml(c.id)}" aria-label="Edit ${escapeHtml(c.card_name)}" title="Edit or Delete Card">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            </button>
+          </div>
+          ${c.card_type === "credit" ? `<span style="font-size:10.5px;opacity:.88;border-top:1px solid rgba(255,255,255,0.16);padding-top:7px">${getCardLimit(c.id) ? `Limit ₹${getCardLimit(c.id).toLocaleString("en-IN")} &middot; ` : ""}Statement day ${c.statement_day || "—"} &middot; Due day ${c.due_day || "—"}</span>` : ""}
+        </div>`).join("") : `<div style="font-size:12px;color:var(--ink-3);text-align:center;padding:12px">No saved cards yet.</div>`;
+    }
+
+    function openCardSheet(card = null) {
+      editingCardId = card?.id || null;
+      document.getElementById("cd-sheet-title").textContent = card ? "Edit Card" : "Add Card";
+      document.getElementById("btn-save-card").textContent = card ? "Update Card" : "Save Card";
+      document.getElementById("btn-del-card-modal").classList.toggle("hidden", !card);
+      document.getElementById("cd-bank").innerHTML = renderIndianBankOptionsHtml(card?.bank_name || "");
+      document.getElementById("cd-name").value = card?.card_name || "";
+      document.getElementById("cd-limit").value = card && card.card_type === "credit" && getCardLimit(card.id) ? String(getCardLimit(card.id)) : "";
+      document.getElementById("cd-stmt").value = card?.statement_day || 20;
+      document.getElementById("cd-due").value = card?.due_day || 5;
+      setCardTypeUI(card?.card_type || "credit");
+      openSheet("card");
+    }
+
+    async function loadFriends() {
+      const friends = await fetchMyFriends().catch(() => []);
+      document.getElementById("fr-cnt").textContent = friends.length;
+      document.getElementById("friends-wrap").innerHTML = friends.length ? friends.map((f) => `
+        <div class="friend-row">
+          <div><b style="font-size:13px;display:block">${escapeHtml(f.display_name || f.full_name || f.username)}</b><span style="font-size:10.5px;color:var(--ink-3)">@${escapeHtml(f.username || "")}</span></div>
+          <button type="button" class="btn-xs danger" data-rm-fr="${escapeHtml(f.friend_id || f.id)}">Remove</button>
+        </div>`).join("") : `<div style="font-size:12px;color:var(--ink-3);text-align:center;padding:10px">No friends added yet.</div>`;
+    }
+
+    document.getElementById("form-profile").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const client = await getClient();
+      const { error } = await client.from("user_accounts").update({
+        full_name: document.getElementById("pf-name").value.trim(),
+        phone: document.getElementById("pf-phone").value.trim() || null,
+        date_of_birth: document.getElementById("pf-dob").value || null,
+        bio: document.getElementById("pf-bio").value.trim() || null
+      }).eq("id", userId);
+      if (error) return setNotice(document.getElementById("acc-notice"), error.message, "error");
+      showToast("Profile saved ✓"); await loadProfile();
+    });
+    document.getElementById("btn-upi-show").addEventListener("click", () => {
+      upiShown = !upiShown;
+      document.getElementById("upi-val").textContent = upiShown && upiVal ? upiVal : upiMasked;
+      document.getElementById("btn-upi-show").textContent = upiShown ? "Hide" : "Show";
+    });
+    document.getElementById("form-upi").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try { await saveEncryptedUpi(document.getElementById("upi-inp").value.trim()); document.getElementById("upi-inp").value = ""; showToast("UPI encrypted & saved ✓"); await loadUpi(); }
+      catch (err) { showToast(err?.message || "Could not save UPI"); }
+    });
+    document.getElementById("btn-upi-del").addEventListener("click", async () => {
+      try { await deleteUpi(); showToast("UPI removed"); await loadUpi(); } catch (err) { showToast(err?.message || "Error"); }
+    });
+    document.getElementById("btn-add-card").addEventListener("click", () => openCardSheet(null));
+    document.getElementById("ct-deb").addEventListener("click", () => setCardTypeUI("debit"));
+    document.getElementById("ct-cre").addEventListener("click", () => setCardTypeUI("credit"));
+    document.getElementById("cards-wrap").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-edit-card]"); if (!b) return;
+      const card = savedCards.find((c) => c.id === b.dataset.editCard);
+      if (card) openCardSheet(card);
+    });
+    document.getElementById("form-card").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        bank_name: document.getElementById("cd-bank").value,
+        card_name: document.getElementById("cd-name").value.trim(),
+        card_type: cardType,
+        statement_day: cardType === "credit" ? Number(document.getElementById("cd-stmt").value) : null,
+        due_day: cardType === "credit" ? Number(document.getElementById("cd-due").value) : null
+      };
+      try {
+        if (editingCardId) {
+          await updateUserCard(editingCardId, payload);
+          setCardLimit(editingCardId, cardType === "credit" ? document.getElementById("cd-limit").value : 0);
+          showToast("Card updated ✓");
+        } else {
+          const created = await createUserCard(payload);
+          if (created?.id) {
+            assignRandomCardGradient(created.id);
+            setCardLimit(created.id, cardType === "credit" ? document.getElementById("cd-limit").value : 0);
+          }
+          showToast("Card added ✓");
+        }
+        closeSheets();
+        await loadCards();
+      } catch (err) { showToast(err?.message || "Could not save card"); }
+    });
+    document.getElementById("btn-del-card-modal").addEventListener("click", async () => {
+      if (!editingCardId) return;
+      if (!confirm("Delete this card permanently?")) return;
+      try {
+        await deleteUserCard(editingCardId);
+        closeSheets();
+        showToast("Card deleted");
+        await loadCards();
+      } catch (err) { showToast(err?.message || "Could not delete card"); }
+    });
+    document.getElementById("form-fr-search").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const q = document.getElementById("fr-inp").value.trim();
+      const box = document.getElementById("fr-results");
+      if (q.length < 2) return;
+      const res = await searchUserForFriend(q).catch(() => []);
+      const list = Array.isArray(res) ? res : (res ? [res] : []);
+      box.innerHTML = list.length ? list.map((u) => `<div class="friend-row"><div><b style="font-size:12.5px;display:block">${escapeHtml(u.display_name || u.username)}</b><span style="font-size:10px;color:var(--ink-3)">@${escapeHtml(u.username)}</span></div><button type="button" class="btn-xs" data-add-fr="${escapeHtml(u.id)}">+ Add</button></div>`).join("") : `<div style="font-size:11px;color:var(--ink-3);text-align:center">No users found</div>`;
+    });
+    document.getElementById("fr-results").addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-add-fr]"); if (!b) return;
+      await addFriend(b.dataset.addFr); b.closest(".friend-row").remove(); showToast("Friend added ✓"); await loadFriends();
+    });
+    document.getElementById("friends-wrap").addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-rm-fr]"); if (!b) return;
+      await removeFriend(b.dataset.rmFr); showToast("Removed"); await loadFriends();
+    });
+    document.getElementById("btn-open-pw").addEventListener("click", () => openSheet("pw"));
+    document.getElementById("btn-open-del").addEventListener("click", () => openSheet("del"));
+    document.getElementById("form-pw").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("pw-err"); setNotice(errEl, "");
+      const cur = document.getElementById("pw-cur").value, nw = document.getElementById("pw-new").value, cf = document.getElementById("pw-conf").value;
+      const pErr = validatePassword(nw); if (pErr) return setNotice(errEl, pErr, "error");
+      if (nw !== cf) return setNotice(errEl, "Passwords do not match.", "error");
+      try { await changeUserPassword({ email: userEmail, currentPassword: cur, newPassword: nw }); closeSheets(); showToast("Password updated ✓"); }
+      catch (err) { setNotice(errEl, err?.message || "Could not change password.", "error"); }
+    });
+    document.getElementById("form-del").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try { await deleteMyAccount(document.getElementById("del-pw").value); location.href = "./index.html"; }
+      catch (err) { showToast(err?.message || "Could not delete account"); }
+    });
+
+    (async () => {
+      const session = await requireAuth();
+      if (!session) return;
+      userId = session.user.id;
+      hydrateTopbar(session);
+      await Promise.all([loadProfile(), loadUpi(), loadCards(), loadFriends()]);
+    })();
+  </script>
+</body>
+</html>
