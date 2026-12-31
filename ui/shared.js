@@ -1,6 +1,13 @@
 // Shared helpers for Trakex Revolution UI (wired to real Supabase backend)
 import { getClient, signOutUser } from "../js/auth.js?v=58";
 
+// Register PWA service worker once per session (HTTPS / localhost only)
+if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(() => {});
+  }, { once: true });
+}
+
 export function escapeHtml(str) {
   return String(str ?? "")
     .replace(/&/g, "&amp;")
@@ -60,17 +67,12 @@ export async function getDisplayNameForUser(user) {
 
 export async function hydrateTopbar(session) {
   const name = await getDisplayNameForUser(session?.user);
-  const greetingEl = document.getElementById("hi-greeting");
   const signoutBtn = document.getElementById("btn-signout");
   const initial = (String(name || "U").trim()[0] || "U").toUpperCase();
 
   document.querySelectorAll("[data-account-initial]").forEach((el) => {
     el.textContent = initial;
   });
-
-  if (greetingEl) {
-    greetingEl.textContent = "Hi";
-  }
   if (signoutBtn) {
     signoutBtn.addEventListener("click", async (e) => {
       e.preventDefault();

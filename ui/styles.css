@@ -597,19 +597,6 @@ button {
 .user-pill > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hidden { display: none !important; }
 
-/* Centered minimal "Hi" in topbar */
-.hi-top {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  color: var(--ink-2);
-  white-space: nowrap;
-  pointer-events: none;
-}
-
 /* Premium Prism Initial Account Button (matches uploaded avatar badge) */
 .account-av-btn {
   width: 36px;

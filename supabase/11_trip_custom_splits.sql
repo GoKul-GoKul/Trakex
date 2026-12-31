@@ -65,3 +65,6 @@ create policy "trip_splits_write_members"
          and tm.user_id = auth.uid()
     )
   );
+
+grant select, insert, update, delete on table public.trip_expense_splits to authenticated;
+grant all on table public.trip_expense_splits to service_role;

@@ -8,10 +8,12 @@
   <meta name="apple-mobile-web-app-title" content="Trakex · Tripex" />
   <title>Trakex — Tripex Group Trips</title>
   <link rel="icon" type="image/svg+xml" href="../assets/icon.svg?v=8" />
+  <link rel="manifest" href="../manifest.webmanifest?v=9" />
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png?v=8" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=9" />
+  <link rel="stylesheet" href="./styles.css?v=11" />
   <style>
     .main-area {
       flex: 1; min-height: 0; overflow: hidden;
@@ -123,7 +125,6 @@
         </span>
         Trakex
       </a>
-      <span class="hi-top" id="hi-greeting">Hi</span>
       <div class="hdr-actions">
         <a class="account-av-btn" href="./account.html" title="My Account" aria-label="My Account">
           <span class="account-av-inner" data-account-initial>U</span>
@@ -198,7 +199,7 @@
     import { addFriend, fetchMyFriends, searchUserForFriend } from "../js/accounts.js?v=32";
     import { getClient } from "../js/auth.js?v=58";
     import { formatDisplayDate, formatINR, toISODate } from "../js/trakex.js?v=65";
-    import { escapeHtml, hydrateTopbar, requireAuth, setNotice, showToast } from "./shared.js?v=69";
+    import { escapeHtml, hydrateTopbar, requireAuth, setNotice, showToast } from "./shared.js?v=71";
 
     const AVATAR_COLORS = ["#0B0D10", "#FF5C38", "#7C3AED", "#0EA5E9", "#059669", "#E11D48", "#F59E0B"];
     const ACCENTS = ["var(--prism)", "var(--coral)", "#059669", "#0EA5E9", "#7C3AED"];

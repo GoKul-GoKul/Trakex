@@ -2,7 +2,7 @@
   "name": "Trakex",
   "short_name": "Trakex",
   "description": "Personal expense tracker — இயற்றலும் ஈட்டலுங் காத்தலும் காத்த வகுத்தலும் வல்ல தரசு",
-  "start_url": "./",
+  "start_url": "./ui/index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",

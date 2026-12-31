@@ -6,14 +6,16 @@
   <meta name="theme-color" content="#F6F5F1" />
   <title>Trakex — Trip Details</title>
   <link rel="icon" type="image/svg+xml" href="../assets/icon.svg?v=8" />
+  <link rel="manifest" href="../manifest.webmanifest?v=9" />
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png?v=8" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=9" />
+  <link rel="stylesheet" href="./styles.css?v=11" />
   <style>
     .trip-banner {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      margin: 0 16px 8px; padding: 11px 13px; border-radius: 20px; flex-shrink: 0;
+      margin: 0 16px 6px; padding: 9px 12px; border-radius: 18px; flex-shrink: 0;
       background: linear-gradient(135deg, #FFFFFF 0%, #FAF8F4 58%, #EFEAFF 100%);
       border: 1px solid var(--line); position: relative; z-index: 4;
     }
@@ -44,12 +46,12 @@
     .ipill b { display: block; font-size: 12.5px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
     .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .sum-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex-shrink: 0; }
-    .s-card { border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 2px; }
+    .s-card { border-radius: 16px; padding: 9px 11px; display: flex; flex-direction: column; gap: 1px; }
     .s-dark { background: var(--ink); color: #fff; }
     .s-mint { background: var(--credit-bg); border: 1px solid rgba(5,150,105,0.2); }
     .s-mint.owe { background: var(--debit-bg); border-color: rgba(225,29,72,0.2); }
-    .s-card span { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.78; }
-    .s-card b { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .s-card span { font-size: 8.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.78; }
+    .s-card b { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
     .tray { flex: 1; min-height: 0; overflow: hidden; background: var(--paper); border: 1px solid var(--line); border-radius: 26px 26px 20px 20px; padding: 11px 12px 0; display: flex; flex-direction: column; gap: 8px; }
     .spend-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding-bottom: 76px; scrollbar-width: none; }
     .spend-list::-webkit-scrollbar { display: none; }
@@ -116,8 +118,50 @@
     .drag-day.in-range { background: rgba(124,58,237,0.14); color: var(--violet); }
     .drag-day.edge { background: var(--ink); color: #fff; }
     .drag-day:disabled { opacity: 0.3; cursor: not-allowed; background: transparent; }
-    .upi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    .upi-app { border: 1px solid var(--line); background: var(--bg); border-radius: 13px; padding: 10px; font-family: inherit; font-size: 13px; font-weight: 800; text-decoration: none; color: var(--ink); text-align: center; cursor: pointer; }
+    .upi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .upi-app {
+      border: 1px solid var(--line); background: var(--bg); border-radius: 16px;
+      padding: 11px 6px; display: flex; flex-direction: column; align-items: center; gap: 5px;
+      cursor: pointer; font-family: inherit; text-decoration: none; color: var(--ink);
+      transition: border-color 0.14s, transform 0.12s;
+    }
+    .upi-app:active { transform: scale(0.96); }
+    .upi-app:hover { border-color: var(--violet); }
+    .upi-ico { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+    .upi-app span { font-size: 10.5px; font-weight: 700; color: var(--ink); }
+    .payee-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 13px 14px; border-radius: 18px;
+      background: linear-gradient(135deg, #FAF8F4 0%, #F1ECFF 100%);
+      border: 1px solid rgba(124,58,237,0.22);
+    }
+    .payee-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .payee-av { width: 40px; height: 40px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 16px; flex-shrink: 0; }
+    .payee-l b { font-size: 14px; display: block; color: var(--ink); }
+    .payee-l span { font-size: 11px; color: var(--violet); font-weight: 700; word-break: break-all; }
+    .payee-amt { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .qr-box {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px; border-radius: 18px; background: var(--bg); border: 1px solid var(--line);
+    }
+    .qr-box canvas { width: 92px; height: 92px; border-radius: 10px; background: #fff; flex-shrink: 0; border: 1px solid var(--line); }
+    .qr-meta { flex: 1; min-width: 0; }
+    .qr-meta b { font-size: 12.5px; display: block; }
+    .qr-meta p { font-size: 10.5px; color: var(--ink-2); margin: 3px 0 7px; line-height: 1.35; }
+    .copy-btn {
+      display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line);
+      background: var(--paper); color: var(--ink); border-radius: 999px;
+      padding: 5px 10px; font-family: inherit; font-size: 10.5px; font-weight: 700; cursor: pointer;
+    }
+    .copy-btn svg { display: block; }
+    .btn-settled {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      width: 100%; min-height: 50px; border: none; border-radius: 999px;
+      background: var(--credit); color: #fff; font-family: inherit; font-size: 14px; font-weight: 800;
+      cursor: pointer; box-shadow: 0 10px 24px rgba(5,150,105,0.24);
+    }
+    .split-tag { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 9px; font-weight: 800; background: rgba(124,58,237,0.1); color: var(--violet); }
+    .sp-split-break { font-size: 9.5px; color: var(--ink-3); font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .fab-left { position: absolute; left: 16px; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 12; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); background: var(--paper); color: var(--ink); display: grid; place-items: center; cursor: pointer; box-shadow: 0 10px 24px rgba(11,13,16,0.12); }
     .fab-add { position: absolute; right: 16px; bottom: calc(75px + env(safe-area-inset-bottom)); z-index: 12; width: 52px; height: 52px; border-radius: 50%; border: none; background: var(--prism); color: #fff; display: grid; place-items: center; cursor: pointer; box-shadow: var(--shadow-prism); }
     .dock-footer { flex-shrink: 0; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); }
@@ -138,7 +182,6 @@
         </a>
         <a class="brand" href="./core.html" style="font-size:18px">Trakex</a>
       </div>
-      <span class="hi-top" id="hi-greeting">Hi</span>
       <div class="hdr-actions">
         <a class="account-av-btn" href="./account.html" title="My Account" aria-label="My Account">
           <span class="account-av-inner" data-account-initial>U</span>
@@ -366,16 +409,48 @@
       </div>
     </section>
 
-    <!-- SHEET: UPI PAY / QR -->
-    <section class="sheet" id="sheet-upi" role="dialog" aria-modal="true">
+    <!-- SHEET: SETTLE VIA UPI (fd48e70 design — iOS, Android & Web) -->
+    <section class="sheet" id="sheet-upi" role="dialog" aria-modal="true" aria-labelledby="upi-title">
       <div class="grabber"></div>
-      <div class="sh-head"><h2 id="upi-title">Pay via UPI</h2><button class="sh-close" type="button" data-close>&times;</button></div>
-      <div id="upi-qr-wrap" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;background:#fff;border-radius:14px;border:1px solid var(--line)">
-        <canvas id="upi-qr-canvas" width="210" height="210"></canvas>
-        <span id="upi-qr-meta" style="font-size:11px;color:var(--ink-2);text-align:center"></span>
+      <div class="sh-head">
+        <div>
+          <h2 id="upi-title" style="font-size:21px">Settle via UPI</h2>
+          <p style="font-size:11.5px;color:var(--ink-3);font-weight:500">Choose app on mobile or scan QR</p>
+        </div>
+        <button class="sh-close" type="button" data-close aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
       </div>
-      <div id="upi-apps" class="upi-grid"></div>
-      <button type="button" class="btn-soft" id="btn-copy-upi">Copy UPI Link</button>
+
+      <div class="payee-box">
+        <div class="payee-l">
+          <div class="payee-av" id="upi-av">?</div>
+          <div>
+            <b id="upi-to">Paying Member</b>
+            <span id="upi-vpa">UPI ID</span>
+          </div>
+        </div>
+        <div class="payee-amt" id="upi-amt">₹0</div>
+      </div>
+
+      <div id="upi-apps-wrap">
+        <div style="font-size:9.5px;font-weight:800;letter-spacing:0.08em;color:var(--ink-3);text-transform:uppercase;margin-bottom:8px">Choose UPI app (iOS / Android)</div>
+        <div class="upi-grid" id="upi-apps"></div>
+      </div>
+
+      <div class="qr-box" id="upi-qr-wrap">
+        <canvas id="upi-qr-canvas" width="184" height="184"></canvas>
+        <div class="qr-meta">
+          <b>Scan with any UPI app</b>
+          <p id="upi-qr-meta">Scan QR or copy link to pay</p>
+          <button class="copy-btn" type="button" id="btn-copy-upi">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>Copy UPI Link</span>
+          </button>
+        </div>
+      </div>
+
+      <button class="btn-settled" type="button" id="btn-upi-settled">Mark as Settled</button>
     </section>
   </div>
 
@@ -383,7 +458,7 @@
     import { addFriend, buildTripUpiPayLink, searchUserForFriend } from "../js/accounts.js?v=32";
     import { getClient } from "../js/auth.js?v=58";
     import { formatDisplayDate, formatINR, formatINRCompact, renderCategoryPie, renderDailyBars, toISODate } from "../js/trakex.js?v=65";
-    import { bindFilterBar, buildDonutSvg, buildTreemapHtml, escapeHtml, getCategoryVisual, hydrateTopbar, renderFilterBar, requireAuth, setNotice, showToast } from "./shared.js?v=69";
+    import { bindFilterBar, buildDonutSvg, buildTreemapHtml, escapeHtml, getCategoryVisual, hydrateTopbar, renderFilterBar, requireAuth, setNotice, showToast } from "./shared.js?v=71";
 
     const tripId = new URLSearchParams(location.search).get("trip");
     if (!tripId) location.replace("./tripex.html");
@@ -402,6 +477,7 @@
     let pendingMembers = new Set();
     let settleRows = [];
     let currentUpiUrl = "";
+    let activePayCtx = null;
     let dcYear = new Date().getFullYear(), dcMonth = new Date().getMonth(), dcDragging = false, dcAnchor = null;
     let lastTap = { id: null, at: 0 };
 
@@ -426,12 +502,19 @@
       try {
         const client = await getClient();
         const { data, error } = await client.from("trip_expense_splits").select("expense_id, member_id, amount").eq("trip_id", tripId);
-        if (error) return; // Table optional until migration 11 is run
-        for (const r of data || []) {
-          if (!customSplitsMap.has(r.expense_id)) customSplitsMap.set(r.expense_id, {});
-          customSplitsMap.get(r.expense_id)[r.member_id] = Number(r.amount || 0);
+        if (error) {
+          console.warn("Could not load trip_expense_splits:", error.message);
+          return;
         }
-      } catch {}
+        for (const r of data || []) {
+          const eid = String(r.expense_id);
+          const mid = String(r.member_id);
+          if (!customSplitsMap.has(eid)) customSplitsMap.set(eid, {});
+          customSplitsMap.get(eid)[mid] = Number(r.amount || 0);
+        }
+      } catch (err) {
+        console.warn("loadSplitsForTrip failed:", err);
+      }
     }
 
     async function loadTrip() {
@@ -463,9 +546,9 @@
       for (const tx of txs) {
         const amt = Number(tx.amount || 0);
         if (tx.paid_by_member_id && paid[tx.paid_by_member_id] !== undefined) paid[tx.paid_by_member_id] += amt;
-        const cMap = customSplitsMap.get(tx.id);
+        const cMap = customSplitsMap.get(String(tx.id));
         if (cMap && Object.keys(cMap).length) {
-          members.forEach((m) => { owed[m.member_id] += Number(cMap[m.member_id] || 0); });
+          members.forEach((m) => { owed[m.member_id] += Number(cMap[String(m.member_id)] || 0); });
         } else {
           const eq = members.length ? amt / members.length : 0;
           members.forEach((m) => { owed[m.member_id] += eq; });
@@ -539,14 +622,24 @@
       document.getElementById("sp-cnt").textContent = `(${shownTxs.length})`;
       document.getElementById("spend-list").innerHTML = shownTxs.length ? shownTxs.map((t) => {
         const vis = getCategoryVisual(t.category_name, t.category_color);
-        const isCustom = customSplitsMap.has(t.id);
+        const cMap = customSplitsMap.get(String(t.id));
+        const isCustom = Boolean(cMap && Object.keys(cMap).length);
         const payerObj = members.find((m) => m.member_id === t.paid_by_member_id || m.id === t.paid_by);
         const paidLabel = t.paid_by === userId ? "You" : (t.paid_by_name || t.paid_by_username || payerObj?.username || "Member");
+        const splitSummary = isCustom
+          ? members.map((m) => {
+              const v = Number(cMap[String(m.member_id)] || 0);
+              if (v <= 0) return "";
+              const lbl = m.id === userId ? "You" : m.username;
+              return `${lbl} ${formatINRCompact(v)}`;
+            }).filter(Boolean).join(" · ")
+          : "";
         return `<button type="button" class="spend-row" data-tx-id="${escapeHtml(t.id)}">
           <span class="cat-ico" style="background:${vis.bg}">${vis.ico}</span>
           <div class="sp-mid">
             <div class="sp-title">${escapeHtml(t.description)}</div>
-            <div class="sp-meta">${escapeHtml(t.category_name || "Misc")} · Paid by ${escapeHtml(paidLabel)} · ${isCustom ? "Custom split" : "Equal split"}</div>
+            <div class="sp-meta">${escapeHtml(t.category_name || "Misc")} · Paid by ${escapeHtml(paidLabel)} · ${isCustom ? `<span class="split-tag">Custom split</span>` : "Equal split"}</div>
+            ${splitSummary ? `<div class="sp-split-break">${escapeHtml(splitSummary)}</div>` : ""}
           </div>
           <span class="sp-amt">${escapeHtml(formatINR(t.amount))}</span>
         </button>`;
@@ -608,14 +701,17 @@
         `;
       }
 
-      const eqShare = members.length ? tot / members.length : 0;
-      const maxVal = Math.max(1, eqShare, ...ledger.map((m) => m.paid));
-      const fairPct = Math.min(100, (eqShare / maxVal) * 100).toFixed(1);
-      document.getElementById("member-bars").innerHTML = ledger.map((m) => `
+      const maxVal = Math.max(1, ...ledger.map((m) => Math.max(m.paid, m.owed)));
+      document.getElementById("member-bars").innerHTML = ledger.map((m) => {
+        const sharePct = Math.min(100, (m.owed / maxVal) * 100).toFixed(1);
+        const hasCustomShare = customSplitsMap.size > 0;
+        const shareLabel = hasCustomShare ? `Paid ${formatINR(m.paid)} · Share ${formatINR(m.owed)}` : `${formatINR(m.paid)}`;
+        return `
         <div class="mb-row">
-          <div class="mb-top"><span>${escapeHtml(m.id === userId ? `${m.username} (You)` : m.username)} · ${escapeHtml(formatINR(m.paid))}</span><b style="color:${m.balance >= 0 ? "var(--credit)" : "var(--debit)"}">${m.balance >= 0 ? "+" : "−"}${escapeHtml(formatINR(Math.abs(m.balance)))}</b></div>
-          <div class="mb-track"><div class="mb-fill" style="width:${Math.min(100, (m.paid / maxVal) * 100).toFixed(1)}%;background:${m.balance >= 0 ? "var(--ink)" : "var(--coral)"}"></div><span class="fair-line" style="left:${fairPct}%"></span></div>
-        </div>`).join("");
+          <div class="mb-top"><span>${escapeHtml(m.id === userId ? `${m.username} (You)` : m.username)} · ${escapeHtml(shareLabel)}</span><b style="color:${m.balance >= 0 ? "var(--credit)" : "var(--debit)"}">${m.balance >= 0 ? "+" : "−"}${escapeHtml(formatINR(Math.abs(m.balance)))}</b></div>
+          <div class="mb-track"><div class="mb-fill" style="width:${Math.min(100, (m.paid / maxVal) * 100).toFixed(1)}%;background:${m.balance >= 0 ? "var(--ink)" : "var(--coral)"}"></div><span class="fair-line" style="left:${sharePct}%" title="Share: ${escapeHtml(formatINR(m.owed))}"></span></div>
+        </div>`;
+      }).join("");
 
       const debtors = ledger.filter((m) => m.balance < -0.01).map((m) => ({ ...m, rem: Math.abs(m.balance) }));
       const creditors = ledger.filter((m) => m.balance > 0.01).map((m) => ({ ...m, rem: m.balance }));
@@ -782,8 +878,8 @@
       document.getElementById("tx-by").innerHTML = (snap?.members || []).map((m) => `<option value="${escapeHtml(m.member_id)}">${escapeHtml(m.username)}</option>`).join("");
       const me = (snap?.members || []).find((m) => m.id === userId);
       document.getElementById("tx-by").value = tx?.paid_by_member_id || me?.member_id || "";
-      const existingSplits = tx ? customSplitsMap.get(tx.id) : null;
-      setSplitMode(existingSplits ? "custom" : "equal", existingSplits);
+      const existingSplits = tx ? customSplitsMap.get(String(tx.id)) : null;
+      setSplitMode(existingSplits && Object.keys(existingSplits).length ? "custom" : "equal", existingSplits);
       openSheet("tx");
     }
     document.getElementById("btn-add-tx").addEventListener("click", () => openTx(null));
@@ -812,6 +908,8 @@
       const paidByMid = document.getElementById("tx-by").value;
       const memberObj = (snap?.members || []).find((m) => m.member_id === paidByMid);
       const payload = { trip_id: tripId, paid_by_member_id: paidByMid, paid_by: memberObj?.id || null, category_id: document.getElementById("tx-cat").value, description: document.getElementById("tx-desc").value.trim(), spent_date: document.getElementById("tx-date").value, amount: amt };
+      const btnSave = document.getElementById("btn-save-tx");
+      btnSave.disabled = true;
       try {
         const client = await getClient();
         let savedId = editingTxId;
@@ -824,15 +922,26 @@
           savedId = data?.id;
         }
         if (savedId && splitMode === "custom") {
-          await client.from("trip_expense_splits").delete().eq("expense_id", savedId);
+          const { error: dErr } = await client.from("trip_expense_splits").delete().eq("expense_id", savedId);
+          if (dErr) {
+            setNotice(errEl, `Custom splits need Supabase migration 11_trip_custom_splits.sql (${dErr.message})`, "error");
+            return;
+          }
           const rows = Object.entries(splits).map(([member_id, amount]) => ({ expense_id: savedId, trip_id: tripId, member_id, amount }));
           const { error: sErr } = await client.from("trip_expense_splits").insert(rows);
-          if (sErr) showToast("Expense saved (run SQL 11 for custom splits)");
+          if (sErr) {
+            setNotice(errEl, `Could not save custom splits: ${sErr.message}`, "error");
+            return;
+          }
         } else if (savedId) {
-          await client.from("trip_expense_splits").delete().eq("expense_id", savedId).catch(() => {});
+          try { await client.from("trip_expense_splits").delete().eq("expense_id", savedId); } catch {}
         }
         closeSheets(); showToast("Saved ✓"); await loadTrip();
-      } catch (err) { setNotice(errEl, err?.message || "Could not save.", "error"); }
+      } catch (err) {
+        setNotice(errEl, err?.message || "Could not save.", "error");
+      } finally {
+        btnSave.disabled = false;
+      }
     });
     document.getElementById("btn-del-tx").addEventListener("click", async () => {
       if (!editingTxId) return;
@@ -891,31 +1000,77 @@
       closeSheets(); loadTrip();
     });
 
-    // Settlement Actions + UPI Pay
+    // Settlement Actions + fd48e70 Settle via UPI Sheet (iOS / Android / Web)
+    function buildUpiAppHref(app, qs, isAndroid) {
+      if (app === "gpay") {
+        return isAndroid
+          ? `intent://upi/pay?${qs}#Intent;scheme=tez;package=com.google.android.apps.nbu.paisa.user;end`
+          : `tez://upi/pay?${qs}`;
+      }
+      if (app === "phonepe") return `phonepe://pay?${qs}`;
+      if (app === "paytm") return `paytmmp://pay?${qs}`;
+      if (app === "bhim") return `bhim://upi/pay?${qs}`;
+      if (app === "cred") return `cred://upi/pay?${qs}`;
+      return `upi://pay?${qs}`;
+    }
+
     document.getElementById("settle-list").addEventListener("click", async (e) => {
       const pay = e.target.closest("[data-pay-amt]");
       if (pay) {
-        const res = await buildTripUpiPayLink({ tripId, toUserId: pay.dataset.payTo, amount: Number(pay.dataset.payAmt), tripName: snap.trip.name, tripDate: snap.trip.start_date }).catch(() => null);
-        if (!res?.upiPayUrl) { showToast("Receiver has not saved a UPI ID yet"); return; }
-        currentUpiUrl = res.upiPayUrl;
-        const client = await getClient();
-        await client.rpc("initiate_trip_settlement", { p_trip_id: tripId, p_from_key: pay.dataset.fk, p_to_key: pay.dataset.tk, p_from_user_id: userId, p_to_user_id: pay.dataset.payTo || null, p_amount: Number(pay.dataset.payAmt) }).catch(() => {});
-        const qs = currentUpiUrl.split("?")[1] || "";
-        const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
+        const toName = pay.dataset.payName || "Member";
+        const toUserId = pay.dataset.payTo || "";
+        const amount = Number(pay.dataset.payAmt || 0);
+        const fk = pay.dataset.fk;
+        const tk = pay.dataset.tk;
+        activePayCtx = { fk, tk, toUserId, toName, amount };
+
+        document.getElementById("upi-av").textContent = (toName[0] || "?").toUpperCase();
+        document.getElementById("upi-to").textContent = `Paying ${toName}`;
+        document.getElementById("upi-amt").textContent = formatINR(amount);
+        document.getElementById("btn-upi-settled").textContent = `Mark as Settled (${formatINR(amount)})`;
+
+        let res = null;
+        if (toUserId) {
+          res = await buildTripUpiPayLink({
+            tripId, toUserId, amount, tripName: snap.trip.name, tripDate: snap.trip.start_date
+          }).catch(() => null);
+        }
+        currentUpiUrl = res?.upiPayUrl || "";
+        const hasUpi = Boolean(currentUpiUrl);
+        const qs = hasUpi ? (currentUpiUrl.split("?")[1] || "") : "";
+        const isIOS = /iP(hone|ad|od)/i.test(navigator.userAgent);
         const isAndroid = /Android/i.test(navigator.userAgent);
-        if (isAndroid) { window.location.href = currentUpiUrl; return; }
-        document.getElementById("upi-title").textContent = `Pay ${pay.dataset.payName}`;
-        document.getElementById("upi-apps").innerHTML = isIOS ? [["GPay", "tez://upi/pay?"], ["PhonePe", "phonepe://pay?"], ["Paytm", "paytmmp://pay?"], ["BHIM", "bhim://upi/pay?"]].map(([n, p]) => `<a class="upi-app" href="${p}${qs}">${n}</a>`).join("") : "";
-        const qrWrap = document.getElementById("upi-qr-wrap");
-        qrWrap.classList.toggle("hidden", isIOS);
-        if (!isIOS) {
-          document.getElementById("upi-qr-meta").textContent = `${formatINR(pay.dataset.payAmt)} to ${pay.dataset.payName}`;
+        const isMobile = isIOS || isAndroid;
+
+        document.getElementById("upi-vpa").textContent = res?.upiId || (hasUpi ? "UPI Ready" : "No UPI ID saved yet");
+        document.getElementById("upi-apps-wrap").classList.toggle("hidden", !hasUpi);
+        document.getElementById("upi-qr-wrap").classList.toggle("hidden", !hasUpi);
+
+        if (hasUpi) {
+          const apps = [
+            ["gpay", "GPay", "G", "#E8F0FE", "#1A73E8"],
+            ["phonepe", "PhonePe", "Pe", "#F3E8FF", "#5F259F"],
+            ["paytm", "Paytm", "Pt", "#E0F2FE", "#0284C7"],
+            ["bhim", "BHIM", "B", "#ECFDF5", "#059669"],
+            ["cred", "CRED", "C", "#0B0D10", "#FFFFFF"],
+            ["other", "Other UPI", "↗", "#FFF3EE", "#FF5C38"]
+          ];
+          document.getElementById("upi-apps").innerHTML = apps.map(([key, label, ico, bg, fg]) => {
+            const href = buildUpiAppHref(key, qs, isAndroid);
+            return isMobile
+              ? `<a class="upi-app" href="${href}"><span class="upi-ico" style="background:${bg};color:${fg}">${ico}</span><span>${label}</span></a>`
+              : `<button type="button" class="upi-app" data-desk-app="${label}"><span class="upi-ico" style="background:${bg};color:${fg}">${ico}</span><span>${label}</span></button>`;
+          }).join("");
+
+          document.getElementById("upi-qr-meta").textContent = `Auto-fills ${formatINR(amount)} and note “${snap.trip.name} trip split”`;
           try {
             const QR = await import("https://esm.sh/qrcode@1.5.4");
-            await QR.toCanvas(document.getElementById("upi-qr-canvas"), currentUpiUrl, { width: 210, margin: 1 });
+            await QR.toCanvas(document.getElementById("upi-qr-canvas"), currentUpiUrl, { width: 184, margin: 1 });
           } catch {}
         }
-        openSheet("upi"); return;
+
+        openSheet("upi");
+        return;
       }
       const app = e.target.closest("[data-approve]");
       if (app) {
@@ -930,6 +1085,34 @@
         const client = await getClient();
         await client.rpc("reject_trip_settlement", { p_trip_id: tripId, p_from_key: fk, p_to_key: tk });
         showToast("Reset to unpaid"); await loadTrip();
+      }
+    });
+    document.getElementById("upi-apps").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-desk-app]");
+      if (b) showToast(`Scan the QR code below with ${b.dataset.deskApp} on your phone`);
+    });
+    document.getElementById("btn-upi-settled").addEventListener("click", async () => {
+      if (!activePayCtx) return;
+      const btn = document.getElementById("btn-upi-settled");
+      btn.disabled = true;
+      try {
+        const client = await getClient();
+        const { error } = await client.rpc("initiate_trip_settlement", {
+          p_trip_id: tripId,
+          p_from_key: activePayCtx.fk,
+          p_to_key: activePayCtx.tk,
+          p_from_user_id: userId,
+          p_to_user_id: activePayCtx.toUserId || null,
+          p_amount: activePayCtx.amount
+        });
+        if (error) throw error;
+        closeSheets();
+        showToast(`Marked ${formatINR(activePayCtx.amount)} pending approval ✓`);
+        await loadTrip();
+      } catch (err) {
+        showToast(err?.message || "Could not update settlement");
+      } finally {
+        btn.disabled = false;
       }
     });
     document.getElementById("scrub-dates").addEventListener("click", (e) => {
