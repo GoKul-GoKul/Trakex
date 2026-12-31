@@ -171,8 +171,8 @@
     .ipill span { display: block; font-size: 9px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; }
     .ipill b { display: block; font-size: 12.5px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
 
-    .fab-left { position: absolute; left: 16px; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 12; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); background: var(--paper); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 10px 24px rgba(11,13,16,0.12); padding: 0; }
-    .fab-add { position: absolute; right: 16px; bottom: calc(75px + env(safe-area-inset-bottom)); z-index: 12; width: 52px; height: 52px; border-radius: 50%; border: none; background: var(--prism); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: var(--shadow-prism); padding: 0; }
+    .fab-left { position: absolute; left: 22px; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 12; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); background: var(--paper); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 10px 24px rgba(11,13,16,0.12); padding: 0; line-height: 0; }
+    .fab-add { position: absolute; right: 22px; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 12; width: 48px; height: 48px; border-radius: 50%; border: none; background: var(--prism); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: var(--shadow-prism); padding: 0; line-height: 0; }
     .dock-footer { flex-shrink: 0; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); position: relative; z-index: 14; }
     .bottom-nav { background: rgba(11,13,16,0.94); border-radius: 999px; padding: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .nav-tab { color: rgba(255,255,255,0.68); min-height: 42px; border-radius: 999px; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; text-decoration: none; }
@@ -310,7 +310,7 @@
     <button class="fab-left" type="button" id="btn-toggle-charts" aria-label="Toggle Credit Card Charts">
       <svg id="fab-ic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
     </button>
-    <button class="fab-add" type="button" id="btn-cc-add" aria-label="Add credit card spend">
+    <button class="fab-add" type="button" id="btn-cc-add" aria-label="Add transaction">
       <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     </button>
 
@@ -326,7 +326,7 @@
     <!-- SHEET: ADD / EDIT CREDIT CARD SPEND -->
     <section class="sheet" id="sheet-cc-tx" role="dialog" aria-modal="true">
       <div class="grabber"></div>
-      <div class="sh-head"><h2 id="cctx-title">Add Credit Card Spend</h2><button class="sh-close" type="button" data-close>&times;</button></div>
+      <div class="sh-head"><h2 id="cctx-title">Add Transaction</h2><button class="sh-close" type="button" data-close>&times;</button></div>
       <form id="form-cc-tx" style="display:flex;flex-direction:column;gap:12px">
         <div class="u-field"><label for="cctx-desc">Description</label><div class="u-row"><input id="cctx-desc" type="text" required placeholder="e.g. Fuel, Dining, Electronics" /></div></div>
         <div class="grid-2">
@@ -339,7 +339,7 @@
         </div>
         <div style="display:flex;gap:8px;margin-top:4px">
           <button type="button" class="btn-soft hidden" id="btn-del-cctx" style="width:auto;padding:0 16px;background:var(--debit-bg);color:var(--debit)">Delete</button>
-          <button class="btn-primary prism" type="submit" id="btn-save-cctx">Save Spend &rarr;</button>
+          <button class="btn-primary prism" type="submit" id="btn-save-cctx">Save Transaction &rarr;</button>
         </div>
       </form>
     </section>
@@ -647,8 +647,8 @@
     function openTxSheet(tx = null) {
       if (!cards.length) { showToast("Add a credit card in My Account first"); return; }
       editingId = tx?.id || null;
-      document.getElementById("cctx-title").textContent = tx ? "Edit Spend" : "Add Credit Card Spend";
-      document.getElementById("btn-save-cctx").textContent = tx ? "Update Spend →" : "Save Spend →";
+      document.getElementById("cctx-title").textContent = tx ? "Edit Transaction" : "Add Transaction";
+      document.getElementById("btn-save-cctx").textContent = tx ? "Update Transaction →" : "Save Transaction →";
       document.getElementById("btn-del-cctx").classList.toggle("hidden", !tx);
       document.getElementById("cctx-desc").value = tx?.description || "";
       document.getElementById("cctx-amt").value = tx ? Number(tx.amount).toFixed(2) : "";

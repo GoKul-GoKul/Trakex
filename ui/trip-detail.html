@@ -83,8 +83,10 @@
     .lg-name { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .lg-val { font-weight: 800; font-variant-numeric: tabular-nums; }
     .lg-pct { font-size: 9.5px; color: var(--ink-3); width: 26px; text-align: right; }
-    .mb-row { display: flex; flex-direction: column; gap: 4px; }
-    .mb-top { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; }
+    .mb-row { display: flex; flex-direction: column; gap: 3px; }
+    .mb-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 11.5px; font-weight: 700; }
+    .mb-top b { white-space: nowrap; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .mb-sub { font-size: 10.5px; font-weight: 600; color: var(--ink-3); font-variant-numeric: tabular-nums; margin-bottom: 1px; }
     .mb-track { height: 8px; border-radius: 999px; background: var(--sand); position: relative; overflow: visible; }
     .mb-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
     .fair-line { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--coral); border-radius: 2px; }
@@ -103,21 +105,35 @@
     .split-tgl button { border: none; background: transparent; color: var(--ink-2); border-radius: 9px; padding: 7px; font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
     .split-tgl button.active { background: var(--paper); color: var(--ink); }
     .cs-box { display: flex; flex-direction: column; gap: 7px; padding: 10px 12px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); }
-    .cs-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; }
+    .cs-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; transition: opacity 0.15s ease; }
+    .cs-row.is-excluded { opacity: 0.48; }
+    .cs-user-lbl { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; cursor: pointer; }
+    .cs-user-lbl span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cs-chk { width: 17px; height: 17px; accent-color: var(--violet); cursor: pointer; flex-shrink: 0; }
     .cs-inp { width: 104px; text-align: right; border: 1.5px solid var(--line); border-radius: 9px; padding: 5px 8px; font-family: inherit; font-size: 13.5px; font-weight: 700; background: var(--paper); }
+    .cs-inp:disabled { background: var(--sand); color: var(--ink-3); cursor: not-allowed; }
+    .et-chip-rm {
+      border: none; background: transparent; color: inherit; opacity: 0.78;
+      font-size: 14px; font-weight: 800; margin-left: 5px; cursor: pointer;
+      padding: 0 2px; line-height: 1; display: inline-flex; align-items: center;
+    }
+    .et-chip-rm:hover { opacity: 1; }
     .et-search-row { display: flex; gap: 7px; }
     .et-search-row input { flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); padding: 9px 11px; font-family: inherit; font-size: 13px; outline: none; }
     .et-find-btn { border: none; border-radius: 12px; background: var(--ink); color: #fff; font-family: inherit; font-size: 12px; font-weight: 800; padding: 0 13px; cursor: pointer; }
     .et-results { display: flex; flex-direction: column; gap: 5px; max-height: 140px; overflow-y: auto; padding: 6px; border-radius: 12px; background: var(--paper); border: 1.5px solid rgba(124,58,237,0.3); }
     .et-res-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px; border-radius: 9px; background: var(--bg); }
     .et-add-btn { border: none; border-radius: 999px; background: var(--violet); color: #fff; font-family: inherit; font-size: 10.5px; font-weight: 800; padding: 5px 10px; cursor: pointer; }
-    .drag-cal { padding: 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); user-select: none; }
-    .drag-cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 13px; font-weight: 800; }
+    .drag-cal { padding: 10px 10px 6px; border-radius: 16px; border: 1px solid var(--line); background: var(--bg); user-select: none; display: flex; flex-direction: column; gap: 6px; }
+    .dc-summary { font-size: 12px; font-weight: 800; color: var(--violet); text-align: center; padding: 6px 10px; border-radius: 999px; background: rgba(124,58,237,0.09); }
+    .dc-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; font-size: 10px; font-weight: 800; color: var(--ink-3); text-align: center; padding-bottom: 2px; border-bottom: 1px solid var(--line); }
+    .dc-scroll { max-height: 290px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 4px 1px 6px; scrollbar-width: thin; }
+    .dc-month-lbl { font-size: 12px; font-weight: 800; color: var(--ink); padding: 2px 4px 4px; }
     .drag-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; touch-action: none; }
-    .drag-day { height: 32px; border: none; border-radius: 8px; background: var(--paper); color: var(--ink); font-size: 12px; font-weight: 700; cursor: pointer; }
+    .drag-day { height: 34px; border: none; border-radius: 9px; background: var(--paper); color: var(--ink); font-size: 12px; font-weight: 700; cursor: pointer; }
     .drag-day.in-range { background: rgba(124,58,237,0.14); color: var(--violet); }
     .drag-day.edge { background: var(--ink); color: #fff; }
-    .drag-day:disabled { opacity: 0.3; cursor: not-allowed; background: transparent; }
+    .drag-day:disabled { opacity: 0.28; cursor: not-allowed; background: transparent; }
     .upi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .upi-app {
       border: 1px solid var(--line); background: var(--bg); border-radius: 16px;
@@ -162,8 +178,8 @@
     }
     .split-tag { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 9px; font-weight: 800; background: rgba(124,58,237,0.1); color: var(--violet); }
     .sp-split-break { font-size: 9.5px; color: var(--ink-3); font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .fab-left { position: absolute; left: 16px; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 12; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); background: var(--paper); color: var(--ink); display: grid; place-items: center; cursor: pointer; box-shadow: 0 10px 24px rgba(11,13,16,0.12); }
-    .fab-add { position: absolute; right: 16px; bottom: calc(75px + env(safe-area-inset-bottom)); z-index: 12; width: 52px; height: 52px; border-radius: 50%; border: none; background: var(--prism); color: #fff; display: grid; place-items: center; cursor: pointer; box-shadow: var(--shadow-prism); }
+    .fab-left { position: absolute; left: 22px; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 12; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); background: var(--paper); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 10px 24px rgba(11,13,16,0.12); padding: 0; line-height: 0; }
+    .fab-add { position: absolute; right: 22px; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 12; width: 48px; height: 48px; border-radius: 50%; border: none; background: var(--prism); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: var(--shadow-prism); padding: 0; line-height: 0; }
     .dock-footer { flex-shrink: 0; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); }
     .bottom-nav { background: rgba(11,13,16,0.94); border-radius: 999px; padding: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .nav-tab { color: rgba(255,255,255,0.68); min-height: 42px; border-radius: 999px; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; text-decoration: none; }
@@ -387,24 +403,17 @@
       </form>
     </section>
 
-    <!-- SHEET: DRAG DATE RANGE FILTER -->
+    <!-- SHEET: CONTINUOUS DRAG DATE RANGE FILTER -->
     <section class="sheet" id="sheet-cal" role="dialog" aria-modal="true">
       <div class="grabber"></div>
       <div class="sh-head"><h2>Filter Spend Dates</h2><button class="sh-close" type="button" data-close>&times;</button></div>
+      <div class="dc-summary" id="dc-summary">Tap or drag across trip days</div>
       <div class="drag-cal">
-        <div class="drag-cal-head">
-          <button class="icon-circle" type="button" id="dc-prev" style="width:28px;height:28px">&lsaquo;</button>
-          <span id="dc-lbl"></span>
-          <button class="icon-circle" type="button" id="dc-next" style="width:28px;height:28px">&rsaquo;</button>
-        </div>
-        <div class="drag-cal-grid" id="dc-grid"></div>
-      </div>
-      <div class="grid-2">
-        <div class="u-field"><label for="rf-from">From</label><div class="u-row"><input id="rf-from" type="date" /></div></div>
-        <div class="u-field"><label for="rf-to">To</label><div class="u-row"><input id="rf-to" type="date" /></div></div>
+        <div class="dc-weekdays"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+        <div class="dc-scroll" id="dc-scroll"></div>
       </div>
       <div style="display:flex;gap:8px">
-        <button class="btn-soft" type="button" id="btn-cal-reset" style="width:auto;padding:0 16px">Full trip</button>
+        <button class="btn-soft" type="button" id="btn-cal-reset" style="width:auto;padding:0 18px;white-space:nowrap;flex-shrink:0">Full trip</button>
         <button class="btn-primary" type="button" id="btn-cal-apply">Apply Filter</button>
       </div>
     </section>
@@ -704,11 +713,11 @@
       const maxVal = Math.max(1, ...ledger.map((m) => Math.max(m.paid, m.owed)));
       document.getElementById("member-bars").innerHTML = ledger.map((m) => {
         const sharePct = Math.min(100, (m.owed / maxVal) * 100).toFixed(1);
-        const hasCustomShare = customSplitsMap.size > 0;
-        const shareLabel = hasCustomShare ? `Paid ${formatINR(m.paid)} · Share ${formatINR(m.owed)}` : `${formatINR(m.paid)}`;
+        const nameLabel = m.id === userId ? `${m.username} (You)` : m.username;
         return `
         <div class="mb-row">
-          <div class="mb-top"><span>${escapeHtml(m.id === userId ? `${m.username} (You)` : m.username)} · ${escapeHtml(shareLabel)}</span><b style="color:${m.balance >= 0 ? "var(--credit)" : "var(--debit)"}">${m.balance >= 0 ? "+" : "−"}${escapeHtml(formatINR(Math.abs(m.balance)))}</b></div>
+          <div class="mb-top"><span>${escapeHtml(nameLabel)}</span><b style="color:${m.balance >= 0 ? "var(--credit)" : "var(--debit)"}">${m.balance >= 0 ? "+" : "−"}${escapeHtml(formatINR(Math.abs(m.balance)))}</b></div>
+          <div class="mb-sub">Paid ${escapeHtml(formatINR(m.paid))} · Share ${escapeHtml(formatINR(m.owed))}</div>
           <div class="mb-track"><div class="mb-fill" style="width:${Math.min(100, (m.paid / maxVal) * 100).toFixed(1)}%;background:${m.balance >= 0 ? "var(--ink)" : "var(--coral)"}"></div><span class="fair-line" style="left:${sharePct}%" title="Share: ${escapeHtml(formatINR(m.owed))}"></span></div>
         </div>`;
       }).join("");
@@ -731,16 +740,56 @@
         const matches = rec && Math.abs(Number(rec.amount) - s.amount) < 0.01;
         const st = matches ? rec.status : "unpaid";
         const isPayer = s.from.id === userId, isRec = s.to.id === userId;
-        const statusTxt = st === "approved" ? "Settled via UPI" : st === "pending" ? `Pending approval · ${formatINR(s.amount)}` : `Pending · ${formatINR(s.amount)}`;
-        let act = `<span class="s-pill">${escapeHtml(formatINR(s.amount))}</span>`;
-        if (st === "approved") act = `<button type="button" class="s-btn ok" disabled>Paid ✓</button>`;
-        else if (st === "pending" && isRec) act = `<button type="button" class="s-btn ok" data-approve="${escapeHtml(fk)}::${escapeHtml(tk)}">Approve</button><button type="button" class="s-btn no" data-reject="${escapeHtml(fk)}::${escapeHtml(tk)}">Not Received</button>`;
-        else if (isPayer) act = `<button type="button" class="s-btn" data-pay-to="${escapeHtml(s.to.id || "")}" data-pay-name="${escapeHtml(s.to.username)}" data-pay-amt="${s.amount}" data-fk="${escapeHtml(fk)}" data-tk="${escapeHtml(tk)}">Pay ${escapeHtml(formatINR(s.amount))}</button>`;
+        const statusTxt = st === "approved"
+          ? "Settled via UPI"
+          : st === "pending"
+            ? (isRec ? `Approve payment of ${formatINR(s.amount)}` : `Waiting for ${s.to.username}'s approval`)
+            : `Pending · ${formatINR(s.amount)}`;
+        let act = `<span class="s-pill">${escapeHtml(formatINR(s.amount))} Not Paid</span>`;
+        if (st === "approved") {
+          act = `<button type="button" class="s-btn ok" disabled>Paid ✓</button>`;
+        } else if (st === "pending" && isRec) {
+          act = `<button type="button" class="s-btn ok" data-approve="${escapeHtml(fk)}::${escapeHtml(tk)}">Approve</button><button type="button" class="s-btn no" data-reject="${escapeHtml(fk)}::${escapeHtml(tk)}">Reject</button>`;
+        } else if (st === "pending" && isPayer) {
+          act = `<span class="s-pill">Pending</span>`;
+        } else if (isPayer) {
+          act = `<button type="button" class="s-btn" data-pay-to="${escapeHtml(s.to.id || "")}" data-pay-name="${escapeHtml(s.to.username)}" data-pay-amt="${s.amount}" data-fk="${escapeHtml(fk)}" data-tk="${escapeHtml(tk)}">Pay ${escapeHtml(formatINR(s.amount))}</button>`;
+        }
         return `<div class="settle-row ${st === "approved" ? "paid" : ""}"><div class="sr-info"><b>${escapeHtml(s.from.username)} &rarr; ${escapeHtml(s.to.username)}</b><span>${escapeHtml(statusTxt)}</span></div><div style="display:flex;gap:5px">${act}</div></div>`;
       }).join("") : `<div style="font-size:11.5px;color:var(--ink-3);text-align:center;padding:8px 0">Everyone is settled!</div>`;
     }
 
-    // Equal / Custom Split UI
+    // Equal / Custom Split UI (with per-user inclusion checkbox)
+    function distributeSelectedEvenly() {
+      const tot = Number(document.getElementById("tx-amt").value || 0);
+      const rows = Array.from(document.querySelectorAll("#cs-rows .cs-row"));
+      const checkedInputs = [];
+      rows.forEach((row) => {
+        const chk = row.querySelector(".cs-chk");
+        const inp = row.querySelector("[data-mid]");
+        const on = Boolean(chk?.checked);
+        row.classList.toggle("is-excluded", !on);
+        if (inp) {
+          inp.disabled = !on;
+          if (!on) inp.value = "0.00";
+          else checkedInputs.push(inp);
+        }
+      });
+      if (!checkedInputs.length) {
+        updateCsStatus();
+        return;
+      }
+      if (tot > 0) {
+        const base = Math.floor((tot / checkedInputs.length) * 100) / 100;
+        const rem = +(tot - base * checkedInputs.length).toFixed(2);
+        checkedInputs.forEach((inp, idx) => {
+          inp.value = (base + (idx === 0 ? rem : 0)).toFixed(2);
+        });
+      } else {
+        checkedInputs.forEach((inp) => { inp.value = ""; });
+      }
+      updateCsStatus();
+    }
     function setSplitMode(mode, existing = null) {
       splitMode = mode;
       document.getElementById("sp-eq").classList.toggle("active", mode === "equal");
@@ -748,51 +797,93 @@
       document.getElementById("cs-box").classList.toggle("hidden", mode !== "custom");
       if (mode === "custom") {
         const members = snap?.members || [];
+        const hasExisting = existing && Object.keys(existing).length > 0;
         const total = Number(document.getElementById("tx-amt").value || 0);
         const eq = members.length ? +(total / members.length).toFixed(2) : 0;
-        document.getElementById("cs-rows").innerHTML = members.map((m) => `
-          <div class="cs-row"><span>${escapeHtml(m.username)}</span><input type="number" class="cs-inp" data-mid="${escapeHtml(m.member_id)}" min="0" step="0.01" value="${existing?.[m.member_id] ?? (total > 0 ? eq : "")}" /></div>
-        `).join("");
+        document.getElementById("cs-rows").innerHTML = members.map((m) => {
+          const exAmt = hasExisting ? Number(existing[m.member_id] || 0) : null;
+          const isChecked = hasExisting ? exAmt > 0 : true;
+          const val = hasExisting ? exAmt.toFixed(2) : (total > 0 ? eq.toFixed(2) : "");
+          return `
+          <div class="cs-row ${isChecked ? "" : "is-excluded"}">
+            <label class="cs-user-lbl">
+              <input type="checkbox" class="cs-chk" data-chk-mid="${escapeHtml(m.member_id)}" ${isChecked ? "checked" : ""} />
+              <span>${escapeHtml(m.username)}</span>
+            </label>
+            <input type="number" class="cs-inp" data-mid="${escapeHtml(m.member_id)}" min="0" step="0.01" value="${val}" ${isChecked ? "" : "disabled"} />
+          </div>`;
+        }).join("");
         updateCsStatus();
       }
     }
     function updateCsStatus() {
       if (splitMode !== "custom") return;
       const tot = Number(document.getElementById("tx-amt").value || 0);
-      let sum = 0;
-      document.querySelectorAll("#cs-rows [data-mid]").forEach((i) => sum += Number(i.value || 0));
-      const diff = +(tot - sum).toFixed(2);
+      const checkedCount = document.querySelectorAll("#cs-rows .cs-chk:checked").length;
       const st = document.getElementById("cs-status");
-      st.textContent = tot <= 0 ? "Enter total first" : Math.abs(diff) < 0.01 ? "Exact match ✓" : diff > 0 ? `₹${diff.toFixed(2)} left` : `Over by ₹${Math.abs(diff).toFixed(2)}`;
+      if (checkedCount === 0) {
+        st.textContent = "Select at least 1 person";
+        st.style.color = "var(--debit)";
+        return;
+      }
+      let sum = 0;
+      document.querySelectorAll("#cs-rows .cs-row").forEach((row) => {
+        const chk = row.querySelector(".cs-chk");
+        const inp = row.querySelector("[data-mid]");
+        if (chk?.checked && inp) sum += Number(inp.value || 0);
+      });
+      const diff = +(tot - sum).toFixed(2);
+      st.textContent = tot <= 0
+        ? `${checkedCount} selected · enter total`
+        : Math.abs(diff) < 0.01
+          ? `Exact match · ${checkedCount} split ✓`
+          : diff > 0
+            ? `₹${diff.toFixed(2)} left`
+            : `Over by ₹${Math.abs(diff).toFixed(2)}`;
       st.style.color = Math.abs(diff) < 0.01 && tot > 0 ? "var(--credit)" : "var(--debit)";
     }
     document.getElementById("sp-eq").addEventListener("click", () => setSplitMode("equal"));
     document.getElementById("sp-cu").addEventListener("click", () => setSplitMode("custom"));
     document.getElementById("tx-amt").addEventListener("input", updateCsStatus);
     document.getElementById("cs-rows").addEventListener("input", updateCsStatus);
-    document.getElementById("btn-cs-even").addEventListener("click", () => {
-      const tot = Number(document.getElementById("tx-amt").value || 0);
-      const inputs = Array.from(document.querySelectorAll("#cs-rows [data-mid]"));
-      const base = Math.floor((tot / Math.max(1, inputs.length)) * 100) / 100;
-      let rem = +(tot - base * inputs.length).toFixed(2);
-      inputs.forEach((inp, idx) => inp.value = (base + (idx === 0 ? rem : 0)).toFixed(2));
-      updateCsStatus();
+    document.getElementById("cs-rows").addEventListener("change", (e) => {
+      if (e.target.closest(".cs-chk")) distributeSelectedEvenly();
     });
+    document.getElementById("btn-cs-even").addEventListener("click", distributeSelectedEvenly);
 
-    // Edit Trip with Add Users Search
+    // Edit Trip with Add Users Search (owner can remove members; any member can add users & edit dates)
     function renderEtMembers() {
       const all = snap?.members || [];
+      const isOwner = Boolean(snap?.trip?.is_creator);
       document.getElementById("et-members").innerHTML = Array.from(pendingMembers).map((uid) => {
         const m = all.find((x) => x.id === uid);
         const lbl = m?.username || (uid === userId ? "You" : "Member");
-        return `<span class="chip active">${escapeHtml(lbl)}</span>`;
+        const canRemove = isOwner && uid !== userId;
+        const rmBtn = canRemove
+          ? `<button type="button" class="et-chip-rm" data-rm-uid="${escapeHtml(uid)}" aria-label="Remove ${escapeHtml(lbl)}" title="Remove ${escapeHtml(lbl)}">&times;</button>`
+          : "";
+        return `<span class="chip active" style="display:inline-flex;align-items:center">${escapeHtml(lbl)}${rmBtn}</span>`;
       }).join("");
     }
+    document.getElementById("et-members").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-rm-uid]");
+      if (!btn || !snap?.trip?.is_creator) return;
+      const rmUid = btn.dataset.rmUid;
+      if (rmUid === userId) return;
+      pendingMembers.delete(rmUid);
+      renderEtMembers();
+      showToast("Removed — tap Save Changes to confirm");
+    });
     document.getElementById("btn-edit-trip").addEventListener("click", () => {
       const t = snap?.trip; if (!t) return;
-      document.getElementById("et-name").value = t.name;
-      document.getElementById("et-start").value = t.start_date;
-      document.getElementById("et-end").value = t.end_date || t.start_date;
+      setNotice(document.getElementById("et-err"), "");
+      document.getElementById("et-name").value = t.name || "";
+      const sInp = document.getElementById("et-start");
+      const eInp = document.getElementById("et-end");
+      sInp.disabled = false; sInp.readOnly = false; sInp.removeAttribute("min"); sInp.removeAttribute("max");
+      eInp.disabled = false; eInp.readOnly = false; eInp.removeAttribute("min"); eInp.removeAttribute("max");
+      sInp.value = t.start_date || "";
+      eInp.value = t.end_date || t.start_date || "";
       pendingMembers = new Set((snap?.members || []).filter((m) => m.id).map((m) => m.id));
       if (userId) pendingMembers.add(userId);
       document.getElementById("btn-del-trip").classList.toggle("hidden", !t.is_creator);
@@ -800,6 +891,12 @@
       document.getElementById("et-user-search").value = "";
       renderEtMembers();
       openSheet("edit");
+    });
+    document.getElementById("et-start").addEventListener("change", (e) => {
+      const eInp = document.getElementById("et-end");
+      if (e.target.value && (!eInp.value || eInp.value < e.target.value)) {
+        eInp.value = e.target.value;
+      }
     });
     async function runEtSearch() {
       const q = document.getElementById("et-user-search").value.trim();
@@ -826,20 +923,69 @@
     });
     document.getElementById("form-edit").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const errEl = document.getElementById("et-err");
+      setNotice(errEl, "");
+      const name = document.getElementById("et-name").value.trim();
+      const s = document.getElementById("et-start").value;
+      const en = document.getElementById("et-end").value || s;
+      if (!name) return setNotice(errEl, "Enter a trip name.", "error");
+      if (!s) return setNotice(errEl, "Select a start date.", "error");
+      if (en < s) return setNotice(errEl, "End date cannot be before start date.", "error");
+      const saveBtn = document.getElementById("btn-save-edit");
+      saveBtn.disabled = true;
       try {
         const client = await getClient();
-        const s = document.getElementById("et-start").value;
-        const en = document.getElementById("et-end").value || s;
-        const { error } = await client.rpc("update_trip_with_members", {
+        const isOwner = Boolean(snap?.trip?.is_creator);
+        const origIds = new Set((snap?.members || []).filter((m) => m.id).map((m) => m.id));
+        const finalIds = isOwner
+          ? Array.from(pendingMembers)
+          : Array.from(new Set([...origIds, ...pendingMembers]));
+
+        const { error: rpcErr } = await client.rpc("update_trip_with_members", {
           p_trip_id: tripId,
-          p_name: document.getElementById("et-name").value.trim(),
-          p_start_date: s, p_end_date: en,
-          p_member_ids: Array.from(pendingMembers), p_guest_names: []
+          p_name: name,
+          p_start_date: s,
+          p_end_date: en,
+          p_member_ids: finalIds,
+          p_guest_names: []
         });
-        if (error) throw error;
-        startDate = s; endDate = en;
+
+        if (rpcErr) {
+          // Fallback to direct RLS-protected update so members can still edit dates & add users
+          const { error: tErr } = await client
+            .from("trips")
+            .update({ name, start_date: s, end_date: en })
+            .eq("id", tripId);
+          if (tErr) throw tErr;
+
+          const toAdd = finalIds.filter((uid) => !origIds.has(uid));
+          if (toAdd.length) {
+            const { error: addErr } = await client
+              .from("trip_members")
+              .insert(toAdd.map((uid) => ({ trip_id: tripId, user_id: uid })));
+            if (addErr) throw addErr;
+          }
+          if (isOwner) {
+            const toRemove = Array.from(origIds).filter((uid) => uid !== userId && !pendingMembers.has(uid));
+            if (toRemove.length) {
+              const { error: rmErr } = await client
+                .from("trip_members")
+                .delete()
+                .eq("trip_id", tripId)
+                .in("user_id", toRemove);
+              if (rmErr) throw rmErr;
+            }
+          }
+        }
+
+        startDate = ""; endDate = "";
+        activeDayFilter = "";
         closeSheets(); showToast("Trip updated ✓"); await loadTrip();
-      } catch (err) { setNotice(document.getElementById("et-err"), err?.message || "Could not update trip.", "error"); }
+      } catch (err) {
+        setNotice(errEl, err?.message || "Could not update trip.", "error");
+      } finally {
+        saveBtn.disabled = false;
+      }
     });
     document.getElementById("btn-del-trip").addEventListener("click", async () => {
       if (!snap?.trip?.is_creator) return;
@@ -902,7 +1048,21 @@
       const splits = {};
       if (splitMode === "custom") {
         let sum = 0;
-        document.querySelectorAll("#cs-rows [data-mid]").forEach((i) => { splits[i.dataset.mid] = +(Number(i.value) || 0).toFixed(2); sum += Number(i.value) || 0; });
+        let checkedCount = 0;
+        document.querySelectorAll("#cs-rows .cs-row").forEach((row) => {
+          const chk = row.querySelector(".cs-chk");
+          const inp = row.querySelector("[data-mid]");
+          if (!inp) return;
+          if (chk?.checked) {
+            checkedCount += 1;
+            const v = +(Number(inp.value) || 0).toFixed(2);
+            splits[inp.dataset.mid] = v;
+            sum += v;
+          } else {
+            splits[inp.dataset.mid] = 0;
+          }
+        });
+        if (checkedCount === 0) return setNotice(errEl, "Select at least 1 person to split with.", "error");
         if (Math.abs(amt - sum) >= 0.01) return setNotice(errEl, `Custom splits must equal ${formatINR(amt)}.`, "error");
       }
       const paidByMid = document.getElementById("tx-by").value;
@@ -951,48 +1111,82 @@
       closeSheets(); showToast("Deleted"); await loadTrip();
     });
 
-    // Drag Calendar
-    function renderDragCal() {
-      const t = snap?.trip || {}, minD = t.start_date || "", maxD = t.end_date || "";
-      const f = new Date(dcYear, dcMonth, 1), days = new Date(dcYear, dcMonth + 1, 0).getDate();
-      document.getElementById("dc-lbl").textContent = f.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
-      const lo = document.getElementById("rf-from").value, hi = document.getElementById("rf-to").value;
-      let html = `<span></span>`.repeat(f.getDay());
-      for (let d = 1; d <= days; d++) {
-        const iso = `${dcYear}-${String(dcMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-        const dis = (minD && iso < minD) || (maxD && iso > maxD);
-        const cls = ["drag-day", lo && hi && iso >= lo && iso <= hi ? "in-range" : "", (iso === lo || iso === hi) ? "edge" : ""].join(" ");
-        html += `<button type="button" class="${cls}" data-iso="${iso}" ${dis ? "disabled" : ""}>${d}</button>`;
+    // Continuous Scrollable Drag Calendar (no From/To inputs)
+    let pickFrom = "", pickTo = "";
+    function updateDcSummary() {
+      const el = document.getElementById("dc-summary");
+      if (pickFrom && pickTo) {
+        el.textContent = pickFrom === pickTo
+          ? formatDisplayDate(pickFrom)
+          : `${formatDisplayDate(pickFrom)} – ${formatDisplayDate(pickTo)}`;
+      } else {
+        el.textContent = "Tap or drag across trip days";
       }
-      document.getElementById("dc-grid").innerHTML = html;
+    }
+    function syncDcClasses() {
+      document.querySelectorAll("#dc-scroll [data-iso]").forEach((btn) => {
+        const iso = btn.dataset.iso;
+        btn.classList.toggle("in-range", Boolean(pickFrom && pickTo && iso >= pickFrom && iso <= pickTo));
+        btn.classList.toggle("edge", Boolean(iso === pickFrom || iso === pickTo));
+      });
+      updateDcSummary();
+    }
+    function renderDragCal() {
+      const t = snap?.trip || {};
+      const minD = t.start_date || toISODate(new Date());
+      const maxD = t.end_date || minD;
+      const [sy, sm] = minD.split("-").map(Number);
+      const [ey, em] = maxD.split("-").map(Number);
+      let y = sy, m = sm - 1;
+      const endKey = ey * 12 + (em - 1);
+      const blocks = [];
+      let guard = 0;
+      while (y * 12 + m <= endKey && guard < 24) {
+        const first = new Date(y, m, 1);
+        const days = new Date(y, m + 1, 0).getDate();
+        const mLabel = first.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+        let cells = `<span></span>`.repeat(first.getDay());
+        for (let d = 1; d <= days; d++) {
+          const iso = `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          const dis = iso < minD || iso > maxD;
+          const cls = ["drag-day", pickFrom && pickTo && iso >= pickFrom && iso <= pickTo ? "in-range" : "", (iso === pickFrom || iso === pickTo) ? "edge" : ""].join(" ");
+          cells += `<button type="button" class="${cls}" data-iso="${iso}" ${dis ? "disabled" : ""}>${d}</button>`;
+        }
+        blocks.push(`<div><div class="dc-month-lbl">${escapeHtml(mLabel)}</div><div class="drag-cal-grid">${cells}</div></div>`);
+        m += 1;
+        if (m > 11) { m = 0; y += 1; }
+        guard += 1;
+      }
+      document.getElementById("dc-scroll").innerHTML = blocks.join("");
+      updateDcSummary();
     }
     document.getElementById("btn-open-cal").addEventListener("click", () => {
-      document.getElementById("rf-from").value = startDate;
-      document.getElementById("rf-to").value = endDate;
-      const [y, m] = (startDate || toISODate(new Date())).split("-").map(Number);
-      dcYear = y; dcMonth = m - 1;
-      renderDragCal(); openSheet("cal");
+      const t = snap?.trip || {};
+      pickFrom = startDate || t.start_date || "";
+      pickTo = endDate || t.end_date || pickFrom;
+      renderDragCal();
+      openSheet("cal");
     });
-    document.getElementById("dc-prev").addEventListener("click", () => { dcMonth--; if (dcMonth < 0) { dcMonth = 11; dcYear--; } renderDragCal(); });
-    document.getElementById("dc-next").addEventListener("click", () => { dcMonth++; if (dcMonth > 11) { dcMonth = 0; dcYear++; } renderDragCal(); });
-    document.getElementById("dc-grid").addEventListener("pointerdown", (e) => {
+    const dcScroll = document.getElementById("dc-scroll");
+    dcScroll.addEventListener("pointerdown", (e) => {
       const b = e.target.closest("[data-iso]:not(:disabled)"); if (!b) return;
       e.preventDefault(); dcDragging = true; dcAnchor = b.dataset.iso;
-      document.getElementById("rf-from").value = dcAnchor; document.getElementById("rf-to").value = dcAnchor; renderDragCal();
+      pickFrom = dcAnchor; pickTo = dcAnchor; syncDcClasses();
     });
-    document.getElementById("dc-grid").addEventListener("pointermove", (e) => {
+    dcScroll.addEventListener("pointermove", (e) => {
       if (!dcDragging) return;
       const b = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("[data-iso]:not(:disabled)");
       if (!b) return;
       const iso = b.dataset.iso;
-      document.getElementById("rf-from").value = iso >= dcAnchor ? dcAnchor : iso;
-      document.getElementById("rf-to").value = iso >= dcAnchor ? iso : dcAnchor;
-      renderDragCal();
+      pickFrom = iso >= dcAnchor ? dcAnchor : iso;
+      pickTo = iso >= dcAnchor ? iso : dcAnchor;
+      syncDcClasses();
     });
     document.addEventListener("pointerup", () => dcDragging = false);
     document.getElementById("btn-cal-apply").addEventListener("click", () => {
-      startDate = document.getElementById("rf-from").value;
-      endDate = document.getElementById("rf-to").value;
+      startDate = pickFrom;
+      endDate = pickTo || pickFrom;
+      activeDayFilter = "";
       closeSheets(); loadTrip();
     });
     document.getElementById("btn-cal-reset").addEventListener("click", () => {
@@ -1024,10 +1218,31 @@
         const tk = pay.dataset.tk;
         activePayCtx = { fk, tk, toUserId, toName, amount };
 
+        pay.disabled = true;
+        pay.textContent = "Opening...";
+        try {
+          const client = await getClient();
+          const { error: initErr } = await client.rpc("initiate_trip_settlement", {
+            p_trip_id: tripId,
+            p_from_key: fk,
+            p_to_key: tk,
+            p_from_user_id: userId,
+            p_to_user_id: toUserId || null,
+            p_amount: amount
+          });
+          if (initErr) throw initErr;
+          await loadTrip();
+        } catch (err) {
+          pay.disabled = false;
+          pay.textContent = `Pay ${formatINR(amount)}`;
+          showToast(err?.message || "Could not start settlement");
+          return;
+        }
+
         document.getElementById("upi-av").textContent = (toName[0] || "?").toUpperCase();
         document.getElementById("upi-to").textContent = `Paying ${toName}`;
         document.getElementById("upi-amt").textContent = formatINR(amount);
-        document.getElementById("btn-upi-settled").textContent = `Mark as Settled (${formatINR(amount)})`;
+        document.getElementById("btn-upi-settled").textContent = `Done · Waiting Approval (${formatINR(amount)})`;
 
         let res = null;
         if (toUserId) {
@@ -1058,7 +1273,7 @@
           document.getElementById("upi-apps").innerHTML = apps.map(([key, label, ico, bg, fg]) => {
             const href = buildUpiAppHref(key, qs, isAndroid);
             return isMobile
-              ? `<a class="upi-app" href="${href}"><span class="upi-ico" style="background:${bg};color:${fg}">${ico}</span><span>${label}</span></a>`
+              ? `<a class="upi-app" href="${escapeHtml(href)}"><span class="upi-ico" style="background:${bg};color:${fg}">${ico}</span><span>${label}</span></a>`
               : `<button type="button" class="upi-app" data-desk-app="${label}"><span class="upi-ico" style="background:${bg};color:${fg}">${ico}</span><span>${label}</span></button>`;
           }).join("");
 
@@ -1075,16 +1290,37 @@
       const app = e.target.closest("[data-approve]");
       if (app) {
         const [fk, tk] = app.dataset.approve.split("::");
-        const client = await getClient();
-        await client.rpc("approve_trip_settlement", { p_trip_id: tripId, p_from_key: fk, p_to_key: tk, p_paid_date: toISODate(new Date()) });
-        showToast("Approved & logged ✓"); await loadTrip(); return;
+        app.disabled = true;
+        app.textContent = "Approving...";
+        try {
+          const client = await getClient();
+          const { error } = await client.rpc("approve_trip_settlement", { p_trip_id: tripId, p_from_key: fk, p_to_key: tk, p_paid_date: toISODate(new Date()) });
+          if (error) throw error;
+          showToast("Payment approved & marked Paid ✓");
+          await loadTrip();
+        } catch (err) {
+          app.disabled = false;
+          app.textContent = "Approve";
+          showToast(err?.message || "Could not approve payment");
+        }
+        return;
       }
       const rej = e.target.closest("[data-reject]");
       if (rej) {
         const [fk, tk] = rej.dataset.reject.split("::");
-        const client = await getClient();
-        await client.rpc("reject_trip_settlement", { p_trip_id: tripId, p_from_key: fk, p_to_key: tk });
-        showToast("Reset to unpaid"); await loadTrip();
+        rej.disabled = true;
+        rej.textContent = "...";
+        try {
+          const client = await getClient();
+          const { error } = await client.rpc("reject_trip_settlement", { p_trip_id: tripId, p_from_key: fk, p_to_key: tk });
+          if (error) throw error;
+          showToast("Payment rejected & reset to unpaid");
+          await loadTrip();
+        } catch (err) {
+          rej.disabled = false;
+          rej.textContent = "Reject";
+          showToast(err?.message || "Could not reject payment");
+        }
       }
     });
     document.getElementById("upi-apps").addEventListener("click", (e) => {
@@ -1141,7 +1377,7 @@
       activeView = activeView === "charts" ? "spends" : "charts";
       document.getElementById("view-spends").classList.toggle("active", activeView === "spends");
       document.getElementById("view-charts").classList.toggle("active", activeView === "charts");
-      document.getElementById("btn-add-tx").style.display = activeView === "charts" ? "none" : "grid";
+      document.getElementById("btn-add-tx").style.display = activeView === "charts" ? "none" : "inline-flex";
       document.getElementById("fab-ic").innerHTML = activeView === "charts"
         ? '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>'
         : '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>';
