@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=12" />
+  <link rel="stylesheet" href="./styles.css?v=13" />
   <style>
     /* Bigger tactile Cycles button on Wallet Stack Card 2 */
     .w-cycles-btn {
@@ -538,11 +538,13 @@
       escapeHtml,
       getCategoryVisual,
       hydrateTopbar,
+      readCache,
       renderFilterBar,
       requireAuth,
       setNotice,
-      showToast
-    } from "./shared.js?v=72";
+      showToast,
+      writeCache
+    } from "./shared.js?v=73";
 
     const ADD_NEW_CAT = "__ADD_NEW__";
     let activeMonthKey = getMonthKey(new Date());
@@ -648,22 +650,34 @@
       document.getElementById("cal-lbl").textContent = "Range";
     }
 
-    async function loadMonth() {
+    async function loadMonth({ skipCache = false } = {}) {
       const seq = ++loadSeq;
       const notice = document.getElementById("core-notice");
       setNotice(notice, "");
+      const bounds = customRange ? { startDate: customRange.start, endDate: customRange.end } : getMonthBoundsFromKey(activeMonthKey);
+      const cacheKey = `core_snap_${bounds.startDate}_${bounds.endDate}`;
+      if (!skipCache) {
+        const cached = readCache(cacheKey);
+        if (cached && seq === loadSeq) {
+          snapshot = cached;
+          txs = Array.isArray(cached?.transactions) ? cached.transactions : [];
+          categories = Array.isArray(cached?.categories) ? cached.categories : [];
+          renderScrubber();
+          renderAll();
+        }
+      }
       try {
-        const bounds = customRange ? { startDate: customRange.start, endDate: customRange.end } : getMonthBoundsFromKey(activeMonthKey);
         const snap = await fetchSnapshot(bounds.startDate, bounds.endDate);
         if (seq !== loadSeq) return; // Ignore stale out-of-order response
         snapshot = snap;
         txs = Array.isArray(snap?.transactions) ? snap.transactions : [];
         categories = Array.isArray(snap?.categories) ? snap.categories : [];
+        writeCache(cacheKey, snap);
         renderScrubber();
         renderAll();
       } catch (err) {
         if (seq !== loadSeq) return;
-        setNotice(notice, err?.message || "Could not load transactions.", "error");
+        if (!snapshot) setNotice(notice, err?.message || "Could not load transactions.", "error");
       }
     }
 
@@ -1070,11 +1084,20 @@
     });
 
     (async () => {
+      const cachedCards = readCache("user_cards");
+      if (Array.isArray(cachedCards)) userCards = cachedCards;
       const session = await requireAuth();
       if (!session) return;
-      hydrateTopbar(session, { showGreeting: true });
-      try { userCards = await fetchUserCards(); } catch { userCards = []; }
-      await loadMonth();
+      // Run topbar, cards, and active month fetch in parallel (no sequential waterfall!)
+      const cardsTask = fetchUserCards()
+        .then((list) => { userCards = Array.isArray(list) ? list : []; writeCache("user_cards", userCards); })
+        .catch(() => {});
+      await Promise.all([
+        hydrateTopbar(session),
+        cardsTask,
+        loadMonth()
+      ]);
+      renderAll();
     })();
   </script>
 </body>

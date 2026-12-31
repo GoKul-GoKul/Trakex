@@ -31,10 +31,10 @@
 
 /* Android edge-to-edge / 3-button nav fallback where env(safe-area-inset-bottom) reports 0px */
 html.is-android-pwa {
-  --dock-safe-bottom: max(54px, env(safe-area-inset-bottom, 0px));
+  --dock-safe-bottom: max(48px, env(safe-area-inset-bottom, 0px));
 }
 html.is-android-browser {
-  --dock-safe-bottom: max(22px, env(safe-area-inset-bottom, 0px));
+  --dock-safe-bottom: max(20px, env(safe-area-inset-bottom, 0px));
 }
 
 * {
@@ -818,18 +818,66 @@ button {
   margin-top: 2px;
 }
 
-/* Unified safe-area docked footer & FAB clearance (Android + Samsung + iOS) */
+/* Unified pixel-locked bottom nav & FABs across ALL screens (Android + Samsung + iOS) */
 .dock-footer {
   flex-shrink: 0;
+  width: 100%;
   padding: 8px 16px var(--dock-safe-bottom) !important;
   position: relative;
   z-index: 14;
   background: var(--bg);
 }
+.bottom-nav {
+  width: 100%;
+  background: rgba(11, 13, 16, 0.95) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: 999px !important;
+  padding: 5px !important;
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 6px !important;
+  box-shadow: var(--shadow-float) !important;
+}
+.nav-tab {
+  border: none !important;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.68);
+  height: 42px !important;
+  min-height: 42px !important;
+  border-radius: 999px !important;
+  font-family: inherit !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  cursor: pointer;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-decoration: none !important;
+}
+.nav-tab.active {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+}
 .fab-left,
 .fab-add {
-  bottom: calc(66px + var(--dock-safe-bottom)) !important;
+  position: absolute !important;
+  bottom: calc(68px + var(--dock-safe-bottom)) !important;
+  width: 48px !important;
+  height: 48px !important;
+  border-radius: 50% !important;
+  z-index: 12 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  line-height: 0 !important;
 }
+.fab-left { left: 20px !important; right: auto !important; }
+.fab-add { right: 20px !important; left: auto !important; }
+.fab-left svg,
+.fab-add svg { display: block !important; }
 
 /* Smooth tactile animations shared across views */
 @keyframes fadeUp {

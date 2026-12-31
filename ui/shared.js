@@ -43,6 +43,22 @@ export function setNotice(el, message, type = "info") {
   el.className = `ui-notice is-visible ui-notice--${type}`;
 }
 
+// Lightweight stale-while-revalidate cache (instant 0ms render on repeat visits)
+const SWR_PREFIX = "trakex_swr_v1_";
+export function readCache(key) {
+  try {
+    const raw = localStorage.getItem(SWR_PREFIX + key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+export function writeCache(key, value) {
+  try {
+    localStorage.setItem(SWR_PREFIX + key, JSON.stringify(value));
+  } catch {}
+}
+
 export async function requireAuth() {
   const client = await getClient();
   const { data } = await client.auth.getSession();
