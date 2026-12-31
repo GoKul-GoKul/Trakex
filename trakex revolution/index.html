@@ -67,6 +67,49 @@
       display: flex; align-items: center; justify-content: space-between;
       padding: 10px 12px; border-radius: 16px; background: var(--bg);
     }
+
+    /* Interactive v2.0 Pill + Hover/Tap What's New Popover */
+    .v-wrap { position: relative; }
+    .v-btn {
+      font-family: inherit;
+      font-size: 10px; font-weight: 800; letter-spacing: 0.06em;
+      color: var(--ink-2); background: var(--paper);
+      border: 1px solid var(--line); padding: 5px 11px; border-radius: 999px;
+      cursor: pointer; transition: all 0.2s cubic-bezier(0.22,1,0.36,1);
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .v-btn::before {
+      content: ""; width: 6px; height: 6px; border-radius: 50%;
+      background: var(--prism);
+    }
+    .v-wrap:hover .v-btn,
+    .v-wrap.open .v-btn,
+    .v-btn:focus-visible {
+      color: #fff; background: var(--ink); border-color: var(--ink);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(124, 58, 237, 0.24);
+      outline: none;
+    }
+    .v-tip {
+      position: absolute; right: 0; top: calc(100% + 8px); width: 228px;
+      background: var(--ink); color: #fff; border-radius: 18px;
+      padding: 13px 14px; z-index: 40;
+      box-shadow: 0 18px 40px rgba(11,13,16,0.28);
+      opacity: 0; transform: translateY(-6px) scale(0.97);
+      pointer-events: none; transition: all 0.2s cubic-bezier(0.22,1,0.36,1);
+    }
+    .v-wrap:hover .v-tip,
+    .v-wrap.open .v-tip,
+    .v-wrap:focus-within .v-tip {
+      opacity: 1; transform: translateY(0) scale(1); pointer-events: auto;
+    }
+    .v-tip-head {
+      font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+      background: var(--prism); -webkit-background-clip: text; background-clip: text; color: transparent;
+      margin-bottom: 6px;
+    }
+    .v-tip ul { list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 11px; color: rgba(255,255,255,0.86); line-height: 1.35; }
+    .v-tip li b { color: #fff; }
   </style>
 </head>
 <body>
@@ -84,7 +127,18 @@
         </span>
         Trakex
       </a>
-      <span class="version-tag">v2.0</span>
+      <div class="v-wrap" id="v-wrap">
+        <button class="v-btn" type="button" aria-label="Release notes for v2.0" onclick="document.getElementById('v-wrap').classList.toggle('open')">v2.0</button>
+        <div class="v-tip" role="tooltip">
+          <div class="v-tip-head">Trakex Revolution &middot; v2.0</div>
+          <ul>
+            <li><b>Solar Ivory &amp; Prism</b> UI</li>
+            <li><b>1-field</b> quick unlock</li>
+            <li><b>Double-tap</b> rows to edit</li>
+            <li><b>CC Cycles</b> &amp; Tripex splits</li>
+          </ul>
+        </div>
+      </div>
     </header>
 
     <section class="hero">
@@ -226,6 +280,10 @@
 
   <script>
     window.__TRAKEX_VERSION__ = '2.0.0';
+    document.addEventListener('click', (e) => {
+      const vw = document.getElementById('v-wrap');
+      if (vw && !vw.contains(e.target)) vw.classList.remove('open');
+    });
     let cur = 0;
     function setCard(n) {
       cur = n;

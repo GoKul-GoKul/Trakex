@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F5F1" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Trakex · Account" />
+  <title>Trakex — My Account</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
+  <style>
+    .icon-circle {
+      width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line);
+      background: var(--paper); color: var(--ink); display: grid; place-items: center;
+      cursor: pointer; text-decoration: none; flex-shrink: 0;
+    }
+    .signout-btn {
+      border: 1px solid var(--line); background: var(--paper); color: var(--ink-2);
+      border-radius: 999px; padding: 7px 12px; font-family: inherit; font-size: 11.5px; font-weight: 700;
+      text-decoration: none; cursor: pointer;
+    }
+
+    .acc-body {
+      flex: 1; min-height: 0; overflow: hidden;
+      padding: 4px 16px calc(16px + env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; gap: 11px;
+      position: relative; z-index: 3;
+    }
+
+    /* Obsidian Profile Hero Card */
+    .hero-card {
+      background: var(--ink); color: #fff; border-radius: 26px; padding: 17px 18px;
+      display: flex; align-items: center; gap: 13px; flex-shrink: 0;
+      box-shadow: 0 16px 34px rgba(11,13,16,0.14);
+    }
+    .hero-av {
+      width: 52px; height: 52px; border-radius: 50%; background: var(--prism);
+      color: #fff; display: grid; place-items: center; font-size: 22px; font-weight: 800; flex-shrink: 0;
+    }
+    .hero-meta { min-width: 0; flex: 1; }
+    .hero-meta h1 { font-size: 18px; font-weight: 800; letter-spacing: -0.03em; }
+    .hero-meta p { font-size: 11px; color: rgba(255,255,255,0.72); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hero-tag { display: inline-block; font-size: 9.5px; font-weight: 800; color: #FDBA74; margin-top: 5px; letter-spacing: 0.04em; }
+
+    /* 4-Segment Account Tabs */
+    .acc-tabs {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px;
+      background: var(--sand); padding: 4px; border-radius: 999px; flex-shrink: 0;
+    }
+    .acc-tabs button {
+      border: none; background: transparent; padding: 8px 4px; border-radius: 999px;
+      font-family: inherit; font-size: 11.5px; font-weight: 700; color: var(--ink-2); cursor: pointer;
+    }
+    .acc-tabs button.active { background: var(--paper); color: var(--ink); box-shadow: 0 2px 8px rgba(11,13,16,0.08); }
+
+    /* Inner scrollable tab pane */
+    .tab-pane {
+      display: none; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+      -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+      flex-direction: column; gap: 11px; padding-bottom: 12px; scrollbar-width: none;
+    }
+    .tab-pane::-webkit-scrollbar { display: none; }
+    .tab-pane.active { display: flex; animation: fadeUp 0.2s ease; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 22px;
+      padding: 16px; display: flex; flex-direction: column; gap: 13px; flex-shrink: 0;
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .card-head h3 { font-size: 14.5px; font-weight: 800; }
+    .enc-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 8px; border-radius: 999px; background: var(--credit-bg); color: var(--credit);
+      font-size: 9px; font-weight: 800; letter-spacing: 0.04em;
+    }
+
+    .upi-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 12px 13px; border-radius: 15px; background: var(--bg);
+    }
+    .upi-box b { font-size: 13.5px; letter-spacing: 0.01em; }
+    .btn-xs {
+      border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+      border-radius: 999px; padding: 6px 11px; font-family: inherit; font-size: 10.5px; font-weight: 700; cursor: pointer;
+    }
+    .btn-xs.danger { background: var(--debit-bg); color: var(--debit); border-color: rgba(225,29,72,0.2); }
+
+    .saved-card {
+      border-radius: 18px; padding: 14px 15px; color: #fff;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .saved-card b { font-size: 13.5px; display: block; }
+    .saved-card span { font-size: 10.5px; opacity: 0.8; }
+    .saved-card em { font-style: normal; font-size: 9px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.18); }
+
+    .friend-row {
+      display: flex; align-items: center; gap: 10px; padding: 9px 11px;
+      border-radius: 14px; background: var(--bg);
+    }
+    .f-av { width: 34px; height: 34px; border-radius: 50%; color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px; flex-shrink: 0; }
+    .f-mid { flex: 1; min-width: 0; }
+    .f-mid b { font-size: 13px; display: block; }
+    .f-mid span { font-size: 10.5px; color: var(--ink-3); }
+
+    .search-row { display: flex; gap: 7px; }
+    .search-row input {
+      flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--bg);
+      border-radius: 12px; padding: 10px 12px; font-family: inherit; font-size: 13px; outline: none;
+    }
+    .search-row button {
+      border: none; background: var(--ink); color: #fff; border-radius: 12px;
+      padding: 0 14px; font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+
+    .sec-btns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+    .btn-outline {
+      min-height: 44px; border-radius: 14px; border: 1px solid var(--line);
+      background: var(--bg); color: var(--ink); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .btn-danger {
+      min-height: 44px; border-radius: 14px; border: 1px solid rgba(225,29,72,0.22);
+      background: var(--debit-bg); color: var(--debit); font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+
+    .bar-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 4px; }
+    .bar-row span { height: 4px; border-radius: 999px; background: var(--sand); }
+    .bar-row span.on { background: var(--prism); }
+
+    .toast {
+      position: absolute; top: 56px; left: 50%; transform: translateX(-50%) translateY(-14px);
+      background: var(--ink); color: #fff; padding: 9px 14px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 700; z-index: 40; opacity: 0; pointer-events: none;
+      transition: all 0.2s ease; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="device">
+    <div class="wash"></div>
+    <div class="toast" id="toast"></div>
+
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:10px">
+        <a class="icon-circle" href="./core.html" aria-label="Back to Home">&larr;</a>
+        <span style="font-size:19px;font-weight:800;letter-spacing:-0.03em">My Account</span>
+      </div>
+      <a class="signout-btn" href="./index.html">Sign out</a>
+    </header>
+
+    <main class="acc-body">
+      <section class="hero-card">
+        <div class="hero-av">G</div>
+        <div class="hero-meta">
+          <h1>Gokul Sivakumar</h1>
+          <p>@gokul &middot; gokul.sivakumar1@gmail.com</p>
+          <span class="hero-tag">MEMBER SINCE DEC 2026 &middot; INR (&#8377;)</span>
+        </div>
+      </section>
+
+      <div class="acc-tabs" role="tablist">
+        <button class="active" type="button" onclick="openTab('profile', this)">Profile</button>
+        <button type="button" onclick="openTab('upi', this)">UPI</button>
+        <button type="button" onclick="openTab('cards', this)">Cards</button>
+        <button type="button" onclick="openTab('friends', this)">Friends</button>
+      </div>
+
+      <!-- TAB 1: PROFILE & SECURITY -->
+      <section class="tab-pane active" id="tab-profile">
+        <form class="card" onsubmit="event.preventDefault();showToast('Profile saved ✓')">
+          <div class="u-field"><label>Full Name</label><div class="u-row"><input type="text" value="Gokul Sivakumar" required /></div></div>
+          <div class="grid-2">
+            <div class="u-field"><label>Phone</label><div class="u-row"><input type="tel" value="+91 98401 12345" /></div></div>
+            <div class="u-field"><label>Date of Birth</label><div class="u-row"><input type="date" value="1998-06-14" /></div></div>
+          </div>
+          <div class="u-field"><label>About / Bio</label><div class="u-row"><input type="text" value="Building Trakex &amp; coastal drives." /></div></div>
+          <button class="btn-primary prism" type="submit">Save Profile &rarr;</button>
+        </form>
+
+        <div class="card">
+          <div class="card-head"><h3>Security</h3></div>
+          <div class="sec-btns">
+            <button class="btn-outline" type="button" onclick="openPwModal()">Change Password</button>
+            <button class="btn-danger" type="button" onclick="openModal('del')">Delete Account</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: ENCRYPTED UPI ID -->
+      <section class="tab-pane" id="tab-upi">
+        <div class="card">
+          <div class="card-head">
+            <h3>Saved UPI ID</h3>
+            <span class="enc-pill">&#128274; AES-256-GCM</span>
+          </div>
+          <div class="upi-box">
+            <b id="upi-val">gokul••••@okaxis</b>
+            <button class="btn-xs" type="button" onclick="toggleUpi(this)">Show</button>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn-xs" type="button" onclick="document.getElementById('upi-inp').focus()">Edit</button>
+            <button class="btn-xs danger" type="button" onclick="showToast('UPI removed')">Remove</button>
+          </div>
+        </div>
+
+        <form class="card" onsubmit="saveUpi(event)">
+          <div class="u-field">
+            <label for="upi-inp">Update Encrypted UPI ID</label>
+            <div class="u-row"><input id="upi-inp" type="text" placeholder="e.g. name@okaxis or 9876543210@ybl" required /></div>
+          </div>
+          <p style="font-size:11px;color:var(--ink-3);line-height:1.4">Encrypted in your browser before storage. Used when friends tap <b>Pay</b> in Tripex.</p>
+          <button class="btn-primary prism" type="submit">Save Encrypted &rarr;</button>
+        </form>
+      </section>
+
+      <!-- TAB 3: SAVED DEBIT / CREDIT CARDS -->
+      <section class="tab-pane" id="tab-cards">
+        <div class="card">
+          <div class="card-head">
+            <h3>Saved Cards <span style="font-size:11px;color:var(--ink-3)">(2)</span></h3>
+            <button class="btn-xs" type="button" onclick="openModal('card')" style="background:var(--ink);color:#fff;border-color:var(--ink)">+ Add Card</button>
+          </div>
+          <div id="cards-wrap" style="display:flex;flex-direction:column;gap:9px"></div>
+          <p style="font-size:10.5px;color:var(--ink-3);line-height:1.4">Security: Never store card number, expiry date, or CVV — only bank name &amp; billing dates.</p>
+        </div>
+      </section>
+
+      <!-- TAB 4: FRIENDS & CONNECTIONS -->
+      <section class="tab-pane" id="tab-friends">
+        <div class="card">
+          <div class="card-head"><h3>Friends &amp; Connections</h3><span style="font-size:11px;color:var(--ink-3)" id="fr-cnt">4</span></div>
+          <form class="search-row" onsubmit="addFriend(event)">
+            <input id="fr-inp" type="text" placeholder="Mobile, email, or username" />
+            <button type="submit">Find</button>
+          </form>
+          <div id="friends-wrap" style="display:flex;flex-direction:column;gap:7px"></div>
+          <p style="font-size:10.5px;color:var(--ink-3);line-height:1.4">Only friends added here appear by default when creating a trip in <b>Tripex</b>.</p>
+        </div>
+      </section>
+    </main>
+
+    <div class="scrim" id="scrim" onclick="closeModals()"></div>
+
+    <!-- SHEET: ADD CARD -->
+    <section class="sheet" id="sheet-card" role="dialog" aria-modal="true">
+      <div class="grabber"></div>
+      <div class="sh-head"><h2>Add Card</h2><button class="sh-close" type="button" onclick="closeModals()">&times;</button></div>
+      <form style="display:flex;flex-direction:column;gap:13px" onsubmit="saveCard(event)">
+        <div class="seg">
+          <button type="button" id="ct-deb" onclick="setCardType('debit')">Debit</button>
+          <button type="button" id="ct-cre" class="active" onclick="setCardType('credit')">Credit</button>
+        </div>
+        <div class="u-field"><label>Bank Name</label><div class="u-row"><select id="cd-bank"><option>HDFC Bank</option><option>ICICI Bank</option><option>Axis Bank</option><option>SBI Card</option><option>Kotak Mahindra</option></select></div></div>
+        <div class="u-field"><label>Card Name</label><div class="u-row"><input id="cd-name" type="text" placeholder="e.g. Regalia Gold" required /></div></div>
+        <div class="grid-2" id="cd-cycle-row">
+          <div class="u-field"><label>Statement Day</label><div class="u-row"><input id="cd-stmt" type="number" min="1" max="31" value="20" /></div></div>
+          <div class="u-field"><label>Bill Due Day</label><div class="u-row"><input id="cd-due" type="number" min="1" max="31" value="5" /></div></div>
+        </div>
+        <button class="btn-primary prism" type="submit">Save Card &rarr;</button>
+      </form>
+    </section>
+
+    <!-- SHEET: 2-STEP CHANGE PASSWORD -->
+    <section class="sheet" id="sheet-pw" role="dialog" aria-modal="true">
+      <div class="grabber"></div>
+      <div class="sh-head"><h2 id="pw-title">Change Password</h2><button class="sh-close" type="button" onclick="closeModals()">&times;</button></div>
+      <div id="pw-s1" style="display:flex;flex-direction:column;gap:13px">
+        <p style="font-size:12px;color:var(--ink-2)">Step 1 of 2 &middot; Verify your current password.</p>
+        <div class="u-field"><label>Current Password</label><div class="u-row"><input type="password" placeholder="Enter current password" /></div></div>
+        <button class="btn-primary" type="button" onclick="goPwStep(2)">Continue &rarr;</button>
+      </div>
+      <form id="pw-s2" class="hidden" style="display:flex;flex-direction:column;gap:13px" onsubmit="event.preventDefault();closeModals();showToast('Password updated ✓')">
+        <p style="font-size:12px;color:var(--ink-2)">Step 2 of 2 &middot; Set a strong new password.</p>
+        <div class="u-field"><label>New Password</label><div class="u-row"><input id="npw" type="password" placeholder="8+ chars, number &amp; symbol" oninput="pwMeter(this.value)" required /></div>
+          <div class="bar-row"><span id="p1"></span><span id="p2"></span><span id="p3"></span><span id="p4"></span></div>
+        </div>
+        <div class="u-field"><label>Confirm New Password</label><div class="u-row"><input type="password" placeholder="Re-enter password" required /></div></div>
+        <button class="btn-primary prism" type="submit">Update Password &rarr;</button>
+      </form>
+    </section>
+
+    <!-- SHEET: DELETE ACCOUNT -->
+    <section class="sheet" id="sheet-del" role="dialog" aria-modal="true">
+      <div class="grabber"></div>
+      <div class="sh-head"><h2>Delete Account?</h2><button class="sh-close" type="button" onclick="closeModals()">&times;</button></div>
+      <p style="font-size:12.5px;color:var(--ink-2);line-height:1.5">This permanently erases your profile, transactions, encrypted UPI ID, saved cards, and Tripex records.</p>
+      <div class="u-field"><label>Confirm Password</label><div class="u-row"><input type="password" placeholder="Enter current password" /></div></div>
+      <button class="btn-danger" type="button" style="width:100%;min-height:50px;border-radius:999px" onclick="closeModals();showToast('Demo only — account not deleted')">Permanently Delete</button>
+    </section>
+  </div>
+
+  <script>
+    let upiFull = 'gokul.sivakumar@okaxis', upiShown = false, cardType = 'credit';
+    const cards = [
+      { bank: 'HDFC Bank', name: 'Millennia Credit', type: 'CREDIT', meta: 'Stmt 20th · Due 5th', bg: 'var(--ink)' },
+      { bank: 'ICICI Bank', name: 'Amazon Pay ICICI', type: 'CREDIT', meta: 'Stmt 14th · Due 2nd', bg: 'var(--prism)' },
+    ];
+    const friends = [
+      { name: 'Arjun', handle: '@arjun · arjun.k@gmail.com', col: '#FF5C38' },
+      { name: 'Kiran', handle: '@kiran · kiran.m@gmail.com', col: '#7C3AED' },
+      { name: 'Rahul', handle: '@rahul · rahul.dev@gmail.com', col: '#0EA5E9' },
+      { name: 'Sneha', handle: '@sneha · sneha.r@gmail.com', col: '#059669' },
+    ];
+
+    function renderCards() {
+      document.getElementById('cards-wrap').innerHTML = cards.map(c => `
+        <div class="saved-card" style="background:${c.bg}">
+          <div><b>${c.bank} &middot; ${c.name}</b><span>${c.meta}</span></div>
+          <em>${c.type}</em>
+        </div>`).join('');
+    }
+    function renderFriends() {
+      document.getElementById('fr-cnt').textContent = friends.length;
+      document.getElementById('friends-wrap').innerHTML = friends.map((f,i) => `
+        <div class="friend-row">
+          <div class="f-av" style="background:${f.col}">${f.name[0]}</div>
+          <div class="f-mid"><b>${f.name}</b><span>${f.handle}</span></div>
+          <button class="btn-xs danger" type="button" onclick="friends.splice(${i},1);renderFriends()">Remove</button>
+        </div>`).join('');
+    }
+    function openTab(name, btn) {
+      document.querySelectorAll('.acc-tabs button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+    }
+    function toggleUpi(btn) {
+      upiShown = !upiShown;
+      document.getElementById('upi-val').textContent = upiShown ? upiFull : 'gokul••••@okaxis';
+      btn.textContent = upiShown ? 'Hide' : 'Show';
+    }
+    function saveUpi(e) {
+      e.preventDefault();
+      upiFull = document.getElementById('upi-inp').value.trim();
+      document.getElementById('upi-inp').value = '';
+      upiShown = false;
+      document.getElementById('upi-val').textContent = upiFull.slice(0,5) + '••••@' + (upiFull.split('@')[1] || 'upi');
+      showToast('UPI encrypted & saved ✓');
+    }
+    function setCardType(tp) {
+      cardType = tp;
+      document.getElementById('ct-deb').classList.toggle('active', tp==='debit');
+      document.getElementById('ct-cre').classList.toggle('active', tp==='credit');
+      document.getElementById('cd-cycle-row').classList.toggle('hidden', tp==='debit');
+    }
+    function saveCard(e) {
+      e.preventDefault();
+      const bank = document.getElementById('cd-bank').value;
+      const name = document.getElementById('cd-name').value.trim();
+      const meta = cardType==='credit' ? `Stmt ${document.getElementById('cd-stmt').value} · Due ${document.getElementById('cd-due').value}` : 'Debit card';
+      cards.push({ bank, name, type: cardType.toUpperCase(), meta, bg: cardType==='credit'?'#312E81':'var(--ink)' });
+      document.getElementById('cd-name').value = '';
+      renderCards(); closeModals(); showToast('Card saved ✓');
+    }
+    function addFriend(e) {
+      e.preventDefault();
+      const v = document.getElementById('fr-inp').value.trim(); if (!v) return;
+      friends.unshift({ name: v.split('@')[0], handle: v, col: '#0B0D10' });
+      document.getElementById('fr-inp').value = '';
+      renderFriends(); showToast(`Added ${v}`);
+    }
+    function openPwModal() { goPwStep(1); openModal('pw'); }
+    function goPwStep(n) {
+      document.getElementById('pw-s1').classList.toggle('hidden', n!==1);
+      document.getElementById('pw-s2').classList.toggle('hidden', n!==2);
+    }
+    function pwMeter(v) {
+      let s=0; if(v.length>=8)s++; if(/\d/.test(v))s++; if(/[^A-Za-z0-9\s]/.test(v))s++; if(v.length&&!/\s/.test(v))s++;
+      ['p1','p2','p3','p4'].forEach((id,i)=>document.getElementById(id).classList.toggle('on', i<s));
+    }
+    function openModal(id) { closeModals(); document.getElementById('scrim').classList.add('open'); document.getElementById('sheet-' + id).classList.add('open'); }
+    function closeModals() { document.getElementById('scrim').classList.remove('open'); document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); }
+    function showToast(msg) { const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(window._t); window._t=setTimeout(()=>t.classList.remove('show'), 2100); }
+
+    renderCards(); renderFriends();
+  </script>
+</body>
+</html>
