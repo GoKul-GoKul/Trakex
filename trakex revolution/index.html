@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F5F1" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Trakex" />
+  <title>Trakex — v2.0 Login &amp; Auth</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Noto+Sans+Tamil:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    .hero { padding: 18px 22px 6px; position: relative; z-index: 3; }
+    .hero h1 { font-size: 46px; font-weight: 800; line-height: 0.96; letter-spacing: -0.045em; }
+    .hero .tamil { margin-top: 10px; }
+
+    /* Stacked Prism Card Deck */
+    .deck-wrap { padding: 18px 22px 8px; position: relative; z-index: 3; }
+    .deck { position: relative; height: 196px; }
+    .pcard {
+      position: absolute; inset: 0; border-radius: 26px; padding: 20px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      cursor: pointer; user-select: none;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease, box-shadow 0.35s ease;
+    }
+    .pcard.c-front { z-index: 3; transform: translateY(0) scale(1); opacity: 1; box-shadow: 0 22px 44px rgba(11,13,16,0.14); }
+    .pcard.c-mid { z-index: 2; transform: translateY(14px) scale(0.94); opacity: 0.92; box-shadow: 0 14px 28px rgba(11,13,16,0.08); }
+    .pcard.c-back { z-index: 1; transform: translateY(28px) scale(0.88); opacity: 0.72; }
+    .pc-obsidian { background: var(--ink); color: #fff; }
+    .pc-prism { background: var(--prism); color: #fff; }
+    .pc-paper { background: var(--paper); color: var(--ink); border: 1px solid var(--line); }
+
+    .pc-top { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+    .pc-big { font-size: 32px; font-weight: 800; letter-spacing: -0.04em; }
+    .pc-sub { font-size: 12px; opacity: 0.78; margin-top: 3px; }
+    .pc-foot { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; }
+
+    .deck-dots { display: flex; justify-content: center; gap: 6px; margin-top: 38px; }
+    .deck-dots button {
+      border: none; height: 6px; width: 6px; border-radius: 999px;
+      background: rgba(11,13,16,0.18); cursor: pointer; transition: all 0.25s ease; padding: 0;
+    }
+    .deck-dots button.active { width: 22px; background: var(--ink); }
+    .tap-hint { text-align: center; font-size: 10.5px; color: var(--ink-3); margin-top: 6px; font-weight: 600; }
+
+    .entry-cta {
+      margin-top: auto; padding: 14px 22px calc(30px + env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; gap: 10px; position: relative; z-index: 3;
+    }
+    .btn-quick {
+      width: 100%; min-height: 50px; border-radius: 999px;
+      background: var(--paper); border: 1px solid var(--line); color: var(--ink);
+      font-family: inherit; font-size: 13.5px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer;
+    }
+
+    .bar-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 4px; }
+    .bar-row span { height: 4px; border-radius: 999px; background: var(--sand); transition: background 0.2s; }
+    .bar-row span.on { background: var(--prism); }
+    .note { font-size: 11.5px; color: var(--ink-3); min-height: 15px; margin-top: 2px; }
+    .note.ok { color: var(--credit); font-weight: 700; }
+    .note.err { color: var(--debit); font-weight: 700; }
+    .rem-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-radius: 16px; background: var(--bg);
+    }
+  </style>
+</head>
+<body>
+  <div class="device">
+    <div class="wash"></div>
+    <div class="sys-bar"><span>9:41</span><div class="notch"></div><span>5G &middot; 100%</span></div>
+
+    <header class="topbar">
+      <a class="brand" href="./index.html">
+        <span class="mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 64 64" fill="none">
+            <polygon points="8,28 18,15 37,15 27,28" fill="#FFFFFF" />
+            <polygon points="26,33 36,24 36,48 26,57" fill="#FFFFFF" />
+            <path d="M26,45 C26,34.5 27.2,30.5 32.5,25.2 L42,15.7 L37,10.7 L56,7.5 L52.8,26.5 L47.8,21.5 L36.8,32.5 C31.8,37.5 28.4,40.2 26,45 Z" fill="#FF8C42" />
+          </svg>
+        </span>
+        Trakex
+      </a>
+      <span class="version-tag">v2.0</span>
+    </header>
+
+    <section class="hero">
+      <h1>Welcome<br /><span class="serif-prism">homies.</span></h1>
+      <p class="tamil" lang="ta">இயற்றலும் ஈட்டலுங் காத்தலும் காத்த<br />வகுத்தலும் வல்ல தரசு</p>
+    </section>
+
+    <section class="deck-wrap">
+      <div class="deck" onclick="nextCard()">
+        <article class="pcard pc-obsidian c-front" id="card-0">
+          <div class="pc-top"><span>Daily INR Ledger</span><span>DEC 2026</span></div>
+          <div>
+            <div class="pc-big">+&#8377;41,520</div>
+            <div class="pc-sub">Income &#8377;54,000 &minus; Expense &#8377;12,480</div>
+          </div>
+          <div class="pc-foot"><span style="color:#6EE7B7">77% Saved</span><span>Tap to flip &rarr;</span></div>
+        </article>
+
+        <article class="pcard pc-prism c-mid" id="card-1">
+          <div class="pc-top"><span>Tripex Group Split</span><span>4 FRIENDS</span></div>
+          <div>
+            <div class="pc-big">&#8377;1,300 / ea</div>
+            <div class="pc-sub">Trivandrum &middot; Equal split auto-calculated</div>
+          </div>
+          <div class="pc-foot"><span>1-Tap UPI Settle</span><span>Tap to flip &rarr;</span></div>
+        </article>
+
+        <article class="pcard pc-paper c-back" id="card-2">
+          <div class="pc-top"><span>Credit Card Cycles</span><span style="color:var(--coral)">DUE IN 5D</span></div>
+          <div>
+            <div class="pc-big">&#8377;4,890</div>
+            <div class="pc-sub">HDFC Millennia &middot; Nov 21 – Dec 20</div>
+          </div>
+          <div class="pc-foot"><span style="color:var(--violet)">AES-256 Protected</span><span>Tap to flip &rarr;</span></div>
+        </article>
+      </div>
+      <div class="deck-dots">
+        <button class="active" onclick="setCard(0)" aria-label="Daily Ledger card"></button>
+        <button onclick="setCard(1)" aria-label="Tripex Split card"></button>
+        <button onclick="setCard(2)" aria-label="CC Cycles card"></button>
+      </div>
+      <p class="tap-hint">Tap deck to preview Trakex, Tripex &amp; CC Cycles</p>
+    </section>
+
+    <div class="entry-cta">
+      <button class="btn-primary prism" type="button" onclick="openSheet('up')">Get started free &rarr;</button>
+      <button class="btn-quick" type="button" onclick="openSheet('in')">
+        <span class="mini-av">G</span>
+        <span>Unlock as Gokul</span>
+      </button>
+    </div>
+
+    <!-- Bottom Sheet Auth -->
+    <div class="scrim" id="scrim" onclick="closeSheet()"></div>
+    <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title">
+      <div class="grabber"></div>
+      <div class="sh-head">
+        <h2 id="sh-title">Unlock vault</h2>
+        <button class="sh-close" type="button" onclick="closeSheet()" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="seg" role="tablist">
+        <button id="seg-in" class="active" type="button" onclick="setAuth('in')">Sign in</button>
+        <button id="seg-up" type="button" onclick="setAuth('up')">Create account</button>
+      </div>
+
+      <!-- Sign in -->
+      <form id="f-in" style="display:flex;flex-direction:column;gap:15px" onsubmit="goCore(event, 'in')">
+        <div class="rem-row">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="mini-av" style="width:34px;height:34px;font-size:14px">G</span>
+            <div>
+              <b style="font-size:14px;display:block">Gokul</b>
+              <span style="font-size:11px;color:var(--ink-3)">Password only &middot; Remembered</span>
+            </div>
+          </div>
+          <button type="button" class="chip" onclick="toggleSwitch()">Switch</button>
+        </div>
+
+        <div class="u-field hidden" id="in-u-row">
+          <label for="in-u">Username</label>
+          <div class="u-row"><input id="in-u" type="text" placeholder="Enter your username" autocomplete="username" /></div>
+        </div>
+
+        <div class="u-field">
+          <label for="in-p">Password</label>
+          <div class="u-row">
+            <input id="in-p" type="password" placeholder="Enter your password" autocomplete="current-password" />
+            <button class="u-act" type="button" onclick="togglePw('in-p', this)">Show</button>
+          </div>
+        </div>
+
+        <button class="btn-primary" type="submit">Unlock Trakex &rarr;</button>
+      </form>
+
+      <!-- Sign up (2-step keyboard-safe) -->
+      <form id="f-up" class="hidden" style="display:flex;flex-direction:column;gap:14px" onsubmit="goCore(event, 'up')">
+        <div id="step1" style="display:flex;flex-direction:column;gap:14px">
+          <div class="u-field">
+            <label for="su-u">Username (Step 1 of 2)</label>
+            <div class="u-row"><input id="su-u" type="text" placeholder="e.g. arjun_dev" autocomplete="username" oninput="this.value=this.value.replace(/\s+/g,'')" /></div>
+          </div>
+          <div class="u-field">
+            <label for="su-e">Email</label>
+            <div class="u-row"><input id="su-e" type="email" placeholder="you@email.com" autocomplete="email" /></div>
+          </div>
+          <div class="chips">
+            <button class="chip" type="button" onclick="fillDom('@gmail.com')">@gmail.com</button>
+            <button class="chip" type="button" onclick="fillDom('@outlook.com')">@outlook.com</button>
+            <button class="chip" type="button" onclick="fillDom('@icloud.com')">@icloud.com</button>
+          </div>
+          <button class="btn-primary prism" type="button" onclick="showStep(2)">Next: Password &rarr;</button>
+        </div>
+
+        <div id="step2" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+          <div class="u-field">
+            <label for="su-p">Password (Step 2 of 2)</label>
+            <div class="u-row">
+              <input id="su-p" type="password" placeholder="8+ chars, number &amp; symbol" autocomplete="new-password" oninput="strength()" />
+              <button class="u-act" type="button" onclick="togglePw('su-p', this)">Show</button>
+            </div>
+            <div class="bar-row"><span id="b1"></span><span id="b2"></span><span id="b3"></span><span id="b4"></span></div>
+            <div class="note" id="pn">Still needed: 8+ chars, number, symbol</div>
+          </div>
+          <div class="u-field">
+            <label for="su-c">Confirm Password</label>
+            <div class="u-row"><input id="su-c" type="password" placeholder="Repeat password" autocomplete="new-password" oninput="strength()" /></div>
+            <div class="note" id="cn"></div>
+          </div>
+          <div style="display:grid;grid-template-columns:auto 1fr;gap:8px">
+            <button class="btn-soft" type="button" style="width:auto;padding:0 18px" onclick="showStep(1)">&larr;</button>
+            <button class="btn-primary prism" type="submit">Create Vault &rarr;</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <div class="gesture-bar"></div>
+  </div>
+
+  <script>
+    let cur = 0;
+    function setCard(n) {
+      cur = n;
+      const cls = ['c-front', 'c-mid', 'c-back'];
+      for (let i = 0; i < 3; i++) {
+        const el = document.getElementById('card-' + i);
+        el.classList.remove(...cls);
+        el.classList.add(cls[(i - cur + 3) % 3]);
+      }
+      document.querySelectorAll('.deck-dots button').forEach((b, i) => b.classList.toggle('active', i === cur));
+    }
+    function nextCard() { setCard((cur + 1) % 3); }
+    function openSheet(mode) {
+      setAuth(mode);
+      document.getElementById('scrim').classList.add('open');
+      document.getElementById('sheet').classList.add('open');
+    }
+    function closeSheet() {
+      document.getElementById('scrim').classList.remove('open');
+      document.getElementById('sheet').classList.remove('open');
+    }
+    function setAuth(m) {
+      const up = m === 'up';
+      document.getElementById('seg-in').classList.toggle('active', !up);
+      document.getElementById('seg-up').classList.toggle('active', up);
+      document.getElementById('f-in').classList.toggle('hidden', up);
+      document.getElementById('f-up').classList.toggle('hidden', !up);
+      document.getElementById('sh-title').textContent = up ? 'Create account' : 'Unlock vault';
+      if (up) showStep(1);
+    }
+    function toggleSwitch() {
+      const row = document.getElementById('in-u-row');
+      row.classList.toggle('hidden');
+      if (!row.classList.contains('hidden')) document.getElementById('in-u').focus();
+    }
+    function togglePw(id, btn) {
+      const e = document.getElementById(id);
+      const show = e.type === 'password';
+      e.type = show ? 'text' : 'password';
+      btn.textContent = show ? 'Hide' : 'Show';
+    }
+    function showStep(n) {
+      document.getElementById('step1').classList.toggle('hidden', n !== 1);
+      document.getElementById('step2').classList.toggle('hidden', n !== 2);
+    }
+    function fillDom(d) {
+      const el = document.getElementById('su-e');
+      el.value = (el.value.split('@')[0].trim() || document.getElementById('su-u').value.trim() || 'you') + d;
+      el.focus();
+    }
+    function strength() {
+      const p = document.getElementById('su-p').value;
+      const c = document.getElementById('su-c').value;
+      const miss = []; let s = 0;
+      if (p.length >= 8) s++; else miss.push('8+ chars');
+      if (/\d/.test(p)) s++; else miss.push('number');
+      if (/[^A-Za-z0-9\s]/.test(p)) s++; else miss.push('symbol');
+      if (p.length && !/\s/.test(p)) s++;
+      ['b1','b2','b3','b4'].forEach((id, i) => document.getElementById(id).classList.toggle('on', i < s));
+      const pn = document.getElementById('pn');
+      pn.textContent = miss.length ? 'Still needed: ' + miss.join(', ') : '✓ Strong password · bcrypt hashed';
+      pn.className = miss.length ? 'note' : 'note ok';
+      const cn = document.getElementById('cn');
+      if (c.length) {
+        cn.textContent = c === p ? '✓ Passwords match' : 'Doesn’t match yet';
+        cn.className = c === p ? 'note ok' : 'note err';
+      } else { cn.textContent = ''; }
+    }
+    function goCore(e) {
+      e.preventDefault();
+      window.location.href = './core.html';
+    }
+  </script>
+</body>
+</html>

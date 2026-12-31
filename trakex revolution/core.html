@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F5F1" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Trakex" />
+  <title>Trakex — v2.0 Core (Spends, Charts &amp; CC Cycles)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    /* Header Actions */
+    .hdr-actions { display: flex; align-items: center; gap: 6px; }
+    .icon-circle {
+      width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line);
+      background: var(--paper); color: var(--ink); display: grid; place-items: center; cursor: pointer;
+    }
+    .user-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 5px;
+      border-radius: 999px; background: var(--ink); color: #fff; text-decoration: none;
+      font-size: 11.5px; font-weight: 700;
+    }
+
+    /* Main Scrollable Area */
+    .core-scroll {
+      flex: 1; overflow-y: auto; overflow-x: hidden;
+      padding: 4px 16px calc(146px + env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; gap: 12px;
+      position: relative; z-index: 3;
+      scrollbar-width: none;
+    }
+    .core-scroll::-webkit-scrollbar { display: none; }
+
+    /* Views */
+    .view { display: none; flex-direction: column; gap: 12px; }
+    .view.active { display: flex; animation: fadeUp 0.22s cubic-bezier(0.22,1,0.36,1); }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Period Bar: Calendar Pill + 3-Month Strip */
+    .period-bar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 16px 8px; position: relative; z-index: 4; flex-shrink: 0;
+    }
+    .cal-btn {
+      display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+      padding: 8px 11px; border-radius: 999px; border: 1px solid var(--line);
+      background: var(--paper); color: var(--ink); font-family: inherit;
+      font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .month-strip {
+      flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px;
+      background: var(--sand); border-radius: 999px; padding: 3px;
+    }
+    .m-btn {
+      border: none; background: transparent; border-radius: 999px; padding: 7px 4px;
+      font-family: inherit; font-size: 11.5px; font-weight: 700; color: var(--ink-2);
+      cursor: pointer; transition: all 0.16s ease;
+    }
+    .m-btn.active { background: var(--ink); color: #fff; box-shadow: 0 3px 10px rgba(11,13,16,0.16); }
+
+    /* Summary Cards (3-Up) */
+    .kpi-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .kpi {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 20px;
+      padding: 12px 11px; display: flex; flex-direction: column; gap: 4px; text-align: left;
+      box-shadow: 0 4px 14px rgba(11,13,16,0.03);
+    }
+    .kpi-btn { cursor: pointer; background: var(--ink); color: #fff; border-color: var(--ink); font-family: inherit; }
+    .kpi-lbl { font-size: 9.5px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; display: flex; align-items: center; gap: 3px; }
+    .kpi-val { font-size: 15.5px; font-weight: 800; letter-spacing: -0.03em; }
+    .kpi-sub { font-size: 9.5px; font-weight: 600; opacity: 0.8; }
+
+    /* Net Cashflow Micro-Bar */
+    .net-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px; border-radius: 16px;
+      background: var(--paper); border: 1px solid var(--line);
+    }
+    .net-bar .l { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-2); font-weight: 600; }
+    .net-bar .l b { color: var(--ink); font-weight: 800; }
+    .save-pill {
+      padding: 4px 9px; border-radius: 999px; font-size: 10px; font-weight: 800;
+      background: var(--credit-bg); color: var(--credit);
+    }
+
+    /* Section Header */
+    .sec-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 2px 0; }
+    .sec-head h2 { font-size: 17px; font-weight: 800; letter-spacing: -0.03em; display: flex; align-items: center; gap: 7px; }
+    .cnt-pill { font-size: 10.5px; font-weight: 800; background: var(--sand); color: var(--ink-2); padding: 2px 8px; border-radius: 999px; }
+    .sec-head span.hint { font-size: 11px; color: var(--ink-3); font-weight: 600; }
+
+    /* Spend Row Cards */
+    .spend-list { display: flex; flex-direction: column; gap: 8px; }
+    .spend-row {
+      display: flex; align-items: center; gap: 11px; width: 100%; text-align: left;
+      padding: 11px 13px; border-radius: 18px; border: 1px solid var(--line);
+      background: var(--paper); cursor: pointer; font-family: inherit;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+      box-shadow: 0 3px 12px rgba(11,13,16,0.025);
+    }
+    .spend-row:active { transform: scale(0.985); }
+    .spend-row:hover { border-color: var(--violet); }
+    .cat-ico {
+      width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center;
+      flex-shrink: 0; font-size: 16px;
+    }
+    .sp-mid { flex: 1; min-width: 0; }
+    .sp-title { font-size: 13.5px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sp-meta { font-size: 10.5px; color: var(--ink-3); font-weight: 600; margin-top: 2px; display: flex; gap: 5px; align-items: center; }
+    .mode-dot { padding: 1px 6px; border-radius: 999px; background: var(--sand); color: var(--ink-2); font-size: 9.5px; font-weight: 700; }
+    .mode-dot.cc { background: var(--warn-bg); color: var(--warn); }
+    .sp-right { text-align: right; flex-shrink: 0; }
+    .sp-amt { font-size: 13.5px; font-weight: 800; letter-spacing: -0.02em; }
+    .sp-amt.cr { color: var(--credit); }
+    .sp-amt.db { color: var(--debit); }
+    .sp-date { font-size: 10px; color: var(--ink-3); font-weight: 600; margin-top: 2px; }
+
+    /* Charts Cards */
+    .card {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 22px;
+      padding: 15px; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: 0 6px 20px rgba(11,13,16,0.035);
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .card-head h3 { font-size: 14.5px; font-weight: 800; letter-spacing: -0.02em; }
+    .mini-seg { display: flex; gap: 2px; background: var(--sand); padding: 3px; border-radius: 999px; }
+    .mini-seg button {
+      border: none; background: transparent; padding: 5px 10px; border-radius: 999px;
+      font-family: inherit; font-size: 10.5px; font-weight: 700; color: var(--ink-2); cursor: pointer;
+    }
+    .mini-seg button.active { background: var(--ink); color: #fff; }
+
+    .pie-layout { display: grid; grid-template-columns: 124px 1fr; gap: 14px; align-items: center; }
+    .donut-wrap { position: relative; width: 124px; height: 124px; }
+    .donut-center {
+      position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    .donut-center b { font-size: 17px; font-weight: 800; letter-spacing: -0.03em; }
+    .donut-center span { font-size: 9.5px; color: var(--ink-3); font-weight: 700; }
+    .legend { display: flex; flex-direction: column; gap: 7px; }
+    .lg-row { display: flex; align-items: center; gap: 7px; font-size: 11.5px; }
+    .lg-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .lg-name { flex: 1; font-weight: 600; color: var(--ink); }
+    .lg-val { font-weight: 800; color: var(--ink); }
+    .lg-pct { font-size: 10px; color: var(--ink-3); font-weight: 600; width: 28px; text-align: right; }
+
+    /* Payment Mode Bars */
+    .bar-item { display: flex; flex-direction: column; gap: 5px; }
+    .bar-top { display: flex; justify-content: space-between; font-size: 11.5px; }
+    .bar-track { height: 8px; border-radius: 999px; background: var(--sand); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+
+    /* 6 Insight Pills */
+    .insight-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .ipill { background: var(--bg); border-radius: 13px; padding: 9px 9px; }
+    .ipill span { display: block; font-size: 9px; font-weight: 700; color: var(--ink-3); }
+    .ipill b { display: block; font-size: 12.5px; font-weight: 800; margin-top: 2px; letter-spacing: -0.02em; }
+
+    /* Credit Card Spends View */
+    .cc-head-row { display: flex; align-items: center; gap: 10px; }
+    .cc-carousel {
+      display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px;
+      scroll-snap-type: x mandatory; scrollbar-width: none;
+    }
+    .cc-carousel::-webkit-scrollbar { display: none; }
+    .cc-card {
+      flex: 0 0 248px; height: 142px; border-radius: 22px; padding: 16px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      color: #fff; cursor: pointer; scroll-snap-align: start; border: 2px solid transparent;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .cc-card.active { border-color: var(--coral); transform: translateY(-2px); }
+    .cc-bank { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; opacity: 0.85; }
+    .cc-amt { font-size: 23px; font-weight: 800; letter-spacing: -0.04em; margin-top: 2px; }
+    .cc-foot { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 700; opacity: 0.85; }
+
+    .due-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 13px; border-radius: 18px; background: var(--warn-bg); border: 1px solid rgba(180,83,9,0.22);
+    }
+    .due-banner b { font-size: 12px; color: var(--warn); display: block; }
+    .due-banner span { font-size: 10.5px; color: var(--ink-2); }
+    .due-banner button {
+      border: none; background: var(--ink); color: #fff; font-family: inherit;
+      font-size: 10.5px; font-weight: 800; padding: 8px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+    }
+    .due-banner.paid { background: var(--credit-bg); border-color: rgba(5,150,105,0.25); }
+    .due-banner.paid b { color: var(--credit); }
+
+    /* Hero Amount Input inside Add/Edit Sheet */
+    .amt-hero {
+      padding: 14px; border-radius: 20px; background: var(--debit-bg); border: 1px solid rgba(225,29,72,0.18);
+      display: flex; flex-direction: column; gap: 8px; transition: all 0.18s ease;
+    }
+    .amt-hero.is-credit { background: var(--credit-bg); border-color: rgba(5,150,105,0.22); }
+    .amt-top { display: flex; justify-content: space-between; align-items: center; }
+    .amt-top span { font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em; color: var(--debit); }
+    .amt-hero.is-credit .amt-top span { color: var(--credit); }
+    .type-tgl { display: flex; gap: 3px; background: var(--paper); padding: 3px; border-radius: 10px; }
+    .type-tgl button {
+      border: none; background: transparent; padding: 5px 10px; border-radius: 7px;
+      font-family: inherit; font-size: 10.5px; font-weight: 800; color: var(--ink-2); cursor: pointer;
+    }
+    .type-tgl button.active.deb { background: var(--debit); color: #fff; }
+    .type-tgl button.active.cre { background: var(--credit); color: #fff; }
+    .amt-input-row { display: flex; align-items: baseline; gap: 6px; }
+    .amt-input-row b { font-size: 28px; font-weight: 800; }
+    .amt-input-row input {
+      flex: 1; border: none; outline: none; background: transparent;
+      font-family: inherit; font-size: 32px; font-weight: 800; letter-spacing: -0.04em; color: var(--ink);
+    }
+
+    /* Floating FABs */
+    .fab-left {
+      position: absolute; left: 16px; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 12;
+      width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line);
+      background: var(--paper); color: var(--ink); display: grid; place-items: center;
+      cursor: pointer; box-shadow: 0 10px 24px rgba(11,13,16,0.12);
+    }
+    .fab-add {
+      position: absolute; right: 16px; bottom: calc(82px + env(safe-area-inset-bottom)); z-index: 12;
+      width: 56px; height: 56px; border-radius: 50%; border: none;
+      background: var(--prism); color: #fff; display: grid; place-items: center;
+      cursor: pointer; box-shadow: var(--shadow-prism);
+      transition: transform 0.14s ease;
+    }
+    .fab-add:active { transform: scale(0.94); }
+
+    /* Bottom Navigation Dock */
+    .bottom-nav {
+      position: absolute; left: 16px; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 14;
+      background: rgba(11,13,16,0.92); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-radius: 999px; padding: 6px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      box-shadow: var(--shadow-float);
+    }
+    .nav-tab {
+      border: none; background: transparent; color: rgba(255,255,255,0.68);
+      min-height: 44px; border-radius: 999px; font-family: inherit; font-size: 13px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
+    }
+    .nav-tab.active { background: var(--paper); color: var(--ink); }
+
+    .toast {
+      position: absolute; top: 56px; left: 50%; transform: translateX(-50%) translateY(-14px);
+      background: var(--ink); color: #fff; padding: 9px 15px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; z-index: 40; opacity: 0; pointer-events: none;
+      transition: all 0.22s ease; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="device">
+    <div class="wash"></div>
+    <div class="sys-bar"><span>9:41</span><div class="notch"></div><span>5G &middot; 100%</span></div>
+    <div class="toast" id="toast"></div>
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <a class="brand" href="#spends" onclick="switchView('spends');return false;">
+        <span class="mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 64 64" fill="none">
+            <polygon points="8,28 18,15 37,15 27,28" fill="#FFFFFF" />
+            <polygon points="26,33 36,24 36,48 26,57" fill="#FFFFFF" />
+            <path d="M26,45 C26,34.5 27.2,30.5 32.5,25.2 L42,15.7 L37,10.7 L56,7.5 L52.8,26.5 L47.8,21.5 L36.8,32.5 C31.8,37.5 28.4,40.2 26,45 Z" fill="#FF8C42" />
+          </svg>
+        </span>
+        Trakex
+      </a>
+      <div class="hdr-actions">
+        <span class="version-tag">v2.0</span>
+        <button class="icon-circle" type="button" title="My Account (coming next)" onclick="showToast('Account screen coming next')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+        </button>
+        <a class="user-pill" href="./index.html" title="Sign out to Login">
+          <span class="mini-av" style="width:22px;height:22px;font-size:10px">G</span>
+          Gokul
+        </a>
+      </div>
+    </header>
+
+    <!-- SHARED PERIOD BAR (Spends & Charts) -->
+    <div class="period-bar" id="period-bar">
+      <button class="cal-btn" type="button" onclick="openModal('cal')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+        <span id="cal-lbl">Range</span>
+      </button>
+      <div class="month-strip" role="tablist">
+        <button class="m-btn" type="button" onclick="pickMonth(this,'Nov 26')">Nov 26</button>
+        <button class="m-btn active" type="button" onclick="pickMonth(this,'Dec 26')">Dec 26</button>
+        <button class="m-btn" type="button" onclick="pickMonth(this,'Jan 27')">Jan 27</button>
+      </div>
+    </div>
+
+    <!-- MAIN SCROLL -->
+    <main class="core-scroll">
+
+      <!-- VIEW 1: DAILY SPENDS (HOME) -->
+      <section class="view active" id="view-spends">
+        <div class="kpi-3">
+          <div class="kpi" style="background:var(--credit-bg);border-color:rgba(5,150,105,0.18)">
+            <span class="kpi-lbl" style="color:var(--credit)">&#8593; Income</span>
+            <span class="kpi-val" id="kpi-inc">&#8377;54,000</span>
+            <span class="kpi-sub" style="color:var(--credit)">Credited</span>
+          </div>
+          <div class="kpi" style="background:var(--debit-bg);border-color:rgba(225,29,72,0.16)">
+            <span class="kpi-lbl" style="color:var(--debit)">&#8595; Expense</span>
+            <span class="kpi-val" id="kpi-exp">&#8377;12,480</span>
+            <span class="kpi-sub" style="color:var(--debit)">&minus;18% MoM</span>
+          </div>
+          <button class="kpi kpi-btn" type="button" onclick="switchView('cc')">
+            <span class="kpi-lbl" style="color:#FDBA74">&#9645; CC Spends</span>
+            <span class="kpi-val" id="kpi-cc">&#8377;6,840</span>
+            <span class="kpi-sub">Cycles &rarr;</span>
+          </button>
+        </div>
+
+        <div class="net-bar">
+          <div class="l"><span>Net cashflow</span><b id="net-val">+&#8377;41,520</b></div>
+          <span class="save-pill" id="save-pill">77% saved</span>
+        </div>
+
+        <div class="sec-head">
+          <h2>Latest Spends <span class="cnt-pill" id="tx-count">6</span></h2>
+          <span class="hint">Tap row to edit</span>
+        </div>
+
+        <div class="spend-list" id="spend-list"></div>
+      </section>
+
+      <!-- VIEW 2: CHARTS & INSIGHTS -->
+      <section class="view" id="view-charts">
+        <div class="card">
+          <div class="card-head">
+            <h3>By Category</h3>
+            <div class="mini-seg">
+              <button class="active" type="button" onclick="setPieMode('debit', this)">Expense</button>
+              <button type="button" onclick="setPieMode('credit', this)">Income</button>
+            </div>
+          </div>
+          <div class="pie-layout">
+            <div class="donut-wrap">
+              <svg id="donut-svg" width="124" height="124" viewBox="0 0 124 124"></svg>
+              <div class="donut-center"><b id="donut-total">&#8377;12.5k</b><span id="donut-sub">Spent</span></div>
+            </div>
+            <div class="legend" id="donut-legend"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>By Payment Mode</h3></div>
+          <div class="bar-item">
+            <div class="bar-top"><b>Credit Card</b><span>&#8377;6,840 &middot; 55%</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:55%;background:var(--prism)"></div></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-top"><b>UPI</b><span>&#8377;3,820 &middot; 31%</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:31%;background:var(--ink)"></div></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-top"><b>Cash</b><span>&#8377;1,820 &middot; 14%</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:14%;background:var(--coral)"></div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Daily Cashflow</h3>
+            <span class="save-pill">&#8595; 18% vs Nov</span>
+          </div>
+          <svg width="100%" height="92" viewBox="0 0 320 92" fill="none">
+            <line x1="0" y1="22" x2="320" y2="22" stroke="#EFECE5" stroke-dasharray="3 3"/>
+            <line x1="0" y1="52" x2="320" y2="52" stroke="#EFECE5" stroke-dasharray="3 3"/>
+            <line x1="0" y1="80" x2="320" y2="80" stroke="#DDD8CD"/>
+            <rect x="14" y="58" width="14" height="22" rx="5" fill="#E11D48"/>
+            <rect x="56" y="42" width="14" height="38" rx="5" fill="#E11D48"/>
+            <rect x="98" y="10" width="14" height="70" rx="5" fill="#059669"/>
+            <rect x="116" y="52" width="14" height="28" rx="5" fill="#E11D48"/>
+            <rect x="158" y="60" width="14" height="20" rx="5" fill="#E11D48"/>
+            <rect x="200" y="34" width="14" height="46" rx="5" fill="#E11D48"/>
+            <rect x="242" y="62" width="14" height="18" rx="5" fill="#E11D48"/>
+            <rect x="284" y="46" width="14" height="34" rx="5" fill="#E11D48"/>
+          </svg>
+          <div class="insight-grid">
+            <div class="ipill"><span>Net</span><b id="ins-net" style="color:var(--credit)">+&#8377;41.5k</b></div>
+            <div class="ipill"><span>Avg / Spend Day</span><b id="ins-avg">&#8377;1,040</b></div>
+            <div class="ipill"><span>Top</span><b id="ins-top">Food</b></div>
+            <div class="ipill"><span>Savings Rate</span><b id="ins-rate" style="color:var(--credit)">76.9%</b></div>
+            <div class="ipill"><span>Peak Day</span><b>Dec 20</b></div>
+            <div class="ipill"><span>Transactions</span><b id="ins-cnt">6</b></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: CREDIT CARD SPENDS & STATEMENT CYCLES -->
+      <section class="view" id="view-cc">
+        <div class="cc-head-row">
+          <button class="icon-circle" type="button" onclick="switchView('spends')" aria-label="Back">&larr;</button>
+          <div>
+            <h2 style="font-size:19px;font-weight:800;letter-spacing:-0.03em">CC Spends</h2>
+            <p style="font-size:11px;color:var(--ink-3);font-weight:600">Statement cycles &amp; due reminders</p>
+          </div>
+        </div>
+
+        <div class="cc-carousel">
+          <article class="cc-card active" style="background:var(--ink)" onclick="selectCard(0, this)">
+            <div class="cc-bank"><span>HDFC BANK</span><span>ACTIVE</span></div>
+            <div><div style="font-size:12.5px;opacity:.8">Millennia Credit</div><div class="cc-amt">&#8377;4,890.00</div></div>
+            <div class="cc-foot"><span>Stmt: 20th</span><span style="color:#FDBA74">Due: Jan 5</span></div>
+          </article>
+          <article class="cc-card" style="background:var(--prism)" onclick="selectCard(1, this)">
+            <div class="cc-bank"><span>ICICI BANK</span><span>SAVED</span></div>
+            <div><div style="font-size:12.5px;opacity:.9">Amazon Pay ICICI</div><div class="cc-amt">&#8377;1,950.00</div></div>
+            <div class="cc-foot"><span>Stmt: 14th</span><span>Due: Jan 2</span></div>
+          </article>
+          <article class="cc-card" style="background:#312E81" onclick="selectCard(2, this)">
+            <div class="cc-bank"><span>AXIS BANK</span><span>SAVED</span></div>
+            <div><div style="font-size:12.5px;opacity:.8">Ace Credit Card</div><div class="cc-amt">&#8377;820.00</div></div>
+            <div class="cc-foot"><span>Stmt: 28th</span><span>Due: Jan 15</span></div>
+          </article>
+        </div>
+
+        <div class="due-banner" id="due-banner">
+          <div>
+            <b id="due-title">Bill due in 5 days &middot; Jan 5</b>
+            <span id="due-sub">HDFC Millennia &middot; &#8377;4,890.00 billed</span>
+          </div>
+          <button type="button" id="due-btn" onclick="markPaid()">Mark Paid</button>
+        </div>
+
+        <div class="card" style="padding:12px 14px">
+          <div class="u-field">
+            <label for="cc-cycle">Statement Cycle</label>
+            <div class="u-row" style="border-bottom-color:var(--line)">
+              <select id="cc-cycle">
+                <option>Nov 21 – Dec 20, 2026 (Billed)</option>
+                <option>Dec 21 – Jan 20, 2027 (Unbilled)</option>
+                <option>Oct 21 – Nov 20, 2026 (Paid)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-3">
+          <div class="kpi"><span class="kpi-lbl" style="color:var(--warn)">Billed</span><span class="kpi-val" id="cc-billed">&#8377;4,890</span></div>
+          <div class="kpi"><span class="kpi-lbl" style="color:var(--violet)">Unbilled</span><span class="kpi-val">&#8377;1,420</span></div>
+          <div class="kpi"><span class="kpi-lbl">Swipes</span><span class="kpi-val" id="cc-swipes">3</span></div>
+        </div>
+
+        <div class="spend-list" id="cc-list"></div>
+      </section>
+    </main>
+
+    <!-- FLOATING FABS -->
+    <button class="fab-left" id="fab-toggle" type="button" onclick="toggleCharts()" aria-label="Switch between spends and charts">
+      <svg id="fab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+    </button>
+    <button class="fab-add" id="fab-add" type="button" onclick="openTxSheet(null)" aria-label="Add spend">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+
+    <!-- BOTTOM NAV -->
+    <nav class="bottom-nav" aria-label="Main sections">
+      <button class="nav-tab active" type="button" onclick="switchView('spends')">Trakex</button>
+      <button class="nav-tab" type="button" onclick="showToast('Tripex v2.0 screens coming next!')">Tripex</button>
+    </nav>
+
+    <!-- SCRIM -->
+    <div class="scrim" id="scrim" onclick="closeModals()"></div>
+
+    <!-- BOTTOM SHEET: ADD / EDIT SPEND -->
+    <section class="sheet" id="sheet-tx" role="dialog" aria-modal="true" aria-labelledby="tx-title">
+      <div class="grabber"></div>
+      <div class="sh-head">
+        <h2 id="tx-title">Add Spend</h2>
+        <button class="sh-close" type="button" onclick="closeModals()" aria-label="Close">&times;</button>
+      </div>
+
+      <form style="display:flex;flex-direction:column;gap:14px" onsubmit="saveTx(event)">
+        <div class="amt-hero" id="amt-hero">
+          <div class="amt-top">
+            <span id="amt-lbl">EXPENSE &middot; MONEY SPENT</span>
+            <div class="type-tgl">
+              <button type="button" class="active deb" id="tb-deb" onclick="setTxType('debit')">&minus; Expense</button>
+              <button type="button" class="cre" id="tb-cre" onclick="setTxType('credit')">+ Income</button>
+            </div>
+          </div>
+          <div class="amt-input-row">
+            <b>&#8377;</b>
+            <input id="tx-amt" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" required />
+          </div>
+        </div>
+
+        <div class="u-field">
+          <label for="tx-desc">Description</label>
+          <div class="u-row"><input id="tx-desc" type="text" placeholder="e.g. Lunch, Petrol, Salary" required /></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="u-field">
+            <label for="tx-date">Date</label>
+            <div class="u-row"><input id="tx-date" type="date" required /></div>
+          </div>
+          <div class="u-field">
+            <label for="tx-cat">Category</label>
+            <div class="u-row">
+              <select id="tx-cat" onchange="if(this.value==='__new')document.getElementById('new-cat-row').classList.remove('hidden')">
+                <option value="Food">Food</option>
+                <option value="Fuel">Fuel</option>
+                <option value="Transport">Transport</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Salary">Salary</option>
+                <option value="Misc">Misc</option>
+                <option value="__new">+ Add new...</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="u-field hidden" id="new-cat-row">
+          <label for="new-cat-inp">New Category (color auto-assigned)</label>
+          <div class="u-row">
+            <input id="new-cat-inp" type="text" placeholder="e.g. Fitness" />
+            <button type="button" class="u-act" onclick="addNewCategory()">Add</button>
+          </div>
+        </div>
+
+        <div class="u-field">
+          <label>Payment Mode</label>
+          <div class="chips" style="margin-top:4px">
+            <button type="button" class="chip" data-pm="Cash" onclick="pickPm('Cash')">Cash</button>
+            <button type="button" class="chip active" data-pm="UPI" onclick="pickPm('UPI')">UPI</button>
+            <button type="button" class="chip" data-pm="HDFC CC" onclick="pickPm('HDFC CC')">Card</button>
+          </div>
+        </div>
+
+        <div class="u-field hidden" id="card-pick-row">
+          <label for="tx-card">Select Card</label>
+          <div class="u-row">
+            <select id="tx-card">
+              <option value="HDFC CC">HDFC Millennia (Credit &middot; Stmt 20th)</option>
+              <option value="ICICI CC">ICICI Amazon Pay (Credit &middot; Stmt 14th)</option>
+              <option value="Axis CC">Axis Ace (Credit &middot; Stmt 28th)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button type="button" class="btn-soft hidden" id="btn-del-tx" style="width:auto;padding:0 18px;background:var(--debit-bg);color:var(--debit)" onclick="deleteTx()">Delete</button>
+          <button type="submit" class="btn-primary prism" id="btn-save-tx">Save Spend &rarr;</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- BOTTOM SHEET: CALENDAR RANGE -->
+    <section class="sheet" id="sheet-cal" role="dialog" aria-modal="true" aria-labelledby="cal-title">
+      <div class="grabber"></div>
+      <div class="sh-head">
+        <h2 id="cal-title">Date Range</h2>
+        <button class="sh-close" type="button" onclick="closeModals()" aria-label="Close">&times;</button>
+      </div>
+      <div class="chips">
+        <button type="button" class="chip" onclick="applyPreset('Today')">Today</button>
+        <button type="button" class="chip" onclick="applyPreset('7d')">Last 7 days</button>
+        <button type="button" class="chip active" onclick="applyPreset('Dec 26')">This month</button>
+        <button type="button" class="chip" onclick="applyPreset('Nov 26')">Last month</button>
+        <button type="button" class="chip" onclick="applyPreset('All')">All time</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="u-field"><label>From</label><div class="u-row"><input type="date" value="2026-12-01" /></div></div>
+        <div class="u-field"><label>To</label><div class="u-row"><input type="date" value="2026-12-31" /></div></div>
+      </div>
+      <button type="button" class="btn-primary" onclick="closeModals();showToast('Range applied')">Apply Range</button>
+    </section>
+
+    <div class="gesture-bar"></div>
+  </div>
+
+  <script>
+    const CAT_META = {
+      Food: { ico: '🍽️', bg: '#FFF3EE', col: '#FF5C38' },
+      Fuel: { ico: '⛽', bg: '#F3EEFF', col: '#7C3AED' },
+      Transport: { ico: '🚇', bg: '#EFF6FF', col: '#0EA5E9' },
+      Entertainment: { ico: '🎬', bg: '#FDF2F8', col: '#EC4899' },
+      Salary: { ico: '💼', bg: '#ECFDF5', col: '#059669' },
+      Misc: { ico: '📦', bg: '#EFECE5', col: '#64748B' },
+    };
+    let txs = [
+      { id: 1, title: 'Saravana Bhavan Dinner', cat: 'Food', mode: 'UPI', type: 'debit', amt: 680, date: '2026-12-31' },
+      { id: 2, title: 'HPCL Petrol Refill', cat: 'Fuel', mode: 'HDFC CC', type: 'debit', amt: 2450, date: '2026-12-30' },
+      { id: 3, title: 'Monthly Salary Credit', cat: 'Salary', mode: 'Bank', type: 'credit', amt: 54000, date: '2026-12-28' },
+      { id: 4, title: 'PVR IMAX Tickets (2)', cat: 'Entertainment', mode: 'ICICI CC', type: 'debit', amt: 940, date: '2026-12-26' },
+      { id: 5, title: 'Chennai Metro Pass', cat: 'Transport', mode: 'UPI', type: 'debit', amt: 450, date: '2026-12-24' },
+      { id: 6, title: 'Zomato Groceries', cat: 'Food', mode: 'Cash', type: 'debit', amt: 1120.5, date: '2026-12-22' },
+    ];
+    let editingId = null;
+    let txType = 'debit';
+    let txPm = 'UPI';
+    let activeView = 'spends';
+    let pieMode = 'debit';
+    let paidStates = [false, false, true];
+    const CC_INFO = [
+      { name: 'HDFC Millennia', amt: '₹4,890', raw: 4890, due: 'Bill due in 5 days · Jan 5', key: 'HDFC CC' },
+      { name: 'ICICI Amazon Pay', amt: '₹1,950', raw: 1950, due: 'Bill due in 2 days · Jan 2', key: 'ICICI CC' },
+      { name: 'Axis Ace Credit', amt: '₹820', raw: 820, due: 'All settled · Next due Jan 15', key: 'Axis CC' },
+    ];
+    let activeCardIdx = 0;
+
+    function fmt(n) { return '₹' + Math.round(n).toLocaleString('en-IN'); }
+    function fmtExact(n) { return '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+
+    function renderSpends() {
+      const list = document.getElementById('spend-list');
+      list.innerHTML = txs.map(t => {
+        const m = CAT_META[t.cat] || CAT_META.Misc;
+        const isCC = t.mode.includes('CC');
+        return `<button type="button" class="spend-row" onclick="openTxSheet(${t.id})">
+          <span class="cat-ico" style="background:${m.bg}">${m.ico}</span>
+          <div class="sp-mid">
+            <div class="sp-title">${t.title}</div>
+            <div class="sp-meta"><span>${t.cat}</span><span class="mode-dot ${isCC?'cc':''}">${t.mode}</span></div>
+          </div>
+          <div class="sp-right">
+            <div class="sp-amt ${t.type==='credit'?'cr':'db'}">${t.type==='credit'?'+':'−'}${fmtExact(t.amt)}</div>
+            <div class="sp-date">${t.date.slice(5)}</div>
+          </div>
+        </button>`;
+      }).join('');
+
+      const inc = txs.filter(t => t.type==='credit').reduce((a,b)=>a+b.amt,0);
+      const exp = txs.filter(t => t.type==='debit').reduce((a,b)=>a+b.amt,0);
+      const cc = txs.filter(t => t.type==='debit' && t.mode.includes('CC')).reduce((a,b)=>a+b.amt,0);
+      const net = inc - exp;
+      const rate = inc ? Math.max(0, Math.round((net/inc)*100)) : 0;
+      const spendDays = new Set(txs.filter(t => t.type==='debit').map(t=>t.date)).size || 1;
+
+      document.getElementById('kpi-inc').textContent = fmt(inc);
+      document.getElementById('kpi-exp').textContent = fmt(exp);
+      document.getElementById('kpi-cc').textContent = fmt(cc);
+      document.getElementById('net-val').textContent = (net >= 0 ? '+' : '−') + fmt(Math.abs(net));
+      document.getElementById('save-pill').textContent = `${rate}% saved`;
+      document.getElementById('tx-count').textContent = txs.length;
+      document.getElementById('ins-net').textContent = (net>=0?'+':'−') + '₹' + (Math.abs(net)/1000).toFixed(1) + 'k';
+      document.getElementById('ins-avg').textContent = fmt(exp / spendDays);
+      document.getElementById('ins-rate').textContent = inc ? ((net/inc)*100).toFixed(1)+'%' : '—';
+      document.getElementById('ins-cnt').textContent = txs.length;
+
+      renderDonut();
+      renderCCList();
+    }
+
+    function renderDonut() {
+      const subset = txs.filter(t => t.type === pieMode);
+      const totals = {};
+      subset.forEach(t => totals[t.cat] = (totals[t.cat] || 0) + t.amt);
+      const entries = Object.entries(totals).sort((a,b)=>b[1]-a[1]);
+      const sum = entries.reduce((a,b)=>a+b[1], 0) || 1;
+      document.getElementById('donut-total').textContent = sum >= 1000 ? '₹'+(sum/1000).toFixed(1)+'k' : fmt(sum);
+      document.getElementById('donut-sub').textContent = pieMode==='debit' ? 'Spent' : 'Earned';
+      if (pieMode === 'debit' && entries[0]) document.getElementById('ins-top').textContent = entries[0][0];
+
+      // Mathematically exact SVG arc paths (zero stroke-dashoffset stacking bugs!)
+      const svg = document.getElementById('donut-svg');
+      const cx = 62, cy = 62, r = 46;
+      const pt = ang => [cx + r * Math.cos(ang), cy + r * Math.sin(ang)];
+      let angle = -Math.PI / 2;
+      let paths = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#EFECE5" stroke-width="16"/>`;
+      entries.forEach(([cat, val]) => {
+        const frac = val / sum;
+        const col = (CAT_META[cat] || CAT_META.Misc).col;
+        if (frac >= 0.999) {
+          paths += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="16"/>`;
+        } else {
+          const end = angle + frac * Math.PI * 2 - 0.04;
+          const [x1, y1] = pt(angle);
+          const [x2, y2] = pt(end);
+          const large = frac > 0.5 ? 1 : 0;
+          paths += `<path d="M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="butt"/>`;
+          angle += frac * Math.PI * 2;
+        }
+      });
+      svg.innerHTML = paths;
+      document.getElementById('donut-legend').innerHTML = entries.map(([cat, val]) => {
+        const col = (CAT_META[cat] || CAT_META.Misc).col;
+        return `<div class="lg-row"><span class="lg-dot" style="background:${col}"></span><span class="lg-name">${cat}</span><span class="lg-val">${fmt(val)}</span><span class="lg-pct">${Math.round((val/sum)*100)}%</span></div>`;
+      }).join('') || '<p style="font-size:12px;color:var(--ink-3)">No entries yet.</p>';
+    }
+
+    function renderCCList() {
+      const info = CC_INFO[activeCardIdx];
+      const rows = txs.filter(t => t.mode === info.key);
+      document.getElementById('cc-swipes').textContent = rows.length || 0;
+      document.getElementById('cc-billed').textContent = info.amt;
+      document.getElementById('cc-list').innerHTML = rows.length ? rows.map(t => {
+        const m = CAT_META[t.cat] || CAT_META.Misc;
+        return `<button type="button" class="spend-row" onclick="openTxSheet(${t.id})">
+          <span class="cat-ico" style="background:${m.bg}">${m.ico}</span>
+          <div class="sp-mid"><div class="sp-title">${t.title}</div><div class="sp-meta"><span>${t.cat}</span><span>&middot; ${t.date.slice(5)}</span></div></div>
+          <div class="sp-right"><div class="sp-amt db">−${fmtExact(t.amt)}</div><div class="sp-date">Billed</div></div>
+        </button>`;
+      }).join('') : '<div class="card" style="text-align:center;color:var(--ink-3);font-size:12.5px">No swipes on this card yet. Tap + to add one.</div>';
+
+      const b = document.getElementById('due-banner');
+      const paid = paidStates[activeCardIdx];
+      b.classList.toggle('paid', paid);
+      document.getElementById('due-title').textContent = paid ? 'Bill paid ✓' : info.due;
+      document.getElementById('due-sub').textContent = `${info.name} · ${info.amt} billed`;
+      document.getElementById('due-btn').textContent = paid ? 'Paid ✓' : 'Mark Paid';
+    }
+
+    function switchView(v) {
+      activeView = v;
+      document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+      document.getElementById('view-' + v).classList.add('active');
+      document.getElementById('period-bar').style.display = v === 'cc' ? 'none' : 'flex';
+      document.getElementById('fab-add').style.display = v === 'charts' ? 'none' : 'grid';
+      document.getElementById('fab-toggle').style.display = v === 'cc' ? 'none' : 'grid';
+      document.getElementById('fab-icon').innerHTML = v === 'charts'
+        ? '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>'
+        : '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>';
+    }
+    function toggleCharts() { switchView(activeView === 'charts' ? 'spends' : 'charts'); }
+    function setPieMode(m, btn) {
+      pieMode = m;
+      btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      renderDonut();
+    }
+    function selectCard(i, el) {
+      activeCardIdx = i;
+      document.querySelectorAll('.cc-card').forEach(c=>c.classList.remove('active'));
+      el.classList.add('active');
+      renderCCList();
+    }
+    function markPaid() {
+      paidStates[activeCardIdx] = !paidStates[activeCardIdx];
+      renderCCList();
+      showToast(paidStates[activeCardIdx] ? 'Marked bill as paid ✓' : 'Reverted to unpaid');
+    }
+    function pickMonth(btn, lbl) {
+      btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      showToast('Showing ' + lbl);
+    }
+
+    function openModal(id) {
+      closeModals();
+      document.getElementById('scrim').classList.add('open');
+      document.getElementById('sheet-' + id).classList.add('open');
+    }
+    function closeModals() {
+      document.getElementById('scrim').classList.remove('open');
+      document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open'));
+    }
+    function openTxSheet(id) {
+      editingId = id;
+      const t = id ? txs.find(x => x.id === id) : null;
+      document.getElementById('tx-title').textContent = t ? 'Edit Spend' : 'Add Spend';
+      document.getElementById('btn-save-tx').textContent = t ? 'Update Spend →' : 'Save Spend →';
+      document.getElementById('btn-del-tx').classList.toggle('hidden', !t);
+      document.getElementById('tx-amt').value = t ? t.amt : '';
+      document.getElementById('tx-desc').value = t ? t.title : '';
+      document.getElementById('tx-date').value = t ? t.date : '2026-12-31';
+      document.getElementById('tx-cat').value = t ? t.cat : 'Food';
+      document.getElementById('new-cat-row').classList.add('hidden');
+      setTxType(t ? t.type : 'debit');
+      pickPm(t ? (t.mode.includes('CC') ? 'HDFC CC' : t.mode) : (activeView === 'cc' ? 'HDFC CC' : 'UPI'));
+      openModal('tx');
+    }
+    function setTxType(tp) {
+      txType = tp;
+      const h = document.getElementById('amt-hero');
+      h.classList.toggle('is-credit', tp === 'credit');
+      document.getElementById('amt-lbl').textContent = tp === 'credit' ? 'INCOME · MONEY RECEIVED' : 'EXPENSE · MONEY SPENT';
+      document.getElementById('tb-deb').classList.toggle('active', tp === 'debit');
+      document.getElementById('tb-cre').classList.toggle('active', tp === 'credit');
+    }
+    function pickPm(pm) {
+      txPm = pm;
+      document.querySelectorAll('[data-pm]').forEach(b=>b.classList.toggle('active', b.dataset.pm === pm));
+      document.getElementById('card-pick-row').classList.toggle('hidden', !pm.includes('CC'));
+    }
+    function addNewCategory() {
+      const inp = document.getElementById('new-cat-inp');
+      const name = inp.value.trim();
+      if (!name) return;
+      const palette = ['#0EA5E9','#F59E0B','#10B981','#8B5CF6','#EC4899'];
+      if (!CAT_META[name]) CAT_META[name] = { ico: '✦', bg: '#F3EEFF', col: palette[Object.keys(CAT_META).length % palette.length] };
+      const sel = document.getElementById('tx-cat');
+      const opt = document.createElement('option');
+      opt.value = name; opt.textContent = name;
+      sel.insertBefore(opt, sel.lastElementChild);
+      sel.value = name;
+      inp.value = '';
+      document.getElementById('new-cat-row').classList.add('hidden');
+      showToast(`Added “${name}” with auto-color`);
+    }
+    function saveTx(e) {
+      e.preventDefault();
+      const amt = parseFloat(document.getElementById('tx-amt').value);
+      const title = document.getElementById('tx-desc').value.trim();
+      const date = document.getElementById('tx-date').value;
+      const cat = document.getElementById('tx-cat').value;
+      const mode = txPm.includes('CC') ? document.getElementById('tx-card').value : txPm;
+      if (editingId) {
+        const idx = txs.findIndex(x=>x.id===editingId);
+        txs[idx] = { id: editingId, title, cat, mode, type: txType, amt, date };
+        showToast('Spend updated ✓');
+      } else {
+        txs.unshift({ id: Date.now(), title, cat, mode, type: txType, amt, date });
+        showToast('Spend added ✓');
+      }
+      renderSpends();
+      closeModals();
+    }
+    function deleteTx() {
+      txs = txs.filter(x => x.id !== editingId);
+      renderSpends();
+      closeModals();
+      showToast('Spend deleted');
+    }
+    function applyPreset(lbl) {
+      document.getElementById('cal-lbl').textContent = lbl === 'Dec 26' ? 'Range' : lbl;
+      closeModals();
+      showToast('Preset: ' + lbl);
+    }
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.add('show');
+      clearTimeout(window._t);
+      window._t = setTimeout(() => t.classList.remove('show'), 2100);
+    }
+
+    renderSpends();
+  </script>
+</body>
+</html>
