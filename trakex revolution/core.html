@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#F6F5F1" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Trakex" />
-  <title>Trakex — v2.0 Core (Spends, Charts &amp; CC Cycles)</title>
+  <title>Trakex — Daily Spends, Charts &amp; CC Cycles</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -24,19 +24,34 @@
       font-size: 11.5px; font-weight: 700;
     }
 
-    /* Main Scrollable Area */
+    /* Main Fixed-Height Container (only inner lists scroll!) */
     .core-scroll {
-      flex: 1; overflow-y: auto; overflow-x: hidden;
-      padding: 4px 16px calc(146px + env(safe-area-inset-bottom));
-      display: flex; flex-direction: column; gap: 12px;
-      position: relative; z-index: 3;
-      scrollbar-width: none;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      padding: 4px 16px 0;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 3;
     }
-    .core-scroll::-webkit-scrollbar { display: none; }
 
     /* Views */
-    .view { display: none; flex-direction: column; gap: 12px; }
+    .view {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      flex-direction: column;
+      gap: 12px;
+    }
     .view.active { display: flex; animation: fadeUp 0.22s cubic-bezier(0.22,1,0.36,1); }
+    #view-charts {
+      overflow-y: auto;
+      padding-bottom: calc(152px + env(safe-area-inset-bottom));
+      scrollbar-width: none;
+    }
+    #view-charts::-webkit-scrollbar { display: none; }
     @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
     /* Period Bar: Calendar Pill + 3-Month Strip */
@@ -92,17 +107,32 @@
     .cnt-pill { font-size: 10.5px; font-weight: 800; background: var(--sand); color: var(--ink-2); padding: 2px 8px; border-radius: 999px; }
     .sec-head span.hint { font-size: 11px; color: var(--ink-3); font-weight: 600; }
 
-    /* Spend Row Cards */
-    .spend-list { display: flex; flex-direction: column; gap: 8px; }
+    /* Spend Row Cards — ONLY this container scrolls internally */
+    .spend-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-bottom: calc(156px + env(safe-area-inset-bottom));
+      scrollbar-width: none;
+    }
+    .spend-list::-webkit-scrollbar { display: none; }
     .spend-row {
       display: flex; align-items: center; gap: 11px; width: 100%; text-align: left;
-      padding: 11px 13px; border-radius: 18px; border: 1px solid var(--line);
+      padding: 11px 13px; border-radius: 18px; border: 1.5px solid var(--line);
       background: var(--paper); cursor: pointer; font-family: inherit;
-      transition: transform 0.12s ease, border-color 0.15s ease;
+      flex-shrink: 0; user-select: none;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
       box-shadow: 0 3px 12px rgba(11,13,16,0.025);
     }
     .spend-row:active { transform: scale(0.985); }
-    .spend-row:hover { border-color: var(--violet); }
+    .spend-row.is-selected {
+      border-color: var(--violet);
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12);
+    }
     .cat-ico {
       width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center;
       flex-shrink: 0; font-size: 16px;
@@ -257,7 +287,6 @@
 <body>
   <div class="device">
     <div class="wash"></div>
-    <div class="sys-bar"><span>9:41</span><div class="notch"></div><span>5G &middot; 100%</span></div>
     <div class="toast" id="toast"></div>
 
     <!-- TOP BAR -->
@@ -273,7 +302,6 @@
         Trakex
       </a>
       <div class="hdr-actions">
-        <span class="version-tag">v2.0</span>
         <button class="icon-circle" type="button" title="My Account (coming next)" onclick="showToast('Account screen coming next')">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
         </button>
@@ -327,7 +355,7 @@
 
         <div class="sec-head">
           <h2>Latest Spends <span class="cnt-pill" id="tx-count">6</span></h2>
-          <span class="hint">Tap row to edit</span>
+          <span class="hint">Double-tap row to edit</span>
         </div>
 
         <div class="spend-list" id="spend-list"></div>
@@ -577,8 +605,6 @@
       </div>
       <button type="button" class="btn-primary" onclick="closeModals();showToast('Range applied')">Apply Range</button>
     </section>
-
-    <div class="gesture-bar"></div>
   </div>
 
   <script>
@@ -599,6 +625,8 @@
       { id: 6, title: 'Zomato Groceries', cat: 'Food', mode: 'Cash', type: 'debit', amt: 1120.5, date: '2026-12-22' },
     ];
     let editingId = null;
+    let selectedId = null;
+    let lastTap = { id: null, time: 0 };
     let txType = 'debit';
     let txPm = 'UPI';
     let activeView = 'spends';
@@ -614,12 +642,28 @@
     function fmt(n) { return '₹' + Math.round(n).toLocaleString('en-IN'); }
     function fmtExact(n) { return '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
 
+    function handleRowTap(id) {
+      const now = Date.now();
+      if (lastTap.id === id && (now - lastTap.time) < 340) {
+        lastTap = { id: null, time: 0 };
+        selectedId = id;
+        openTxSheet(id);
+        return;
+      }
+      lastTap = { id, time: now };
+      selectedId = id;
+      document.querySelectorAll('.spend-row').forEach(r => {
+        r.classList.toggle('is-selected', Number(r.dataset.txId) === id);
+      });
+    }
+
     function renderSpends() {
       const list = document.getElementById('spend-list');
       list.innerHTML = txs.map(t => {
         const m = CAT_META[t.cat] || CAT_META.Misc;
         const isCC = t.mode.includes('CC');
-        return `<button type="button" class="spend-row" onclick="openTxSheet(${t.id})">
+        const sel = t.id === selectedId ? 'is-selected' : '';
+        return `<button type="button" class="spend-row ${sel}" data-tx-id="${t.id}" onclick="handleRowTap(${t.id})" ondblclick="openTxSheet(${t.id})">
           <span class="cat-ico" style="background:${m.bg}">${m.ico}</span>
           <div class="sp-mid">
             <div class="sp-title">${t.title}</div>
@@ -698,7 +742,7 @@
       document.getElementById('cc-billed').textContent = info.amt;
       document.getElementById('cc-list').innerHTML = rows.length ? rows.map(t => {
         const m = CAT_META[t.cat] || CAT_META.Misc;
-        return `<button type="button" class="spend-row" onclick="openTxSheet(${t.id})">
+        return `<button type="button" class="spend-row ${t.id===selectedId?'is-selected':''}" data-tx-id="${t.id}" onclick="handleRowTap(${t.id})" ondblclick="openTxSheet(${t.id})">
           <span class="cat-ico" style="background:${m.bg}">${m.ico}</span>
           <div class="sp-mid"><div class="sp-title">${t.title}</div><div class="sp-meta"><span>${t.cat}</span><span>&middot; ${t.date.slice(5)}</span></div></div>
           <div class="sp-right"><div class="sp-amt db">−${fmtExact(t.amt)}</div><div class="sp-date">Billed</div></div>
