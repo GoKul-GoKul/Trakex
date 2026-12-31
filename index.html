@@ -33,7 +33,7 @@
     <link rel="stylesheet" href="./styles/theme.css?v=13" />
     <link rel="stylesheet" href="./styles/app.css?v=56" />
     <link rel="stylesheet" href="./styles/trakex.css?v=54" />
-    <link rel="stylesheet" href="./styles/tripex.css?v=52" />
+    <link rel="stylesheet" href="./styles/tripex.css?v=60" />
   </head>
   <body>
     <main class="app-stage" data-screen="welcome">
@@ -837,6 +837,9 @@
                       </svg>
                       <span id="trip-date-label">Full trip</span>
                     </button>
+                    <button type="button" id="btn-trip-add-day" class="trip-add-day-btn" title="Extend trip end date by 1 day">
+                      + Add Day
+                    </button>
                     <button type="button" id="btn-trip-reset-range" class="text-link text-link--sm" hidden>
                       Full trip
                     </button>
@@ -1354,13 +1357,27 @@
         </div>
         <form id="form-trip-calendar" class="modal__form">
           <div id="trip-cal-error" class="notice notice--error" role="alert"></div>
-          <div class="field">
-            <label class="field__label" for="trip-cal-start">From</label>
-            <input id="trip-cal-start" class="modal__input" type="date" required />
+          <div class="drag-cal">
+            <div class="drag-cal__head">
+              <button type="button" id="btn-drag-cal-prev" class="auth__back-btn drag-cal__nav" aria-label="Previous month">&lsaquo;</button>
+              <span id="drag-cal-month-label" class="drag-cal__month"></span>
+              <button type="button" id="btn-drag-cal-next" class="auth__back-btn drag-cal__nav" aria-label="Next month">&rsaquo;</button>
+            </div>
+            <div class="drag-cal__weekdays" aria-hidden="true">
+              <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+            </div>
+            <div id="drag-cal-grid" class="drag-cal__grid" role="grid" aria-label="Trip calendar"></div>
+            <p class="drag-cal__hint">Click and drag across dates to select a range</p>
           </div>
-          <div class="field">
-            <label class="field__label" for="trip-cal-end">To</label>
-            <input id="trip-cal-end" class="modal__input" type="date" required />
+          <div class="account-grid-2">
+            <div class="field">
+              <label class="field__label" for="trip-cal-start">From</label>
+              <input id="trip-cal-start" class="modal__input" type="date" required />
+            </div>
+            <div class="field">
+              <label class="field__label" for="trip-cal-end">To</label>
+              <input id="trip-cal-end" class="modal__input" type="date" required />
+            </div>
           </div>
           <div class="modal__actions">
             <button type="button" class="btn-outline" data-close-modal="modal-trip-calendar">Cancel</button>
@@ -1855,6 +1872,6 @@
       </div>
     </div>
 
-    <script type="module" src="./js/app.js?v=57"></script>
+    <script type="module" src="./js/app.js?v=60"></script>
   </body>
 </html>

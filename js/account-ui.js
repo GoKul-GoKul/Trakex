@@ -8,7 +8,7 @@ import {
   updateAccountPassword,
   validatePassword,
   verifyCurrentPassword
-} from "./auth.js?v=15";
+} from "./auth.js?v=58";
 import {
   addFriend,
   createUserCard,

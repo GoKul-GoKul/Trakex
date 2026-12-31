@@ -4,7 +4,7 @@
 // - Cards: bank_name + card_name nickname ONLY (never card numbers/expiry/CVV),
 //   strictly isolated per user via Postgres RLS on public.user_cards.
 
-import { getClient, getConfig } from "./auth.js?v=15";
+import { getClient, getConfig } from "./auth.js?v=58";
 
 const UPI_REGEX = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/;
 

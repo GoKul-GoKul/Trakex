@@ -1,5 +1,5 @@
-// Trakex service worker v57
-const CACHE_NAME = "trakex-shell-v57";
+// Trakex service worker v60
+const CACHE_NAME = "trakex-shell-v60";
 const STATIC_ASSETS = [
   "./assets/icon.svg?v=8",
   "./assets/icon-192.png?v=8",

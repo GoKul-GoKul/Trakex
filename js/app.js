@@ -20,10 +20,10 @@ import {
   signUpWithUsername,
   validatePassword,
   validateUsername
-} from "./auth.js?v=15";
+} from "./auth.js?v=58";
 
 import { createTrakexController } from "./trakex-ui.js?v=51";
-import { createTripexController } from "./tripex.js?v=51";
+import { createTripexController } from "./tripex.js?v=60";
 import { createAccountController } from "./account-ui.js?v=32";
 
 const THEME_STORAGE_KEY = "trakex_theme";
@@ -977,7 +977,7 @@ async function init() {
   applyTheme(savedTheme);
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js?v=57").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=60").catch(() => {});
   }
 
   if (isConfigured) {

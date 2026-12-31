@@ -304,9 +304,134 @@
 /* Trip Date-Range Picker Bar (replaces Month Strip on Tripex Detail & Charts) */
 .trip-date-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 7px;
+}
+
+.trip-add-day-btn {
+  flex-shrink: 0;
+  padding: 8px 11px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: background var(--duration-fast), color var(--duration-fast), border-style var(--duration-fast);
+}
+
+.trip-add-day-btn:hover:not(:disabled) {
+  background: var(--color-primary);
+  border-style: solid;
+  color: var(--color-text-on-primary);
+}
+
+.trip-add-day-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+/* Interactive Click-and-Drag Date Range Calendar */
+.drag-cal {
+  padding: 10px 10px 8px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-subtle);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.drag-cal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.drag-cal__nav {
+  width: 30px;
+  height: 30px;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.drag-cal__month {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.drag-cal__weekdays,
+.drag-cal__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.drag-cal__weekdays span {
+  text-align: center;
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: var(--color-text-muted);
+  padding: 2px 0 4px;
+}
+
+.drag-cal__grid {
+  touch-action: none;
+}
+
+.drag-cal__day {
+  height: 34px;
+  border: none;
+  border-radius: 9px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: background 90ms, color 90ms;
+}
+
+.drag-cal__day:hover:not(:disabled) {
+  background: var(--color-primary-soft);
+}
+
+.drag-cal__day.is-in-range {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  border-radius: 6px;
+}
+
+.drag-cal__day.is-range-start,
+.drag-cal__day.is-range-end {
+  background: var(--color-primary);
+  color: var(--color-text-on-primary);
+  border-radius: 9px;
+}
+
+.drag-cal__day:disabled {
+  background: transparent;
+  color: var(--color-text-muted);
+  opacity: 0.34;
+  cursor: not-allowed;
+}
+
+.drag-cal__blank {
+  height: 34px;
+}
+
+.drag-cal__hint {
+  margin: 7px 0 0;
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
 }
 
 .trip-date-pill {

@@ -1,6 +1,6 @@
 // Tripex Group Trips Controller
 // Supports registered app users + typed guest names (linkable to app users later!) + Search.
-import { getClient } from "./auth.js?v=15";
+import { getClient } from "./auth.js?v=58";
 import {
   addFriend,
   buildTripUpiPayLink,
@@ -56,6 +56,7 @@ export function createTripexController() {
   const btnEditTrip = document.getElementById("btn-edit-trip");
   const tripPeriodBar = document.getElementById("trip-period-bar");
   const tripCalBtn = document.getElementById("btn-trip-calendar");
+  const btnTripAddDay = document.getElementById("btn-trip-add-day");
   const tripDateLabel = document.getElementById("trip-date-label");
   const btnTripResetRange = document.getElementById("btn-trip-reset-range");
 
@@ -117,6 +118,10 @@ export function createTripexController() {
   const tripCalErr = document.getElementById("trip-cal-error");
   const tripCalStart = document.getElementById("trip-cal-start");
   const tripCalEnd = document.getElementById("trip-cal-end");
+  const btnDragCalPrev = document.getElementById("btn-drag-cal-prev");
+  const btnDragCalNext = document.getElementById("btn-drag-cal-next");
+  const dragCalMonthLabel = document.getElementById("drag-cal-month-label");
+  const dragCalGrid = document.getElementById("drag-cal-grid");
 
   // iOS UPI App Picker / Desktop QR Modal
   const modalUpiApps = document.getElementById("modal-upi-apps");
@@ -1119,6 +1124,162 @@ export function createTripexController() {
 
   btnTripOpenDetail.addEventListener("click", () => showSubScreen("detail"));
 
+  function addDaysISO(isoDate, days) {
+    const [y, m, d] = String(isoDate).split("-").map(Number);
+    const dt = new Date(y, m - 1, d + days);
+    return toISODate(dt);
+  }
+
+  // Interactive click-and-drag calendar state
+  let dragCalYear = new Date().getFullYear();
+  let dragCalMonth = new Date().getMonth();
+  let isDraggingRange = false;
+  let dragAnchorDate = null;
+
+  function renderDragCalendar() {
+    if (!dragCalGrid) return;
+    const tripObj = tripSnapshot?.trip || trips.find((t) => t.id === activeTripId) || null;
+    const minD = tripObj?.start_date || "";
+    const maxD = tripObj?.end_date || "";
+    const selStart = tripCalStart.value || "";
+    const selEnd = tripCalEnd.value || selStart;
+    const lo = selStart && selEnd && selStart <= selEnd ? selStart : selEnd;
+    const hi = selStart && selEnd && selStart <= selEnd ? selEnd : selStart;
+
+    const firstOfMonth = new Date(dragCalYear, dragCalMonth, 1);
+    const daysInMonth = new Date(dragCalYear, dragCalMonth + 1, 0).getDate();
+    const startWeekday = firstOfMonth.getDay();
+
+    if (dragCalMonthLabel) {
+      dragCalMonthLabel.textContent = firstOfMonth.toLocaleDateString("en-IN", {
+        month: "long",
+        year: "numeric"
+      });
+    }
+
+    let html = "";
+    for (let i = 0; i < startWeekday; i += 1) {
+      html += `<span class="drag-cal__blank" aria-hidden="true"></span>`;
+    }
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const iso = `${dragCalYear}-${String(dragCalMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      const outOfBounds = Boolean((minD && iso < minD) || (maxD && iso > maxD));
+      const isStart = Boolean(lo && iso === lo);
+      const isEnd = Boolean(hi && iso === hi);
+      const inRange = Boolean(lo && hi && iso >= lo && iso <= hi);
+      const cls = [
+        "drag-cal__day",
+        inRange ? "is-in-range" : "",
+        isStart ? "is-range-start" : "",
+        isEnd ? "is-range-end" : ""
+      ].filter(Boolean).join(" ");
+      html += `<button type="button" class="${cls}" data-cal-iso="${iso}" ${outOfBounds ? "disabled" : ""}>${day}</button>`;
+    }
+    dragCalGrid.innerHTML = html;
+  }
+
+  function applyDraggedDate(iso) {
+    if (!dragAnchorDate || !iso) return;
+    if (iso >= dragAnchorDate) {
+      tripCalStart.value = dragAnchorDate;
+      tripCalEnd.value = iso;
+    } else {
+      tripCalStart.value = iso;
+      tripCalEnd.value = dragAnchorDate;
+    }
+    renderDragCalendar();
+  }
+
+  if (dragCalGrid) {
+    dragCalGrid.addEventListener("pointerdown", (e) => {
+      const btn = e.target.closest("[data-cal-iso]:not(:disabled)");
+      if (!btn) return;
+      e.preventDefault();
+      isDraggingRange = true;
+      dragAnchorDate = btn.dataset.calIso;
+      tripCalStart.value = dragAnchorDate;
+      tripCalEnd.value = dragAnchorDate;
+      renderDragCalendar();
+    });
+
+    dragCalGrid.addEventListener("pointermove", (e) => {
+      if (!isDraggingRange) return;
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const btn = el?.closest?.("[data-cal-iso]:not(:disabled)");
+      if (btn?.dataset?.calIso) {
+        applyDraggedDate(btn.dataset.calIso);
+      }
+    });
+
+    document.addEventListener("pointerup", () => {
+      isDraggingRange = false;
+    });
+  }
+
+  if (btnDragCalPrev) {
+    btnDragCalPrev.addEventListener("click", () => {
+      dragCalMonth -= 1;
+      if (dragCalMonth < 0) {
+        dragCalMonth = 11;
+        dragCalYear -= 1;
+      }
+      renderDragCalendar();
+    });
+  }
+
+  if (btnDragCalNext) {
+    btnDragCalNext.addEventListener("click", () => {
+      dragCalMonth += 1;
+      if (dragCalMonth > 11) {
+        dragCalMonth = 0;
+        dragCalYear += 1;
+      }
+      renderDragCalendar();
+    });
+  }
+
+  tripCalStart.addEventListener("change", () => {
+    if (tripCalStart.value) {
+      const [y, m] = tripCalStart.value.split("-").map(Number);
+      dragCalYear = y;
+      dragCalMonth = m - 1;
+    }
+    renderDragCalendar();
+  });
+
+  tripCalEnd.addEventListener("change", renderDragCalendar);
+
+  // Quick "+ Add Day" button — extends trip end_date by 1 day (owner & members)
+  if (btnTripAddDay) {
+    btnTripAddDay.addEventListener("click", async () => {
+      const tripObj = tripSnapshot?.trip || trips.find((t) => t.id === activeTripId);
+      if (!activeTripId || !tripObj) return;
+      const baseEnd = tripObj.end_date || tripObj.start_date || toISODate(new Date());
+      const nextEnd = addDaysISO(baseEnd, 1);
+
+      btnTripAddDay.disabled = true;
+      btnTripAddDay.textContent = "Adding...";
+      setNotice(tripexNotice, "");
+      try {
+        const client = await getClient();
+        const { error } = await client
+          .from("trips")
+          .update({ end_date: nextEnd })
+          .eq("id", activeTripId);
+        if (error) throw error;
+        applyFullTripBounds({ start_date: tripObj.start_date, end_date: nextEnd });
+        renderTripDateLabel();
+        await loadTripSnapshot();
+        setNotice(tripexNotice, `Trip extended to ${formatDisplayDate(nextEnd)}.`, "success");
+      } catch (err) {
+        setNotice(tripexNotice, err?.message || "Could not add a day to this trip.", "error");
+      } finally {
+        btnTripAddDay.disabled = false;
+        btnTripAddDay.textContent = "+ Add Day";
+      }
+    });
+  }
+
   tripCalBtn.addEventListener("click", () => {
     setNotice(tripCalErr, "");
     const tripObj = tripSnapshot?.trip;
@@ -1136,6 +1297,11 @@ export function createTripexController() {
     }
     if (tripObj?.start_date) tripCalEnd.min = tripObj.start_date;
     else tripCalEnd.removeAttribute("min");
+    const focusIso = startDate || tripObj?.start_date || toISODate(new Date());
+    const [fy, fm] = focusIso.split("-").map(Number);
+    dragCalYear = fy;
+    dragCalMonth = fm - 1;
+    renderDragCalendar();
     modalTripCal.hidden = false;
   });
 
@@ -1185,7 +1351,8 @@ export function createTripexController() {
 
     const name = inputTripName.value.trim();
     const sDate = inputTripStart.value;
-    const eDate = inputTripEnd.value || null;
+    // No end date entered -> treat as a 1-day trip (end_date = start_date)
+    const eDate = inputTripEnd.value || sDate;
     if (currentUserId) pendingMemberIds.add(currentUserId);
     const memberIds = Array.from(pendingMemberIds);
 
@@ -1236,6 +1403,10 @@ export function createTripexController() {
 
   btnDeleteTrip.addEventListener("click", async () => {
     if (!editingTripId) return;
+    if (!tripSnapshot?.trip?.is_creator) {
+      setNotice(tripModalErr, "Only the trip owner who created this trip can delete it.", "error");
+      return;
+    }
     if (!confirmDeleteTrip) {
       confirmDeleteTrip = true;
       btnDeleteTrip.textContent = "Confirm delete?";
@@ -1244,7 +1415,11 @@ export function createTripexController() {
     btnDeleteTrip.disabled = true;
     try {
       const client = await getClient();
-      const { error } = await client.from("trips").delete().eq("id", editingTripId);
+      const { error } = await client
+        .from("trips")
+        .delete()
+        .eq("id", editingTripId)
+        .eq("created_by", currentUserId);
       if (error) throw error;
       modalTrip.hidden = true;
       activeTripId = null;
