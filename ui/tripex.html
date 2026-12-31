@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
   <style>
     .main-area {
       flex: 1; min-height: 0; overflow: hidden;
@@ -123,9 +123,10 @@
         </span>
         Trakex
       </a>
+      <span class="hi-top" id="hi-greeting">Hi</span>
       <div class="hdr-actions">
-        <a class="icon-circle" href="./account.html" title="My Account" aria-label="My Account">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+        <a class="account-av-btn" href="./account.html" title="My Account" aria-label="My Account">
+          <span class="account-av-inner" data-account-initial>U</span>
         </a>
         <a class="icon-circle" href="#" id="btn-signout" title="Sign out" aria-label="Sign out">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
@@ -197,7 +198,7 @@
     import { addFriend, fetchMyFriends, searchUserForFriend } from "../js/accounts.js?v=32";
     import { getClient } from "../js/auth.js?v=58";
     import { formatDisplayDate, formatINR, toISODate } from "../js/trakex.js?v=65";
-    import { escapeHtml, hydrateTopbar, requireAuth, setNotice, showToast } from "./shared.js?v=68";
+    import { escapeHtml, hydrateTopbar, requireAuth, setNotice, showToast } from "./shared.js?v=69";
 
     const AVATAR_COLORS = ["#0B0D10", "#FF5C38", "#7C3AED", "#0EA5E9", "#059669", "#E11D48", "#F59E0B"];
     const ACCENTS = ["var(--prism)", "var(--coral)", "#059669", "#0EA5E9", "#7C3AED"];

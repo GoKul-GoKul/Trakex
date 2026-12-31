@@ -58,13 +58,18 @@ export async function getDisplayNameForUser(user) {
   }
 }
 
-export async function hydrateTopbar(session, { showGreeting = false } = {}) {
+export async function hydrateTopbar(session) {
   const name = await getDisplayNameForUser(session?.user);
   const greetingEl = document.getElementById("hi-greeting");
   const signoutBtn = document.getElementById("btn-signout");
+  const initial = (String(name || "U").trim()[0] || "U").toUpperCase();
 
-  if (showGreeting && greetingEl) {
-    greetingEl.textContent = `Hi ${name}`;
+  document.querySelectorAll("[data-account-initial]").forEach((el) => {
+    el.textContent = initial;
+  });
+
+  if (greetingEl) {
+    greetingEl.textContent = "Hi";
   }
   if (signoutBtn) {
     signoutBtn.addEventListener("click", async (e) => {
@@ -170,62 +175,116 @@ export function setCardLimit(cardId, limit) {
   } catch {}
 }
 
-// Multi-select capsule category filter bar + trailing "All categories" dropdown
-export function renderMultiCatBar(container, allCategories, selectedSet, { extraChips = [] } = {}) {
+// Shared compact multi-section filter bar: quick capsule chips + sleek chevron-down popover menu
+export function renderFilterBar(container, { quickChips = [], sections = [], activeCount = 0 } = {}) {
   if (!container) return;
-  const cats = Array.from(new Set((allCategories || []).map((c) => String(c || "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
-  // Drop any stale selections no longer present
-  for (const s of Array.from(selectedSet)) {
-    if (!cats.includes(s) && !extraChips.some((x) => x.value === s)) {
-      selectedSet.delete(s);
-    }
-  }
-  const allActive = selectedSet.size === 0;
-  const quickCats = cats.slice(0, 6);
+  const wasOpen = container.querySelector(".filter-dd-menu")?.classList.contains("open") || false;
+  const allActive = activeCount === 0;
+
   const chipHtml = [
-    `<button type="button" class="fchip ${allActive ? "active" : ""}" data-mcat="__ALL__">All${allActive ? "" : ` (${selectedSet.size})`}</button>`,
-    ...extraChips.map((x) => `<button type="button" class="fchip ${selectedSet.has(x.value) ? "active" : ""}" data-mcat="${escapeHtml(x.value)}">${escapeHtml(x.label)}</button>`),
-    ...quickCats.map((name) => `<button type="button" class="fchip ${selectedSet.has(name) ? "active" : ""}" data-mcat="${escapeHtml(name)}">${escapeHtml(name)}</button>`)
+    `<button type="button" class="fchip ${allActive ? "active" : ""}" data-filter-clear="1">All${allActive ? "" : ` (${activeCount})`}</button>`,
+    ...quickChips.map((chip) => `<button type="button" class="fchip ${chip.active ? "active" : ""}" data-fgroup="${escapeHtml(chip.group)}" data-fval="${escapeHtml(chip.value)}">${escapeHtml(chip.label)}</button>`)
   ].join("");
 
-  const optionsHtml = [
-    `<option value="">All categories (${cats.length})</option>`,
-    ...cats.map((name) => `<option value="${escapeHtml(name)}">${selectedSet.has(name) ? "✓ " : ""}${escapeHtml(name)}</option>`)
-  ].join("");
+  const hasMenu = sections.some((s) => Array.isArray(s.items) && s.items.length > 0);
+  const menuHtml = hasMenu ? `
+    <div class="filter-dd-wrap">
+      <button type="button" class="filter-dd-btn ${wasOpen ? "is-open" : ""} ${activeCount > 0 ? "has-active" : ""}" data-fdd-toggle aria-label="Open filters" title="Filters" aria-expanded="${wasOpen ? "true" : "false"}">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        ${activeCount > 0 ? `<span class="filter-dd-dot">${activeCount}</span>` : ""}
+      </button>
+      <div class="filter-dd-menu ${wasOpen ? "open" : ""}" role="menu">
+        ${sections.filter((s) => s.items?.length).map((s) => `
+          <div class="fdd-sec">
+            <div class="fdd-lbl">${escapeHtml(s.label)}</div>
+            ${s.items.map((it) => `
+              <button type="button" class="fdd-item ${it.active ? "active" : ""}" data-fgroup="${escapeHtml(s.group)}" data-fval="${escapeHtml(it.value)}">
+                <span>${escapeHtml(it.label)}</span>
+                <span class="fdd-check">${it.active ? "✓" : ""}</span>
+              </button>
+            `).join("")}
+          </div>
+        `).join("")}
+        ${activeCount > 0 ? `<button type="button" class="fdd-clear" data-filter-clear="1">Clear filters</button>` : ""}
+      </div>
+    </div>
+  ` : "";
 
-  container.innerHTML = `
-    <div class="filter-chips" data-mcat-chips>${chipHtml}</div>
-    ${cats.length ? `<select class="cat-all-select" data-mcat-select aria-label="Select category filter">${optionsHtml}</select>` : ""}
-  `;
+  container.innerHTML = `<div class="filter-chips">${chipHtml}</div>${menuHtml}`;
+}
+
+export function bindFilterBar(container, { onToggle, onClear }) {
+  if (!container) return;
+  container.addEventListener("click", (e) => {
+    const toggleBtn = e.target.closest("[data-fdd-toggle]");
+    if (toggleBtn) {
+      e.stopPropagation();
+      const menu = container.querySelector(".filter-dd-menu");
+      const open = menu.classList.toggle("open");
+      toggleBtn.classList.toggle("is-open", open);
+      toggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      return;
+    }
+    const clearBtn = e.target.closest("[data-filter-clear]");
+    if (clearBtn) {
+      e.stopPropagation();
+      onClear?.();
+      return;
+    }
+    const item = e.target.closest("[data-fgroup]");
+    if (item) {
+      e.stopPropagation();
+      onToggle?.(item.dataset.fgroup, item.dataset.fval);
+    }
+  });
+  document.addEventListener("click", (e) => {
+    if (!container.contains(e.target)) {
+      const menu = container.querySelector(".filter-dd-menu");
+      const btn = container.querySelector("[data-fdd-toggle]");
+      menu?.classList.remove("open");
+      btn?.classList.remove("is-open");
+      btn?.setAttribute("aria-expanded", "false");
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      const menu = container.querySelector(".filter-dd-menu");
+      const btn = container.querySelector("[data-fdd-toggle]");
+      menu?.classList.remove("open");
+      btn?.classList.remove("is-open");
+      btn?.setAttribute("aria-expanded", "false");
+    }
+  });
+}
+
+// Legacy alias kept for compatibility
+export function renderMultiCatBar(container, allCategories, selectedSet, { extraChips = [] } = {}) {
+  const cats = Array.from(new Set((allCategories || []).map((c) => String(c || "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+  for (const s of Array.from(selectedSet)) {
+    if (!cats.includes(s) && !extraChips.some((x) => x.value === s)) selectedSet.delete(s);
+  }
+  const quickChips = [
+    ...extraChips.map((x) => ({ group: "cat", value: x.value, label: x.label, active: selectedSet.has(x.value) })),
+    ...cats.slice(0, 6).map((name) => ({ group: "cat", value: name, label: name, active: selectedSet.has(name) }))
+  ];
+  renderFilterBar(container, {
+    quickChips,
+    sections: cats.length ? [{ label: "Categories", group: "cat", items: cats.map((name) => ({ value: name, label: name, active: selectedSet.has(name) })) }] : [],
+    activeCount: selectedSet.size
+  });
 }
 
 export function bindMultiCatBar(container, selectedSet, onChange) {
-  if (!container) return;
-  container.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-mcat]");
-    if (!btn) return;
-    const val = btn.dataset.mcat;
-    if (val === "__ALL__") {
+  bindFilterBar(container, {
+    onToggle: (_group, val) => {
+      if (selectedSet.has(val)) selectedSet.delete(val);
+      else selectedSet.add(val);
+      onChange();
+    },
+    onClear: () => {
       selectedSet.clear();
-    } else if (selectedSet.has(val)) {
-      selectedSet.delete(val);
-    } else {
-      selectedSet.add(val);
+      onChange();
     }
-    onChange();
-  });
-  container.addEventListener("change", (e) => {
-    const sel = e.target.closest("[data-mcat-select]");
-    if (!sel) return;
-    const val = sel.value;
-    if (!val) {
-      selectedSet.clear();
-    } else if (selectedSet.has(val)) {
-      selectedSet.delete(val);
-    } else {
-      selectedSet.add(val);
-    }
-    onChange();
   });
 }
 

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
   <style>
     .trip-banner {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -63,29 +63,39 @@
     #view-charts { overflow-y: auto; padding-bottom: 120px; gap: 10px; scrollbar-width: none; }
     #view-charts::-webkit-scrollbar { display: none; }
     .flip-face.burn-face { background: var(--ink) !important; color: #fff !important; border-color: var(--ink) !important; min-height: 174px; justify-content: flex-start; gap: 10px; border-radius: 24px; padding: 15px; }
-    .td-bars { display: flex; align-items: flex-end; gap: 8px; height: 96px; padding-top: 8px; }
-    .td-bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
-    .td-bar-fill { width: 100%; max-width: 34px; border-radius: 8px 8px 4px 4px; background: var(--prism); transition: height 0.25s ease; }
-    .td-bar-lbl { font-size: 9.5px; font-weight: 700; color: var(--ink-3); white-space: nowrap; }
-    .td-bar-val { font-size: 9px; font-weight: 800; color: var(--ink-2); white-space: nowrap; }
-    .card { background: var(--paper); border: 1px solid var(--line); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
-    .card h3 { font-size: 14px; font-weight: 800; }
-    .pie-layout { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 10px; align-items: center; }
-    .pie-wrap svg { width: 116px; height: auto; display: block; }
-    .legend-row { display: flex; align-items: center; gap: 6px; font-size: 11px; }
-    .legend-swatch { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-    .legend-info { flex: 1; min-width: 0; }
-    .legend-top { display: flex; justify-content: space-between; gap: 4px; }
+    .card {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 22px;
+      padding: 15px; display: flex; flex-direction: column; gap: 11px; flex-shrink: 0;
+      box-shadow: 0 6px 20px rgba(11,13,16,0.035);
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .card-head h3 { font-size: 14px; font-weight: 800; letter-spacing: -0.02em; }
+    .pie-layout { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 12px; align-items: center; }
+    .donut-wrap { position: relative; width: 116px; height: 116px; }
+    .donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+    .donut-center b { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .donut-center span { font-size: 9px; color: var(--ink-3); font-weight: 700; }
+    .legend { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    .lg-row { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+    .lg-dot { width: 8.5px; height: 8.5px; border-radius: 50%; flex-shrink: 0; }
+    .lg-name { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lg-val { font-weight: 800; font-variant-numeric: tabular-nums; }
+    .lg-pct { font-size: 9.5px; color: var(--ink-3); width: 26px; text-align: right; }
     .mb-row { display: flex; flex-direction: column; gap: 4px; }
     .mb-top { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; }
-    .mb-track { height: 8px; border-radius: 999px; background: var(--sand); position: relative; }
-    .mb-fill { height: 100%; border-radius: 999px; background: var(--prism); }
-    .fair-line { position: absolute; top: -3px; bottom: -3px; width: 0; border-left: 2px dashed var(--ink); opacity: 0.65; }
-    .settle-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 10px 11px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); font-size: 12px; }
-    .s-btn { border: none; border-radius: 999px; padding: 6px 11px; font-family: inherit; font-size: 11px; font-weight: 800; cursor: pointer; background: var(--ink); color: #fff; }
+    .mb-track { height: 8px; border-radius: 999px; background: var(--sand); position: relative; overflow: visible; }
+    .mb-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .fair-line { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--coral); border-radius: 2px; }
+    .settle-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; border-radius: 15px; background: var(--bg); border: 1px solid var(--line); }
+    .settle-row.paid { background: var(--credit-bg); border-color: rgba(5,150,105,0.24); }
+    .settle-row .sr-info { min-width: 0; flex: 1; }
+    .settle-row .sr-info b { font-size: 12.5px; display: block; color: var(--ink); }
+    .settle-row .sr-info span { font-size: 10.5px; color: var(--ink-3); font-weight: 600; }
+    .settle-row.paid .sr-info span { color: var(--credit); }
+    .s-btn { border: none; border-radius: 999px; padding: 8px 13px; font-family: inherit; font-size: 11px; font-weight: 700; cursor: pointer; background: var(--ink); color: #fff; white-space: nowrap; }
     .s-btn.ok { background: var(--credit); }
     .s-btn.no { background: var(--debit-bg); color: var(--debit); }
-    .s-pill { font-size: 10.5px; font-weight: 800; padding: 4px 9px; border-radius: 999px; background: var(--sand); color: var(--ink-2); }
+    .s-pill { font-size: 10.5px; font-weight: 800; padding: 6px 10px; border-radius: 999px; background: var(--sand); color: var(--ink-2); white-space: nowrap; }
     .s-pill.paid { background: var(--credit-bg); color: var(--credit); }
     .split-tgl { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 13px; background: var(--sand); }
     .split-tgl button { border: none; background: transparent; color: var(--ink-2); border-radius: 9px; padding: 7px; font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
@@ -128,9 +138,10 @@
         </a>
         <a class="brand" href="./core.html" style="font-size:18px">Trakex</a>
       </div>
+      <span class="hi-top" id="hi-greeting">Hi</span>
       <div class="hdr-actions">
-        <a class="icon-circle" href="./account.html" aria-label="My Account">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+        <a class="account-av-btn" href="./account.html" title="My Account" aria-label="My Account">
+          <span class="account-av-inner" data-account-initial>U</span>
         </a>
         <a class="icon-circle" href="#" id="btn-signout" title="Sign out" aria-label="Sign out">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
@@ -181,44 +192,74 @@
       </section>
 
       <section class="view" id="view-charts">
-        <!-- Flippable 1: Category Weight (Treemap) <-> Donut Pie -->
+        <!-- 1. Flippable Pie Chart (FRONT) <-> Category Weight Treemap (BACK) -->
         <div class="flip-shell" onclick="this.classList.toggle('is-flipped')">
           <div class="flip-inner">
             <div class="flip-face card">
+              <div class="card-head"><h3>By Category</h3><span class="flip-hint">Flip: Weight &#8635;</span></div>
+              <div class="pie-layout">
+                <div class="donut-wrap">
+                  <svg id="trip-donut-svg" width="116" height="116" viewBox="0 0 116 116"></svg>
+                  <div class="donut-center"><b id="trip-donut-total">₹0</b><span>Total</span></div>
+                </div>
+                <div class="legend" id="trip-donut-legend"></div>
+              </div>
+            </div>
+            <div class="flip-face flip-back card">
               <div class="card-head"><h3>Category Weight</h3><span class="flip-hint">Flip: Pie chart &#8635;</span></div>
               <div class="treemap" id="trip-treemap"></div>
             </div>
-            <div class="flip-face flip-back card">
-              <div class="card-head"><h3>By Category</h3><span class="flip-hint">Weight &#8635;</span></div>
-              <div class="pie-layout"><div id="trip-pie" class="pie-wrap"></div><div id="trip-pie-legend"></div></div>
-            </div>
           </div>
         </div>
 
-        <!-- Flippable 2: Trip Summary <-> Cumulative Daily Burn Curve -->
+        <!-- 2. Flippable Trip Summary <-> Daily Trip Burn Curve -->
         <div class="flip-shell" onclick="this.classList.toggle('is-flipped')">
           <div class="flip-inner">
             <div class="flip-face summary-face">
-              <div class="card-head"><h3>Trip Summary</h3><span class="flip-hint">Flip: Burn curve &#8635;</span></div>
+              <div class="card-head">
+                <div>
+                  <h3>Trip Summary</h3>
+                  <span style="font-size:10.5px;color:var(--ink-2);font-weight:600">Avg counts spend days only</span>
+                </div>
+                <span class="flip-hint">Flip: Burn curve &#8635;</span>
+              </div>
               <div class="ins-3">
-                <div class="ipill"><span>Total</span><b id="sum-tot">₹0</b></div>
-                <div class="ipill"><span>Per Person</span><b id="sum-each">₹0</b></div>
+                <div class="ipill"><span>Avg / Spend Day</span><b id="sum-avg">₹0</b></div>
+                <div class="ipill"><span>Equal Share</span><b id="sum-each">₹0</b></div>
                 <div class="ipill"><span>Active Days</span><b id="sum-days">0</b></div>
               </div>
-              <span style="font-size:11px;color:var(--ink-2)" id="sum-note">Tap to inspect daily cumulative spend curve.</span>
+              <span style="font-size:11.5px;color:var(--ink-2);font-weight:600" id="sum-note">Add expenses to see trip insights.</span>
             </div>
             <div class="flip-face flip-back card burn-face">
-              <div class="card-head"><div><h3 style="color:#fff">Daily Burn Curve</h3><span style="font-size:10px;color:rgba(255,255,255,0.65)">Cumulative trip spend</span></div><span class="flip-hint">Summary &#8635;</span></div>
-              <svg id="trip-burn-svg" width="100%" height="88" viewBox="0 0 320 88" fill="none"></svg>
+              <div class="card-head">
+                <div><h3 style="color:#fff">Daily Trip Burn Curve</h3><span style="font-size:10px;color:rgba(255,255,255,0.65)">Cumulative trip spend</span></div>
+                <span class="flip-hint">Summary &#8635;</span>
+              </div>
+              <svg id="trip-burn-svg" width="100%" height="92" viewBox="0 0 320 92" fill="none"></svg>
+              <div style="display:flex;justify-content:space-between;font-size:10.5px;color:rgba(255,255,255,0.78)">
+                <span>Total: <b style="color:#fff" id="burn-tot">₹0</b></span>
+                <span style="color:#6EE7B7;font-weight:800" id="burn-days">0 spend days</span>
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="card"><h3>Daily Trip Spend</h3><div id="trip-bars"></div></div>
+        <!-- 3. Member Contributions (Revolution design) -->
         <div class="card">
-          <h3>Member Contributions &amp; Split</h3>
-          <div id="member-bars" style="display:flex;flex-direction:column;gap:8px"></div>
-          <div id="settle-list" style="display:flex;flex-direction:column;gap:6px;margin-top:4px"></div>
+          <div class="card-head">
+            <h3>Member Contributions</h3>
+            <span style="font-size:10px;font-weight:800;color:var(--coral)">| Fair share</span>
+          </div>
+          <div id="member-bars" style="display:flex;flex-direction:column;gap:9px"></div>
+        </div>
+
+        <!-- 4. Who Pays Whom (Revolution design) -->
+        <div class="card">
+          <div class="card-head">
+            <h3>Who Pays Whom</h3>
+            <span style="font-size:10px;color:var(--ink-3);font-weight:700">1-tap UPI</span>
+          </div>
+          <div id="settle-list" style="display:flex;flex-direction:column;gap:8px"></div>
         </div>
       </section>
     </main>
@@ -342,7 +383,7 @@
     import { addFriend, buildTripUpiPayLink, searchUserForFriend } from "../js/accounts.js?v=32";
     import { getClient } from "../js/auth.js?v=58";
     import { formatDisplayDate, formatINR, formatINRCompact, renderCategoryPie, renderDailyBars, toISODate } from "../js/trakex.js?v=65";
-    import { bindMultiCatBar, buildTreemapHtml, escapeHtml, getCategoryVisual, hydrateTopbar, renderMultiCatBar, requireAuth, setNotice, showToast } from "./shared.js?v=68";
+    import { bindFilterBar, buildDonutSvg, buildTreemapHtml, escapeHtml, getCategoryVisual, hydrateTopbar, renderFilterBar, requireAuth, setNotice, showToast } from "./shared.js?v=69";
 
     const tripId = new URLSearchParams(location.search).get("trip");
     if (!tripId) location.replace("./tripex.html");
@@ -355,6 +396,7 @@
     let editingTxId = null;
     let splitMode = "equal";
     let selectedCats = new Set();
+    let selectedUsers = new Set();
     let activeDayFilter = "";
     let customSplitsMap = new Map();
     let pendingMembers = new Set();
@@ -471,11 +513,28 @@
       yc.classList.toggle("owe", me.balance < -0.01);
       document.getElementById("det-bal").textContent = Math.abs(me.balance) < 0.01 ? "All settled" : me.balance > 0 ? `↑ Get back ${formatINR(me.balance)}` : `↓ Owe ${formatINR(Math.abs(me.balance))}`;
 
-      const usedCats = txs.map((t) => t.category_name || "Misc");
-      renderMultiCatBar(document.getElementById("trip-cat-bar"), usedCats, selectedCats);
+      const usedCats = Array.from(new Set(txs.map((t) => t.category_name || "Misc"))).sort((a, b) => a.localeCompare(b));
+      for (const c of Array.from(selectedCats)) if (!usedCats.includes(c)) selectedCats.delete(c);
+      const userOptions = members.map((m) => ({ value: m.member_id || m.id, label: m.id === userId ? "You" : (m.username || "Member") }));
+      for (const u of Array.from(selectedUsers)) if (!userOptions.some((o) => o.value === u)) selectedUsers.delete(u);
+
+      // Tripex: quick chips = trip user names; dropdown popover = Category + Trip Users
+      renderFilterBar(document.getElementById("trip-cat-bar"), {
+        quickChips: userOptions.map((u) => ({ group: "user", value: u.value, label: u.label, active: selectedUsers.has(u.value) })),
+        sections: [
+          { label: "Category", group: "cat", items: usedCats.map((name) => ({ value: name, label: name, active: selectedCats.has(name) })) },
+          { label: "Trip Users", group: "user", items: userOptions.map((u) => ({ value: u.value, label: u.label, active: selectedUsers.has(u.value) })) }
+        ],
+        activeCount: selectedCats.size + selectedUsers.size
+      });
       let shownTxs = txs;
       if (activeDayFilter) shownTxs = shownTxs.filter((t) => t.spent_date === activeDayFilter);
       if (selectedCats.size > 0) shownTxs = shownTxs.filter((t) => selectedCats.has(t.category_name || "Misc"));
+      if (selectedUsers.size > 0) shownTxs = shownTxs.filter((t) => {
+        const payer = members.find((m) => m.member_id === t.paid_by_member_id || m.id === t.paid_by);
+        const key = payer ? (payer.member_id || payer.id) : t.paid_by_member_id;
+        return selectedUsers.has(key);
+      });
 
       document.getElementById("sp-cnt").textContent = `(${shownTxs.length})`;
       document.getElementById("spend-list").innerHTML = shownTxs.length ? shownTxs.map((t) => {
@@ -501,25 +560,31 @@
         catAgg[n].v += Number(t.amount || 0);
       });
       const byCatRows = Object.entries(catAgg).map(([n, o]) => [n, o.v, o.c]).sort((a, b) => b[1] - a[1]);
-      const pieInput = byCatRows.map(([n, v, c]) => ({ category_name: n, category_color: c, debit: v, credit: 0, tx_count: 1 }));
-      document.getElementById("trip-treemap").innerHTML = buildTreemapHtml(byCatRows, tot);
-      renderCategoryPie(document.getElementById("trip-pie"), document.getElementById("trip-pie-legend"), pieInput, "debit");
+      const shownTot = shownTxs.reduce((s, t) => s + Number(t.amount || 0), 0);
+      document.getElementById("trip-donut-total").textContent = formatINRCompact(shownTot);
+      document.getElementById("trip-donut-svg").innerHTML = buildDonutSvg(byCatRows, shownTot, 116);
+      document.getElementById("trip-donut-legend").innerHTML = byCatRows.map(([c, v, col]) => `
+        <div class="lg-row"><span class="lg-dot" style="background:${col}"></span><span class="lg-name">${escapeHtml(c)}</span><span class="lg-val">${escapeHtml(formatINR(v))}</span><span class="lg-pct">${shownTot > 0 ? Math.round((v / shownTot) * 100) : 0}%</span></div>
+      `).join("") || `<div style="font-size:11px;color:var(--ink-3)">No data yet</div>`;
+      document.getElementById("trip-treemap").innerHTML = buildTreemapHtml(byCatRows, shownTot);
 
       const dMap = new Map();
       shownTxs.forEach((t) => dMap.set(t.spent_date, (dMap.get(t.spent_date) || 0) + Number(t.amount || 0)));
       const dayEntries = Array.from(dMap.entries()).sort(([a], [b]) => a.localeCompare(b));
-      const maxDayAmt = Math.max(1, ...dayEntries.map(([, v]) => v));
-      document.getElementById("trip-bars").innerHTML = dayEntries.length
-        ? `<div class="td-bars">${dayEntries.map(([iso, val]) => {
-            const h = Math.max(10, Math.round((val / maxDayAmt) * 62));
-            const lbl = formatDisplayDate(iso).replace(/\s+\d{4}$/, "");
-            return `<div class="td-bar-col"><span class="td-bar-val">${escapeHtml(formatINRCompact(val))}</span><div class="td-bar-fill" style="height:${h}px"></div><span class="td-bar-lbl">${escapeHtml(lbl)}</span></div>`;
-          }).join("")}</div>`
-        : `<div style="font-size:12px;color:var(--ink-3);text-align:center;padding:18px">No expenses yet</div>`;
+      const activeDays = dayEntries.length;
+      const avgPerDay = activeDays ? shownTot / activeDays : 0;
+      const eqShareDisplay = members.length ? shownTot / members.length : 0;
 
-      document.getElementById("sum-tot").textContent = formatINRCompact(tot);
-      document.getElementById("sum-each").textContent = formatINRCompact(members.length ? tot / members.length : 0);
-      document.getElementById("sum-days").textContent = String(dayEntries.length);
+      document.getElementById("sum-avg").textContent = formatINR(avgPerDay);
+      document.getElementById("sum-each").textContent = formatINR(eqShareDisplay);
+      document.getElementById("sum-days").textContent = String(activeDays);
+      const topCat = byCatRows[0]?.[0] || "—";
+      const topPct = shownTot > 0 && byCatRows[0] ? Math.round((byCatRows[0][1] / shownTot) * 100) : 0;
+      document.getElementById("sum-note").innerHTML = byCatRows.length
+        ? `Top spend: <b>${escapeHtml(topCat)}</b> (${topPct}% of total) across ${activeDays} spend ${activeDays === 1 ? "day" : "days"}.`
+        : "Add expenses to see trip insights.";
+      document.getElementById("burn-tot").textContent = formatINR(shownTot);
+      document.getElementById("burn-days").textContent = `${activeDays} spend ${activeDays === 1 ? "day" : "days"}`;
 
       let run = 0;
       const pts = dayEntries.map(([, v]) => { run += v; return run; });
@@ -548,8 +613,8 @@
       const fairPct = Math.min(100, (eqShare / maxVal) * 100).toFixed(1);
       document.getElementById("member-bars").innerHTML = ledger.map((m) => `
         <div class="mb-row">
-          <div class="mb-top"><span>${escapeHtml(m.username)} · ${escapeHtml(formatINR(m.paid))}</span><b style="color:${m.balance >= 0 ? "var(--credit)" : "var(--debit)"}">${m.balance >= 0 ? "+" : "−"}${escapeHtml(formatINR(Math.abs(m.balance)))}</b></div>
-          <div class="mb-track"><div class="mb-fill" style="width:${Math.min(100, (m.paid / maxVal) * 100).toFixed(1)}%"></div><span class="fair-line" style="left:${fairPct}%"></span></div>
+          <div class="mb-top"><span>${escapeHtml(m.id === userId ? `${m.username} (You)` : m.username)} · ${escapeHtml(formatINR(m.paid))}</span><b style="color:${m.balance >= 0 ? "var(--credit)" : "var(--debit)"}">${m.balance >= 0 ? "+" : "−"}${escapeHtml(formatINR(Math.abs(m.balance)))}</b></div>
+          <div class="mb-track"><div class="mb-fill" style="width:${Math.min(100, (m.paid / maxVal) * 100).toFixed(1)}%;background:${m.balance >= 0 ? "var(--ink)" : "var(--coral)"}"></div><span class="fair-line" style="left:${fairPct}%"></span></div>
         </div>`).join("");
 
       const debtors = ledger.filter((m) => m.balance < -0.01).map((m) => ({ ...m, rem: Math.abs(m.balance) }));
@@ -570,12 +635,13 @@
         const matches = rec && Math.abs(Number(rec.amount) - s.amount) < 0.01;
         const st = matches ? rec.status : "unpaid";
         const isPayer = s.from.id === userId, isRec = s.to.id === userId;
-        let act = `<span class="s-pill">${escapeHtml(formatINR(s.amount))} Not Paid</span>`;
-        if (st === "approved") act = `<span class="s-pill paid">Paid ${escapeHtml(formatINR(s.amount))}</span>`;
+        const statusTxt = st === "approved" ? "Settled via UPI" : st === "pending" ? `Pending approval · ${formatINR(s.amount)}` : `Pending · ${formatINR(s.amount)}`;
+        let act = `<span class="s-pill">${escapeHtml(formatINR(s.amount))}</span>`;
+        if (st === "approved") act = `<button type="button" class="s-btn ok" disabled>Paid ✓</button>`;
         else if (st === "pending" && isRec) act = `<button type="button" class="s-btn ok" data-approve="${escapeHtml(fk)}::${escapeHtml(tk)}">Approve</button><button type="button" class="s-btn no" data-reject="${escapeHtml(fk)}::${escapeHtml(tk)}">Not Received</button>`;
         else if (isPayer) act = `<button type="button" class="s-btn" data-pay-to="${escapeHtml(s.to.id || "")}" data-pay-name="${escapeHtml(s.to.username)}" data-pay-amt="${s.amount}" data-fk="${escapeHtml(fk)}" data-tk="${escapeHtml(tk)}">Pay ${escapeHtml(formatINR(s.amount))}</button>`;
-        return `<div class="settle-row"><span><b>${escapeHtml(s.from.username)}</b> pays <b>${escapeHtml(s.to.username)}</b></span><div style="display:flex;gap:5px">${act}</div></div>`;
-      }).join("") : `<div style="font-size:11.5px;color:var(--ink-3);text-align:center">Everyone is settled!</div>`;
+        return `<div class="settle-row ${st === "approved" ? "paid" : ""}"><div class="sr-info"><b>${escapeHtml(s.from.username)} &rarr; ${escapeHtml(s.to.username)}</b><span>${escapeHtml(statusTxt)}</span></div><div style="display:flex;gap:5px">${act}</div></div>`;
+      }).join("") : `<div style="font-size:11.5px;color:var(--ink-3);text-align:center;padding:8px 0">Everyone is settled!</div>`;
     }
 
     // Equal / Custom Split UI
@@ -871,7 +937,19 @@
       activeDayFilter = b.dataset.sday;
       renderAll();
     });
-    bindMultiCatBar(document.getElementById("trip-cat-bar"), selectedCats, renderAll);
+    bindFilterBar(document.getElementById("trip-cat-bar"), {
+      onToggle: (group, val) => {
+        const set = group === "user" ? selectedUsers : selectedCats;
+        if (set.has(val)) set.delete(val);
+        else set.add(val);
+        renderAll();
+      },
+      onClear: () => {
+        selectedCats.clear();
+        selectedUsers.clear();
+        renderAll();
+      }
+    });
 
     document.getElementById("btn-copy-upi").addEventListener("click", () => {
       navigator.clipboard?.writeText(currentUpiUrl).then(() => showToast("UPI link copied ✓"));

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
   <style>
     .acc-body { flex: 1; min-height: 0; overflow: hidden; padding: 4px 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 11px; position: relative; z-index: 3; }
     .hero-card { background: var(--ink); color: #fff; border-radius: 26px; padding: 17px 18px; display: flex; align-items: center; gap: 13px; flex-shrink: 0; box-shadow: 0 16px 34px rgba(11,13,16,0.14); }
@@ -184,7 +184,7 @@
     import { addFriend, createUserCard, deleteMyAccount, deleteUserCard, deleteUpi, fetchDecryptedUpi, fetchMyFriends, fetchUserCards, removeFriend, saveEncryptedUpi, searchUserForFriend, updateUserCard } from "../js/accounts.js?v=32";
     import { changeUserPassword, getClient, validatePassword } from "../js/auth.js?v=58";
     import { renderIndianBankOptionsHtml } from "../js/indian-banks.js";
-    import { assignRandomCardGradient, escapeHtml, getCardGradient, getCardLimit, hydrateTopbar, requireAuth, setCardLimit, setNotice, setupPasswordAutoHide, showToast } from "./shared.js?v=68";
+    import { assignRandomCardGradient, escapeHtml, getCardGradient, getCardLimit, hydrateTopbar, requireAuth, setCardLimit, setNotice, setupPasswordAutoHide, showToast } from "./shared.js?v=69";
 
     setupPasswordAutoHide();
     let userId = null, userEmail = "", upiVal = "", upiMasked = "", upiShown = false;

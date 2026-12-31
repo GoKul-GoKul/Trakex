@@ -11,15 +11,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
   <style>
-    .hi-sub {
-      padding: 0 20px 6px; margin-top: -6px;
-      font-size: 13px; font-weight: 700; color: var(--ink-2);
-      position: relative; z-index: 4; flex-shrink: 0;
-    }
-    .hi-sub b { color: var(--ink); font-weight: 800; }
-
     /* Bigger tactile Cycles button on Wallet Stack Card 2 */
     .w-cycles-btn {
       display: inline-flex; align-items: center; gap: 6px;
@@ -254,17 +247,16 @@
         </span>
         Trakex
       </a>
+      <span class="hi-top" id="hi-greeting">Hi</span>
       <div class="hdr-actions">
-        <a class="icon-circle" href="./account.html" title="My Account" aria-label="My Account">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+        <a class="account-av-btn" href="./account.html" title="My Account" aria-label="My Account">
+          <span class="account-av-inner" data-account-initial>U</span>
         </a>
         <a class="icon-circle" href="#" id="btn-signout" title="Sign out" aria-label="Sign out">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
         </a>
       </div>
     </header>
-
-    <div class="hi-sub" id="hi-greeting">Hi there</div>
 
     <!-- MONTH SELECTOR -->
     <div class="scrubber" id="period-bar">
@@ -516,17 +508,17 @@
       toISODate
     } from "../js/trakex.js?v=65";
     import {
-      bindMultiCatBar,
+      bindFilterBar,
       buildDonutSvg,
       buildTreemapHtml,
       escapeHtml,
       getCategoryVisual,
       hydrateTopbar,
-      renderMultiCatBar,
+      renderFilterBar,
       requireAuth,
       setNotice,
       showToast
-    } from "./shared.js?v=68";
+    } from "./shared.js?v=69";
 
     const ADD_NEW_CAT = "__ADD_NEW__";
     let activeMonthKey = getMonthKey(new Date());
@@ -540,6 +532,7 @@
     let deckIdx = 0;
     let loadSeq = 0;
     const selectedCats = new Set();
+    const selectedModes = new Set();
 
     const scrim = document.getElementById("scrim");
     function openModal(id) { closeModals(); scrim.classList.add("open"); document.getElementById("sheet-" + id).classList.add("open"); }
@@ -636,15 +629,35 @@
       document.getElementById("b-avg").textContent = formatINR(avg);
       document.getElementById("b-rate").textContent = `${rate}% saved`;
 
-      // Multi-select capsule category chips + dropdown
-      const usedCats = visibleTxs.map((t) => t.category_name || "Misc");
-      renderMultiCatBar(document.getElementById("core-cat-bar"), usedCats, selectedCats, {
-        extraChips: [{ value: "__INCOME__", label: "Income" }]
+      // Compact filter bar: quick chips + chevron-down popover (Categories & Payment Mode)
+      const usedCats = Array.from(new Set(visibleTxs.map((t) => t.category_name || "Misc"))).sort((a, b) => a.localeCompare(b));
+      for (const c of Array.from(selectedCats)) if (!usedCats.includes(c)) selectedCats.delete(c);
+      const pmItems = [
+        { value: "cash", label: "Cash", active: selectedModes.has("cash") },
+        { value: "upi", label: "UPI", active: selectedModes.has("upi") },
+        { value: "card", label: "Card", active: selectedModes.has("card") },
+        { value: "income", label: "Income", active: selectedModes.has("income") }
+      ];
+      renderFilterBar(document.getElementById("core-cat-bar"), {
+        quickChips: [
+          { group: "mode", value: "income", label: "Income", active: selectedModes.has("income") },
+          ...usedCats.slice(0, 6).map((name) => ({ group: "cat", value: name, label: name, active: selectedCats.has(name) }))
+        ],
+        sections: [
+          { label: "Category", group: "cat", items: usedCats.map((name) => ({ value: name, label: name, active: selectedCats.has(name) })) },
+          { label: "Payment Mode", group: "mode", items: pmItems }
+        ],
+        activeCount: selectedCats.size + selectedModes.size
       });
       let filtered = visibleTxs;
       if (selectedCats.size > 0) {
-        const wantInc = selectedCats.has("__INCOME__");
-        filtered = visibleTxs.filter((t) => selectedCats.has(t.category_name || "Misc") || (wantInc && t.type === "credit"));
+        filtered = filtered.filter((t) => selectedCats.has(t.category_name || "Misc"));
+      }
+      if (selectedModes.size > 0) {
+        filtered = filtered.filter((t) => {
+          if (t.type === "credit") return selectedModes.has("income");
+          return selectedModes.has(t.payment_type || "");
+        });
       }
       document.getElementById("b-cnt").textContent = filtered.length;
       document.getElementById("list-b").innerHTML = filtered.length ? filtered.map((t) => {
@@ -792,7 +805,19 @@
       else showToast("Pick a valid date range");
     });
 
-    bindMultiCatBar(document.getElementById("core-cat-bar"), selectedCats, renderAll);
+    bindFilterBar(document.getElementById("core-cat-bar"), {
+      onToggle: (group, val) => {
+        const set = group === "mode" ? selectedModes : selectedCats;
+        if (set.has(val)) set.delete(val);
+        else set.add(val);
+        renderAll();
+      },
+      onClear: () => {
+        selectedCats.clear();
+        selectedModes.clear();
+        renderAll();
+      }
+    });
 
     // Add / Edit Spend Sheet
     function populateCats(selectedIdVal = "") {

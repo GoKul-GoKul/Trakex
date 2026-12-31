@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
   <style>
     /* Period Scrubber (matches Revolution Daily Spends) */
     .scrubber {
@@ -189,9 +189,10 @@
         </a>
         <span style="font-size:17.5px;font-weight:800;letter-spacing:-0.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Credit Card Spends</span>
       </div>
+      <span class="hi-top" id="hi-greeting">Hi</span>
       <div class="hdr-actions">
-        <a class="icon-circle" href="./account.html" title="My Account" aria-label="My Account">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+        <a class="account-av-btn" href="./account.html" title="My Account" aria-label="My Account">
+          <span class="account-av-inner" data-account-initial>U</span>
         </a>
         <a class="icon-circle" href="#" id="btn-signout" title="Sign out" aria-label="Sign out">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
@@ -364,7 +365,7 @@
     import { getClient } from "../js/auth.js?v=58";
     import { formatDisplayDate, formatINR, formatINRCompact, toISODate } from "../js/trakex.js?v=65";
     import {
-      bindMultiCatBar,
+      bindFilterBar,
       buildDonutSvg,
       buildTreemapHtml,
       escapeHtml,
@@ -372,11 +373,11 @@
       getCardLimit,
       getCategoryVisual,
       hydrateTopbar,
-      renderMultiCatBar,
+      renderFilterBar,
       requireAuth,
       setNotice,
       showToast
-    } from "./shared.js?v=68";
+    } from "./shared.js?v=69";
 
     let cards = [];
     let cardCyclesMap = new Map();
@@ -508,8 +509,19 @@
       document.getElementById("bf-billed").textContent = formatINRCompact(billedAmt);
       document.getElementById("bf-unbilled").textContent = formatINRCompact(unbilledAmt);
 
-      const usedCats = allTxs.map((t) => t.category_name || "Misc");
-      renderMultiCatBar(document.getElementById("cc-cat-bar"), usedCats, selectedCats);
+      const usedCats = Array.from(new Set(allTxs.map((t) => t.category_name || "Misc"))).sort((a, b) => a.localeCompare(b));
+      for (const c of Array.from(selectedCats)) if (!usedCats.includes(c)) selectedCats.delete(c);
+      renderFilterBar(document.getElementById("cc-cat-bar"), {
+        quickChips: usedCats.slice(0, 6).map((name) => ({ group: "cat", value: name, label: name, active: selectedCats.has(name) })),
+        sections: [
+          { label: "Category", group: "cat", items: usedCats.map((name) => ({ value: name, label: name, active: selectedCats.has(name) })) },
+          { label: "Payment Mode", group: "bill", items: [
+            { value: "billed", label: "Billed Statement", active: billFilter === "billed" },
+            { value: "unbilled", label: "Unbilled Cycle", active: billFilter === "unbilled" }
+          ] }
+        ],
+        activeCount: selectedCats.size + (billFilter !== "all" ? 1 : 0)
+      });
 
       let rows = allTxs;
       if (billFilter === "billed") rows = rows.filter((t) => t._status === "billed");
@@ -695,7 +707,24 @@
       document.querySelectorAll("[data-bf]").forEach((x) => x.classList.toggle("active", x === b));
       renderSpends();
     }));
-    bindMultiCatBar(document.getElementById("cc-cat-bar"), selectedCats, renderSpends);
+    bindFilterBar(document.getElementById("cc-cat-bar"), {
+      onToggle: (group, val) => {
+        if (group === "bill") {
+          billFilter = billFilter === val ? "all" : val;
+          document.querySelectorAll("[data-bf]").forEach((x) => x.classList.toggle("active", x.dataset.bf === billFilter));
+        } else {
+          if (selectedCats.has(val)) selectedCats.delete(val);
+          else selectedCats.add(val);
+        }
+        renderSpends();
+      },
+      onClear: () => {
+        selectedCats.clear();
+        billFilter = "all";
+        document.querySelectorAll("[data-bf]").forEach((x) => x.classList.toggle("active", x.dataset.bf === "all"));
+        renderSpends();
+      }
+    });
 
     document.getElementById("cc-due-stack").addEventListener("click", async (e) => {
       const btn = e.target.closest("[data-pay-card]"); if (!btn) return;
