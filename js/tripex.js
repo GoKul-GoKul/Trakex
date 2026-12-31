@@ -17,7 +17,7 @@ import {
   renderCategoryPie,
   renderDailyBars,
   toISODate
-} from "./trakex.js?v=27";
+} from "./trakex.js?v=65";
 
 const ADD_NEW_CAT_VALUE = "__ADD_NEW_CATEGORY__";
 

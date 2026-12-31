@@ -18,7 +18,7 @@ import {
   renderDailyBars,
   toISODate,
   updateTransaction
-} from "./trakex.js?v=27";
+} from "./trakex.js?v=65";
 import { fetchUserCards } from "./accounts.js?v=32";
 
 const ADD_NEW_CAT_VALUE = "__ADD_NEW_CATEGORY__";
@@ -55,7 +55,19 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
   const totalDebitEl = document.getElementById("total-debit");
   const totalCcSpendsEl = document.getElementById("total-cc-spends");
   const btnOpenCcBills = document.getElementById("btn-open-cc-bills");
+  const spendsHeadingLabel = document.getElementById("spends-heading-label");
   const spendsCountEl = document.getElementById("spends-count");
+  const spendsSearchInput = document.getElementById("spends-search-input");
+  const btnSpendsFilter = document.getElementById("btn-spends-filter");
+  const spendsFilterLabel = document.getElementById("spends-filter-label");
+  const modalSpendsFilter = document.getElementById("modal-spends-filter");
+  const formSpendsFilter = document.getElementById("form-spends-filter");
+  const filterPayMode = document.getElementById("filter-pay-mode");
+  const filterCategory = document.getElementById("filter-category");
+  const filterMinAmt = document.getElementById("filter-min-amt");
+  const filterMaxAmt = document.getElementById("filter-max-amt");
+  const filterSort = document.getElementById("filter-sort");
+  const btnSpendsFilterReset = document.getElementById("btn-spends-filter-reset");
   const spendsListEl = document.getElementById("spends-list");
   const btnAddTx = document.getElementById("btn-add-tx");
 
@@ -124,12 +136,15 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
   const btnCancelCat = document.getElementById("btn-cancel-cat");
   const btnSaveCat = document.getElementById("btn-save-cat");
 
-  // Calendar Range Modal
+  // Year & Month Jump Grid Modal
   const modalCalendar = document.getElementById("modal-calendar");
-  const formCalendar = document.getElementById("form-calendar");
-  const calError = document.getElementById("cal-error");
-  const calStart = document.getElementById("cal-start");
-  const calEnd = document.getElementById("cal-end");
+  const btnYmPrevYear = document.getElementById("btn-ym-prev-year");
+  const btnYmNextYear = document.getElementById("btn-ym-next-year");
+  const btnYmYearPrev = document.getElementById("btn-ym-year-prev");
+  const btnYmYearCurr = document.getElementById("btn-ym-year-curr");
+  const btnYmYearNext = document.getElementById("btn-ym-year-next");
+  const ymMonthGrid = document.getElementById("ym-month-grid");
+  const btnYmToday = document.getElementById("btn-ym-today");
 
   // State
   const currentMonthKey = getMonthKey(new Date());
@@ -290,6 +305,158 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
     }
   }
 
+  let spendsSearchQuery = "";
+  let monthStripDidInitialScroll = false;
+  const spendsFilters = {
+    type: "all",
+    payMode: "all",
+    category: "all",
+    minAmt: "",
+    maxAmt: "",
+    sort: "newest"
+  };
+
+  function getActiveFilterCount() {
+    let count = 0;
+    if (spendsFilters.type !== "all") count += 1;
+    if (spendsFilters.payMode !== "all") count += 1;
+    if (spendsFilters.category !== "all") count += 1;
+    if (spendsFilters.minAmt !== "") count += 1;
+    if (spendsFilters.maxAmt !== "") count += 1;
+    if (spendsFilters.sort !== "newest") count += 1;
+    return count;
+  }
+
+  function updateFilterButtonUI() {
+    if (!btnSpendsFilter || !spendsFilterLabel) return;
+    const count = getActiveFilterCount();
+    btnSpendsFilter.classList.toggle("is-active", count > 0);
+    spendsFilterLabel.textContent = count > 0 ? `Filter (${count})` : "Filter";
+  }
+
+  function populateFilterCategorySelect() {
+    if (!filterCategory) return;
+    const prev = spendsFilters.category;
+    const names = Array.from(
+      new Set((categories || []).map((c) => c.name).filter(Boolean))
+    ).sort((a, b) => a.localeCompare(b));
+    filterCategory.innerHTML =
+      `<option value="all">All categories</option>` +
+      names.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+    filterCategory.value = names.includes(prev) ? prev : "all";
+  }
+
+  if (btnSpendsFilter && modalSpendsFilter) {
+    btnSpendsFilter.addEventListener("click", () => {
+      populateFilterCategorySelect();
+      const radio = modalSpendsFilter.querySelector(
+        `input[name="filterType"][value="${spendsFilters.type}"]`
+      );
+      if (radio) radio.checked = true;
+      filterPayMode.value = spendsFilters.payMode;
+      filterMinAmt.value = spendsFilters.minAmt;
+      filterMaxAmt.value = spendsFilters.maxAmt;
+      filterSort.value = spendsFilters.sort;
+      modalSpendsFilter.hidden = false;
+    });
+  }
+
+  if (formSpendsFilter) {
+    formSpendsFilter.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const checked = modalSpendsFilter.querySelector('input[name="filterType"]:checked');
+      spendsFilters.type = checked ? checked.value : "all";
+      spendsFilters.payMode = filterPayMode.value || "all";
+      spendsFilters.category = filterCategory.value || "all";
+      spendsFilters.minAmt = filterMinAmt.value.trim();
+      spendsFilters.maxAmt = filterMaxAmt.value.trim();
+      spendsFilters.sort = filterSort.value || "newest";
+      updateFilterButtonUI();
+      modalSpendsFilter.hidden = true;
+      renderSpends();
+    });
+  }
+
+  if (btnSpendsFilterReset) {
+    btnSpendsFilterReset.addEventListener("click", () => {
+      spendsFilters.type = "all";
+      spendsFilters.payMode = "all";
+      spendsFilters.category = "all";
+      spendsFilters.minAmt = "";
+      spendsFilters.maxAmt = "";
+      spendsFilters.sort = "newest";
+      const allRadio = modalSpendsFilter.querySelector('input[name="filterType"][value="all"]');
+      if (allRadio) allRadio.checked = true;
+      filterPayMode.value = "all";
+      filterCategory.value = "all";
+      filterMinAmt.value = "";
+      filterMaxAmt.value = "";
+      filterSort.value = "newest";
+      updateFilterButtonUI();
+      modalSpendsFilter.hidden = true;
+      renderSpends();
+    });
+  }
+
+  function formatMonthLong(mk) {
+    const [y, m] = String(mk || "").split("-").map(Number);
+    if (!y || !m) return "Latest Spends";
+    return new Date(y, m - 1, 1).toLocaleDateString("en-IN", {
+      month: "long",
+      year: "numeric"
+    });
+  }
+
+  // Desktop click-and-drag scrolling on the month strip (preserves clicks!)
+  if (monthStrip) {
+    let stripDown = false;
+    let stripStartX = 0;
+    let stripStartScroll = 0;
+    let stripMoved = false;
+
+    monthStrip.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      stripDown = true;
+      stripMoved = false;
+      stripStartX = e.clientX;
+      stripStartScroll = monthStrip.scrollLeft;
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!stripDown) return;
+      const dx = e.clientX - stripStartX;
+      if (!stripMoved && Math.abs(dx) > 5) {
+        stripMoved = true;
+        monthStrip.classList.add("is-dragging");
+      }
+      if (stripMoved) {
+        monthStrip.scrollLeft = stripStartScroll - dx;
+      }
+    });
+
+    window.addEventListener("pointerup", () => {
+      if (!stripDown) return;
+      stripDown = false;
+      monthStrip.classList.remove("is-dragging");
+      if (stripMoved) {
+        // Suppress the accidental click right after dragging
+        const preventClick = (ev) => {
+          ev.stopPropagation();
+          ev.preventDefault();
+        };
+        monthStrip.addEventListener("click", preventClick, { capture: true, once: true });
+        setTimeout(() => monthStrip.removeEventListener("click", preventClick, true), 50);
+      }
+    });
+  }
+
+  if (spendsSearchInput) {
+    spendsSearchInput.addEventListener("input", () => {
+      spendsSearchQuery = spendsSearchInput.value.trim().toLowerCase();
+      renderSpends();
+    });
+  }
+
   function renderMonthStrip() {
     const keys = buildMonthStripKeys(snapshot?.available_months || []);
     monthStrip.innerHTML = keys
@@ -322,10 +489,28 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
       rangeIndicator.hidden = true;
     }
 
-    // Keep the active month scrolled neatly into view
+    // Position the active month at the 3rd visible slot inside the 3-pill window
     const activeEl = monthStrip.querySelector(".month-pill.is-active");
     if (activeEl) {
-      activeEl.scrollIntoView({ behavior: "auto", inline: "center", block: "nearest" });
+      requestAnimationFrame(() => {
+        const pills = Array.from(monthStrip.querySelectorAll(".month-pill"));
+        const idx = pills.indexOf(activeEl);
+        if (!monthStripDidInitialScroll && idx >= 2) {
+          const anchor = pills[idx - 2];
+          monthStrip.scrollLeft = Math.max(0, anchor.offsetLeft - monthStrip.offsetLeft);
+          monthStripDidInitialScroll = true;
+        } else if (activeEl.offsetLeft < monthStrip.scrollLeft + monthStrip.offsetLeft) {
+          monthStrip.scrollLeft = Math.max(0, activeEl.offsetLeft - monthStrip.offsetLeft);
+        } else if (
+          activeEl.offsetLeft + activeEl.offsetWidth >
+          monthStrip.scrollLeft + monthStrip.offsetLeft + monthStrip.clientWidth
+        ) {
+          monthStrip.scrollLeft = Math.max(
+            0,
+            activeEl.offsetLeft + activeEl.offsetWidth - monthStrip.offsetLeft - monthStrip.clientWidth
+          );
+        }
+      });
     }
   }
 
@@ -335,9 +520,66 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
     totalCreditEl.textContent = formatINR(totals.credit);
     totalDebitEl.textContent = formatINR(totals.debit);
     totalCcSpendsEl.textContent = formatINR(totals.cc_spends || 0);
+    // Rename heading to the selected month name (or Filtered Spends on custom range)
+    if (spendsHeadingLabel) {
+      spendsHeadingLabel.textContent = customRange ? "Filtered Spends" : formatMonthLong(activeMonthKey);
+    }
+
     // Show ONLY cash-flow transactions (Income, Cash, UPI, Debit Card, Paid CC Bills).
     // Individual Credit Card swipes live strictly inside the CC Spends view.
-    const dailyTransactions = transactions.filter((t) => !t.is_credit_card);
+    let dailyTransactions = transactions.filter((t) => !t.is_credit_card);
+
+    // Apply structured filters (Type, Payment Mode, Category, Min/Max Amount)
+    if (spendsFilters.type !== "all") {
+      dailyTransactions = dailyTransactions.filter((t) => t.type === spendsFilters.type);
+    }
+    if (spendsFilters.payMode !== "all") {
+      dailyTransactions = dailyTransactions.filter((t) => t.payment_type === spendsFilters.payMode);
+    }
+    if (spendsFilters.category !== "all") {
+      dailyTransactions = dailyTransactions.filter((t) => t.category_name === spendsFilters.category);
+    }
+    if (spendsFilters.minAmt !== "") {
+      const minVal = Number(spendsFilters.minAmt);
+      if (Number.isFinite(minVal)) {
+        dailyTransactions = dailyTransactions.filter((t) => Number(t.amount || 0) >= minVal);
+      }
+    }
+    if (spendsFilters.maxAmt !== "") {
+      const maxVal = Number(spendsFilters.maxAmt);
+      if (Number.isFinite(maxVal)) {
+        dailyTransactions = dailyTransactions.filter((t) => Number(t.amount || 0) <= maxVal);
+      }
+    }
+
+    // Filter live by amount, description, or category
+    const q = spendsSearchQuery;
+    if (q) {
+      dailyTransactions = dailyTransactions.filter((t) => {
+        const desc = String(t.description || "").toLowerCase();
+        const cat = String(t.category_name || "").toLowerCase();
+        const rawAmt = String(Number(t.amount || 0));
+        const fmtAmt = formatINR(t.amount).toLowerCase().replace(/,/g, "");
+        const cleanQ = q.replace(/,/g, "").replace(/₹/g, "").trim();
+        return (
+          desc.includes(q) ||
+          cat.includes(q) ||
+          rawAmt.includes(cleanQ) ||
+          fmtAmt.includes(cleanQ)
+        );
+      });
+    }
+
+    // Apply sorting
+    if (spendsFilters.sort === "oldest") {
+      dailyTransactions = [...dailyTransactions].sort((a, b) =>
+        String(a.spent_date || "").localeCompare(String(b.spent_date || ""))
+      );
+    } else if (spendsFilters.sort === "highest") {
+      dailyTransactions = [...dailyTransactions].sort((a, b) => Number(b.amount || 0) - Number(a.amount || 0));
+    } else if (spendsFilters.sort === "lowest") {
+      dailyTransactions = [...dailyTransactions].sort((a, b) => Number(a.amount || 0) - Number(b.amount || 0));
+    }
 
     spendsCountEl.textContent =
       dailyTransactions.length > 0 ? `(${dailyTransactions.length})` : "";
@@ -347,13 +589,21 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
       selectedTxId = null;
     }
 
+    const hasFilters = Boolean(q || getActiveFilterCount() > 0);
     if (dailyTransactions.length === 0) {
-      spendsListEl.innerHTML = `
-        <div class="spends-empty">
-          <strong>No spends in this range</strong>
-          <span>Tap <b>+</b> below to add an Income or Expense entry.</span>
-        </div>
-      `;
+      spendsListEl.innerHTML = hasFilters
+        ? `
+          <div class="spends-empty">
+            <strong>No matching spends</strong>
+            <span>Try clearing your search or adjusting filters.</span>
+          </div>
+        `
+        : `
+          <div class="spends-empty">
+            <strong>No spends in this range</strong>
+            <span>Tap <b>+</b> below to add an Income or Expense entry.</span>
+          </div>
+        `;
       return;
     }
 
@@ -686,11 +936,52 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
     btnDeleteTx.textContent = "Delete";
   }
 
+  const MONTH_SHORT_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  let ymPickerYear = Number(currentMonthKey.slice(0, 4));
+
+  function renderYearMonthGrid() {
+    if (!ymMonthGrid) return;
+    btnYmYearPrev.textContent = String(ymPickerYear - 1);
+    btnYmYearCurr.textContent = String(ymPickerYear);
+    btnYmYearNext.textContent = String(ymPickerYear + 1);
+
+    const dataMonths = new Set(snapshot?.available_months || []);
+    ymMonthGrid.innerHTML = MONTH_SHORT_NAMES.map((label, idx) => {
+      const mk = `${ymPickerYear}-${String(idx + 1).padStart(2, "0")}`;
+      const isActive = !customRange && mk === activeMonthKey;
+      const isCurrent = mk === currentMonthKey;
+      const hasData = dataMonths.has(mk);
+      const cls = [
+        "ym-month-btn",
+        isActive ? "is-active" : "",
+        isCurrent ? "is-current" : "",
+        hasData ? "has-data" : ""
+      ].filter(Boolean).join(" ");
+      return `
+        <button type="button" class="${cls}" data-ym-key="${mk}">
+          <span>${label}</span>
+          <span class="ym-month-dot" aria-hidden="true"></span>
+        </button>
+      `;
+    }).join("");
+  }
+
   function openCalendarModal() {
-    showNotice(calError, "");
-    calStart.value = startDate;
-    calEnd.value = endDate;
+    const srcKey = activeMonthKey || currentMonthKey;
+    ymPickerYear = Number(srcKey.slice(0, 4)) || new Date().getFullYear();
+    renderYearMonthGrid();
     modalCalendar.hidden = false;
+  }
+
+  function jumpToMonth(mk) {
+    activeMonthKey = mk;
+    customRange = false;
+    const bounds = getMonthBoundsFromKey(mk);
+    startDate = bounds.startDate;
+    endDate = bounds.endDate;
+    selectedTxId = null;
+    modalCalendar.hidden = true;
+    refresh();
   }
 
   /* ------------------------------------------------------------------------
@@ -749,50 +1040,34 @@ export function createTrakexController({ onOpenTripex, onResetTripex } = {}) {
     refresh();
   });
 
-  // Calendar Presets
-  modalCalendar.querySelectorAll("[data-range-preset]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const today = new Date();
-      const preset = btn.dataset.rangePreset;
-      if (preset === "today") {
-        calStart.value = toISODate(today);
-        calEnd.value = toISODate(today);
-      } else if (preset === "7d") {
-        const s = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6);
-        calStart.value = toISODate(s);
-        calEnd.value = toISODate(today);
-      } else if (preset === "month") {
-        const b = getMonthBoundsFromKey(getMonthKey(today));
-        calStart.value = b.startDate;
-        calEnd.value = b.endDate;
-      } else if (preset === "last-month") {
-        const prev = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-        const b = getMonthBoundsFromKey(getMonthKey(prev));
-        calStart.value = b.startDate;
-        calEnd.value = b.endDate;
-      } else if (preset === "all") {
-        calStart.value = "2020-01-01";
-        calEnd.value = toISODate(new Date(today.getFullYear(), today.getMonth() + 1, 0));
-      }
-    });
+  // Year & Month Jump Grid events
+  btnYmPrevYear.addEventListener("click", () => {
+    ymPickerYear -= 1;
+    renderYearMonthGrid();
   });
 
-  formCalendar.addEventListener("submit", (e) => {
-    e.preventDefault();
-    showNotice(calError, "");
-    const s = calStart.value;
-    const en = calEnd.value;
-    if (!s || !en || s > en) {
-      showNotice(calError, "Start date must be on or before end date.", "error");
-      return;
-    }
-    startDate = s;
-    endDate = en;
-    customRange = true;
-    selectedTxId = null;
-    modalCalendar.hidden = true;
-    refresh();
+  btnYmNextYear.addEventListener("click", () => {
+    ymPickerYear += 1;
+    renderYearMonthGrid();
   });
+
+  btnYmYearPrev.addEventListener("click", () => {
+    ymPickerYear -= 1;
+    renderYearMonthGrid();
+  });
+
+  btnYmYearNext.addEventListener("click", () => {
+    ymPickerYear += 1;
+    renderYearMonthGrid();
+  });
+
+  ymMonthGrid.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-ym-key]");
+    if (!btn) return;
+    jumpToMonth(btn.dataset.ymKey);
+  });
+
+  btnYmToday.addEventListener("click", () => jumpToMonth(currentMonthKey));
 
   // Spend Card selection + reliable Double-Click / Double-Tap to Edit
   // (Updates .is-selected in place instead of replacing innerHTML so native

@@ -83,12 +83,11 @@ export function buildMonthStripKeys(availableMonths = []) {
   const now = new Date();
   const keys = new Set();
 
-  // Always show previous 2 months and current month (current month last)
-  for (let offset = -2; offset <= 0; offset += 1) {
+  // 12 previous months, current month, and 3 upcoming months (scrolled inside a 3-pill window)
+  for (let offset = -12; offset <= 3; offset += 1) {
     keys.add(getMonthKey(new Date(now.getFullYear(), now.getMonth() + offset, 1)));
   }
 
-  // Include all historical months that have data in the DB
   for (const mk of availableMonths) {
     if (/^\d{4}-\d{2}$/.test(mk)) keys.add(mk);
   }
