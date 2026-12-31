@@ -1,5 +1,5 @@
 # Trakex
-https://gokul-gokul.github.io/Trakex/
+https://gokulsivakumar23.github.io/Trakex/
 > *இயற்றலும் ஈட்டலுங் காத்தலும் காத்த வகுத்தலும் வல்ல தரசு*
 
 A responsive **Progressive Web App (PWA)** for tracking expenses across **mobile, tablet, and desktop**.
