@@ -10,6 +10,8 @@
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png?v=8" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://qsjuvcykrieufainibbc.supabase.co" crossorigin />
+  <link rel="modulepreload" href="https://esm.sh/@supabase/supabase-js@2" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css?v=13" />
   <style>
@@ -467,7 +469,7 @@
     import { addFriend, buildTripUpiPayLink, searchUserForFriend } from "../js/accounts.js?v=32";
     import { getClient } from "../js/auth.js?v=58";
     import { formatDisplayDate, formatINR, formatINRCompact, renderCategoryPie, renderDailyBars, toISODate } from "../js/trakex.js?v=65";
-    import { bindFilterBar, buildDonutSvg, buildTreemapHtml, escapeHtml, getCategoryVisual, hydrateTopbar, renderFilterBar, requireAuth, setNotice, showToast } from "./shared.js?v=73";
+    import { bindFilterBar, buildDonutSvg, buildTreemapHtml, escapeHtml, getCategoryVisual, hydrateTopbar, readCache, renderFilterBar, requireAuth, setNotice, showToast, writeCache } from "./shared.js?v=74";
 
     const tripId = new URLSearchParams(location.search).get("trip");
     if (!tripId) location.replace("./tripex.html");
@@ -527,23 +529,66 @@
     }
 
     async function loadTrip() {
+      const cacheKey = `trip_detail_${tripId}`;
+      const isFullRange = !startDate && !endDate;
+      if (isFullRange && !snap) {
+        const cached = readCache(cacheKey);
+        if (cached?.snap) {
+          snap = cached.snap;
+          settleRows = Array.isArray(cached.settleRows) ? cached.settleRows : [];
+          customSplitsMap = new Map(Object.entries(cached.splitsObj || {}));
+          renderAll();
+        }
+      }
       try {
         const client = await getClient();
-        const { data, error } = await client.rpc("get_trip_snapshot", {
+        const pStart = startDate || "2000-01-01";
+        const pEnd = endDate || "2099-12-31";
+        const splitsObj = {};
+
+        // Prefer single batched RPC (migration 13); gracefully fall back to parallel 3-call fetch
+        const bundleRes = await client.rpc("get_trip_detail_bundle", {
           p_trip_id: tripId,
-          p_start_date: startDate || "2000-01-01",
-          p_end_date: endDate || "2099-12-31"
+          p_start_date: pStart,
+          p_end_date: pEnd
         });
-        if (error) throw error;
-        snap = data;
-        await loadSplitsForTrip();
-        try {
-          const sr = await client.rpc("list_trip_settlements", { p_trip_id: tripId });
-          settleRows = Array.isArray(sr.data) ? sr.data : [];
-        } catch { settleRows = []; }
+
+        if (!bundleRes.error && bundleRes.data?.snapshot) {
+          snap = bundleRes.data.snapshot;
+          const rawSplits = Array.isArray(bundleRes.data.splits) ? bundleRes.data.splits : [];
+          for (const r of rawSplits) {
+            const eid = String(r.expense_id);
+            const mid = String(r.member_id);
+            if (!splitsObj[eid]) splitsObj[eid] = {};
+            splitsObj[eid][mid] = Number(r.amount || 0);
+          }
+          settleRows = Array.isArray(bundleRes.data.settlements) ? bundleRes.data.settlements : [];
+        } else {
+          const [snapRes, splitsRes, settleRes] = await Promise.all([
+            client.rpc("get_trip_snapshot", { p_trip_id: tripId, p_start_date: pStart, p_end_date: pEnd }),
+            client.from("trip_expense_splits").select("expense_id, member_id, amount").eq("trip_id", tripId),
+            client.rpc("list_trip_settlements", { p_trip_id: tripId })
+          ]);
+          if (snapRes.error) throw snapRes.error;
+          snap = snapRes.data;
+          if (!splitsRes.error && Array.isArray(splitsRes.data)) {
+            for (const r of splitsRes.data) {
+              const eid = String(r.expense_id);
+              const mid = String(r.member_id);
+              if (!splitsObj[eid]) splitsObj[eid] = {};
+              splitsObj[eid][mid] = Number(r.amount || 0);
+            }
+          }
+          settleRows = !settleRes.error && Array.isArray(settleRes.data) ? settleRes.data : [];
+        }
+
+        customSplitsMap = new Map(Object.entries(splitsObj));
+        if (isFullRange) {
+          writeCache(cacheKey, { snap, settleRows, splitsObj });
+        }
         renderAll();
       } catch (err) {
-        setNotice(notice, err?.message || "Could not load trip.", "error");
+        if (!snap) setNotice(notice, err?.message || "Could not load trip.", "error");
       }
     }
 

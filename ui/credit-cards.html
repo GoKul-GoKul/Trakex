@@ -12,6 +12,8 @@
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png?v=8" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://qsjuvcykrieufainibbc.supabase.co" crossorigin />
+  <link rel="modulepreload" href="https://esm.sh/@supabase/supabase-js@2" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css?v=13" />
   <style>
@@ -378,7 +380,7 @@
       requireAuth,
       setNotice,
       showToast
-    } from "./shared.js?v=73";
+    } from "./shared.js?v=74";
 
     let cards = [];
     let cardCyclesMap = new Map();
@@ -631,13 +633,24 @@
 
     async function loadAllCardCycles() {
       const client = await getClient();
-      cardCyclesMap = new Map();
-      await Promise.all(cards.map(async (c) => {
-        try {
-          const { data } = await client.rpc("get_cc_card_cycles", { p_card_id: c.id });
-          cardCyclesMap.set(c.id, Array.isArray(data) ? data : (data?.cycles || []));
-        } catch { cardCyclesMap.set(c.id, []); }
-      }));
+      const nextMap = new Map();
+      // Prefer single batched RPC (migration 13); gracefully fall back to per-card RPCs
+      const batchRes = await client.rpc("get_all_cc_cycles");
+      if (!batchRes.error && Array.isArray(batchRes.data)) {
+        batchRes.data.forEach((entry) => {
+          if (entry?.card?.id) {
+            nextMap.set(entry.card.id, Array.isArray(entry.cycles) ? entry.cycles : []);
+          }
+        });
+      } else {
+        await Promise.all(cards.map(async (c) => {
+          try {
+            const { data } = await client.rpc("get_cc_card_cycles", { p_card_id: c.id });
+            nextMap.set(c.id, Array.isArray(data) ? data : (data?.cycles || []));
+          } catch { nextMap.set(c.id, []); }
+        }));
+      }
+      cardCyclesMap = nextMap;
       renderCarousel();
       renderDueStack();
       renderSpends();

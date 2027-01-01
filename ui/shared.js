@@ -45,6 +45,8 @@ export function setNotice(el, message, type = "info") {
 
 // Lightweight stale-while-revalidate cache (instant 0ms render on repeat visits)
 const SWR_PREFIX = "trakex_swr_v1_";
+const NAME_CACHE_PREFIX = "trakex_dispname_v1_";
+
 export function readCache(key) {
   try {
     const raw = localStorage.getItem(SWR_PREFIX + key);
@@ -57,6 +59,41 @@ export function writeCache(key, value) {
   try {
     localStorage.setItem(SWR_PREFIX + key, JSON.stringify(value));
   } catch {}
+}
+export function invalidateCache(prefix) {
+  try {
+    const full = SWR_PREFIX + prefix;
+    for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(full)) localStorage.removeItem(k);
+    }
+  } catch {}
+}
+export function clearUserCache() {
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(SWR_PREFIX)) localStorage.removeItem(k);
+    }
+    for (let i = sessionStorage.length - 1; i >= 0; i -= 1) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith(NAME_CACHE_PREFIX)) sessionStorage.removeItem(k);
+    }
+  } catch {}
+}
+export function setCachedDisplayName(userId, name) {
+  if (!userId || !name) return;
+  try {
+    sessionStorage.setItem(NAME_CACHE_PREFIX + userId, String(name).trim());
+  } catch {}
+}
+function getCachedDisplayName(userId) {
+  if (!userId) return "";
+  try {
+    return sessionStorage.getItem(NAME_CACHE_PREFIX + userId) || "";
+  } catch {
+    return "";
+  }
 }
 
 export async function requireAuth() {
@@ -72,6 +109,8 @@ export async function requireAuth() {
 
 export async function getDisplayNameForUser(user) {
   if (!user) return "User";
+  const cached = getCachedDisplayName(user.id);
+  if (cached) return cached;
   try {
     const client = await getClient();
     const { data } = await client
@@ -81,23 +120,22 @@ export async function getDisplayNameForUser(user) {
       .maybeSingle();
     const full = (data?.full_name || "").trim();
     const uname = (data?.username || "").trim();
-    return full || uname || user.user_metadata?.username || user.email?.split("@")[0] || "User";
+    const resolved = full || uname || user.user_metadata?.username || user.email?.split("@")[0] || "User";
+    setCachedDisplayName(user.id, resolved);
+    return resolved;
   } catch {
     return user.user_metadata?.username || user.email?.split("@")[0] || "User";
   }
 }
 
 export async function hydrateTopbar(session) {
-  const name = await getDisplayNameForUser(session?.user);
+  const user = session?.user;
   const signoutBtn = document.getElementById("btn-signout");
-  const initial = (String(name || "U").trim()[0] || "U").toUpperCase();
-
-  document.querySelectorAll("[data-account-initial]").forEach((el) => {
-    el.textContent = initial;
-  });
-  if (signoutBtn) {
+  if (signoutBtn && !signoutBtn.dataset.boundSignout) {
+    signoutBtn.dataset.boundSignout = "1";
     signoutBtn.addEventListener("click", async (e) => {
       e.preventDefault();
+      clearUserCache();
       try {
         await signOutUser();
       } catch {
@@ -106,6 +144,26 @@ export async function hydrateTopbar(session) {
       window.location.href = "./index.html";
     });
   }
+
+  const greetingEl = document.getElementById("hi-greeting");
+  const initialEls = document.querySelectorAll("[data-account-initial]");
+  if (!greetingEl && !initialEls.length) {
+    return getCachedDisplayName(user?.id) || user?.user_metadata?.username || "User";
+  }
+
+  // Paint immediately from sessionStorage cache if available
+  const cached = getCachedDisplayName(user?.id);
+  const paintName = (n) => {
+    const initial = (String(n || "U").trim()[0] || "U").toUpperCase();
+    if (greetingEl) greetingEl.textContent = `Hi ${n}`;
+    initialEls.forEach((el) => { el.textContent = initial; });
+  };
+  if (cached) {
+    paintName(cached);
+    return cached;
+  }
+  const name = await getDisplayNameForUser(user);
+  paintName(name);
   return name;
 }
 

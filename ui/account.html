@@ -10,6 +10,8 @@
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png?v=8" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://qsjuvcykrieufainibbc.supabase.co" crossorigin />
+  <link rel="modulepreload" href="https://esm.sh/@supabase/supabase-js@2" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css?v=9" />
   <style>
@@ -186,7 +188,7 @@
     import { addFriend, createUserCard, deleteMyAccount, deleteUserCard, deleteUpi, fetchDecryptedUpi, fetchMyFriends, fetchUserCards, removeFriend, saveEncryptedUpi, searchUserForFriend, updateUserCard } from "../js/accounts.js?v=32";
     import { changeUserPassword, getClient, validatePassword } from "../js/auth.js?v=58";
     import { renderIndianBankOptionsHtml } from "../js/indian-banks.js";
-    import { assignRandomCardGradient, escapeHtml, getCardGradient, getCardLimit, hydrateTopbar, requireAuth, setCardLimit, setNotice, setupPasswordAutoHide, showToast } from "./shared.js?v=69";
+    import { assignRandomCardGradient, escapeHtml, getCardGradient, getCardLimit, hydrateTopbar, requireAuth, setCachedDisplayName, setCardLimit, setNotice, setupPasswordAutoHide, showToast } from "./shared.js?v=74";
 
     setupPasswordAutoHide();
     let userId = null, userEmail = "", upiVal = "", upiMasked = "", upiShown = false;
@@ -210,6 +212,7 @@
       if (!data) return;
       userEmail = data.email || "";
       const disp = (data.full_name || "").trim() || data.username || "User";
+      setCachedDisplayName(userId, disp);
       document.getElementById("hero-av").textContent = disp[0].toUpperCase();
       document.getElementById("hero-name").textContent = disp;
       document.getElementById("hero-username").textContent = `@${data.username || "user"}`;
