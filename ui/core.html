@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://qsjuvcykrieufainibbc.supabase.co" crossorigin />
   <link rel="modulepreload" href="https://esm.sh/@supabase/supabase-js@2" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=13" />
+  <link rel="stylesheet" href="./styles.css?v=14" />
   <style>
     /* Bigger tactile Cycles button on Wallet Stack Card 2 */
     .w-cycles-btn {
@@ -479,10 +479,6 @@
           <div class="u-field"><label for="tx-date">Date</label><div class="u-row"><input id="tx-date" type="date" required /></div></div>
           <div class="u-field"><label for="tx-cat">Category</label><div class="u-row"><select id="tx-cat" required></select></div></div>
         </div>
-        <div class="u-field hidden" id="new-cat-row">
-          <label for="new-cat-inp">New Category (auto-color)</label>
-          <div class="u-row"><input id="new-cat-inp" type="text" maxlength="40" placeholder="e.g. Fitness" /><button type="button" class="u-act" id="btn-add-cat">Add</button></div>
-        </div>
         <div class="u-field" id="pm-row"><label>Payment Mode</label><div class="chips" style="margin-top:4px">
           <button type="button" class="chip" data-pm="cash">Cash</button>
           <button type="button" class="chip active" data-pm="upi">UPI</button>
@@ -533,7 +529,6 @@
       formatINRCompact,
       getMonthBoundsFromKey,
       getMonthKey,
-      getOrCreateCategory,
       toISODate
     } from "../js/trakex.js?v=65";
     import {
@@ -541,6 +536,8 @@
       buildDonutSvg,
       buildTreemapHtml,
       escapeHtml,
+      attachSearchableSelect,
+      filterCategoriesForType,
       getCategoryVisual,
       hydrateTopbar,
       readCache,
@@ -549,9 +546,7 @@
       setNotice,
       showToast,
       writeCache
-    } from "./shared.js?v=77";
-
-    const ADD_NEW_CAT = "__ADD_NEW__";
+    } from "./shared.js?v=84";
     let activeMonthKey = getMonthKey(new Date());
     let customRange = null; // { start, end }
     let snapshot = null;
@@ -677,6 +672,13 @@
         snapshot = snap;
         txs = Array.isArray(snap?.transactions) ? snap.transactions : [];
         categories = Array.isArray(snap?.categories) ? snap.categories : [];
+        if (!categories.some((c) => c?.transaction_type)) {
+          try {
+            const client = await getClient();
+            const catRes = await client.rpc("list_categories_by_type");
+            if (!catRes.error && Array.isArray(catRes.data) && catRes.data.length) categories = catRes.data;
+          } catch {}
+        }
         writeCache(cacheKey, snap);
         renderScrubber();
         renderAll();
@@ -985,8 +987,11 @@
     // Add / Edit Spend Sheet
     function populateCats(selectedIdVal = "") {
       const sel = document.getElementById("tx-cat");
-      sel.innerHTML = categories.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("") + `<option value="${ADD_NEW_CAT}">+ Add new…</option>`;
-      if (selectedIdVal) sel.value = selectedIdVal;
+      const list = filterCategoriesForType(categories, txType);
+      sel.innerHTML = list.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("");
+      if (selectedIdVal && list.some((c) => c.id === selectedIdVal)) sel.value = selectedIdVal;
+      else if (list.length) sel.value = list[0].id;
+      attachSearchableSelect(sel).refresh();
     }
     function populateCards(selectedVal = "") {
       const sel = document.getElementById("tx-card");
@@ -1004,6 +1009,7 @@
       document.getElementById("tb-cre").classList.toggle("active", isCr);
       document.getElementById("pm-row").classList.toggle("hidden", isCr);
       document.getElementById("card-pick-row").classList.toggle("hidden", isCr || txPm !== "card");
+      populateCats(document.getElementById("tx-cat").value);
     }
     function pickPm(pm) {
       txPm = pm;
@@ -1019,10 +1025,9 @@
       document.getElementById("tx-amt").value = t ? Number(t.amount).toFixed(2) : "";
       document.getElementById("tx-desc").value = t ? t.description : "";
       document.getElementById("tx-date").value = t ? t.spent_date : toISODate(new Date());
+      setTxType(t?.type || "debit");
       populateCats(t?.category_id || "");
       populateCards(t?.card_id || "");
-      document.getElementById("new-cat-row").classList.add("hidden");
-      setTxType(t?.type || "debit");
       pickPm(t?.payment_type || "upi");
       openModal("tx");
     }
@@ -1031,20 +1036,6 @@
     document.getElementById("tb-deb").addEventListener("click", () => setTxType("debit"));
     document.getElementById("tb-cre").addEventListener("click", () => setTxType("credit"));
     document.querySelectorAll("[data-pm]").forEach((b) => b.addEventListener("click", () => pickPm(b.dataset.pm)));
-    document.getElementById("tx-cat").addEventListener("change", (e) => {
-      document.getElementById("new-cat-row").classList.toggle("hidden", e.target.value !== ADD_NEW_CAT);
-    });
-    document.getElementById("btn-add-cat").addEventListener("click", async () => {
-      const name = document.getElementById("new-cat-inp").value.trim(); if (!name) return;
-      try {
-        const created = await getOrCreateCategory(name);
-        categories.push(created);
-        populateCats(created.id);
-        document.getElementById("new-cat-inp").value = "";
-        document.getElementById("new-cat-row").classList.add("hidden");
-        showToast(`Added “${created.name}”`);
-      } catch (err) { showToast(err?.message || "Could not add category"); }
-    });
     document.getElementById("list-b").addEventListener("click", (e) => {
       const row = e.target.closest("[data-tx-id]"); if (!row) return;
       const id = row.dataset.txId, now = Date.now();
@@ -1071,7 +1062,6 @@
         payment_type: txType === "credit" ? "upi" : txPm,
         card_id: txType === "credit" || txPm !== "card" ? null : (document.getElementById("tx-card").value || null)
       };
-      if (payload.category_id === ADD_NEW_CAT) return setNotice(errEl, "Add the new category first.", "error");
       try {
         const client = await getClient();
         if (editingId) { const { error } = await client.from("transactions").update(payload).eq("id", editingId); if (error) throw error; showToast("Updated ✓"); }

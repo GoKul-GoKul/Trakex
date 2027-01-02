@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Noto+Sans+Tamil:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=9" />
+  <link rel="stylesheet" href="./styles.css?v=14" />
   <style>
     .hero { padding: 14px 22px 6px; position: relative; z-index: 3; }
     .hero h1 { font-size: clamp(38px, 11vw, 46px); font-weight: 800; line-height: 0.96; letter-spacing: -0.045em; }
@@ -207,7 +207,7 @@
     <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title">
       <div class="grabber"></div>
       <div class="sh-head">
-        <h2 id="sh-title">Unlock vault</h2>
+        <h2 id="sh-title">Unlock Account</h2>
         <button class="sh-close" type="button" id="btn-close-sheet" aria-label="Close">&times;</button>
       </div>
 
@@ -244,7 +244,7 @@
           </div>
         </div>
 
-        <button class="btn-primary" type="submit" id="btn-signin">Unlock Trakex &rarr;</button>
+        <button class="btn-primary" type="submit" id="btn-signin">Let&rsquo;s Go &rarr;</button>
       </form>
 
       <!-- Sign up (2-step keyboard-safe) -->
@@ -283,7 +283,7 @@
           </div>
           <div style="display:grid;grid-template-columns:auto 1fr;gap:8px">
             <button class="btn-soft" type="button" id="btn-step1" style="width:auto;padding:0 18px">&larr;</button>
-            <button class="btn-primary prism" type="submit" id="btn-signup">Create Vault &rarr;</button>
+            <button class="btn-primary prism" type="submit" id="btn-signup">Join Trakex &rarr;</button>
           </div>
         </div>
       </form>
@@ -301,7 +301,7 @@
       validateUsername
     } from "../js/auth.js?v=58";
 
-    import { setupInstallButton } from "./shared.js?v=77";
+    import { setupInstallButton } from "./shared.js?v=84";
     window.__TRAKEX_VERSION__ = "2.0.0";
     setupInstallButton(document.getElementById("btn-install-app"));
 
@@ -382,7 +382,7 @@
       document.getElementById("seg-up").classList.toggle("active", up);
       document.getElementById("f-in").classList.toggle("hidden", up);
       document.getElementById("f-up").classList.toggle("hidden", !up);
-      document.getElementById("sh-title").textContent = up ? "Create account" : "Unlock vault";
+      document.getElementById("sh-title").textContent = up ? "Create Account" : "Unlock Account";
       if (up) showStep(1);
     }
     function showStep(n) {
@@ -473,7 +473,7 @@
       const password = document.getElementById("in-p").value;
       if (!identifier || !password) return showErr("Enter your username/email and password.");
       const btn = document.getElementById("btn-signin");
-      btn.disabled = true; btn.textContent = "Unlocking…";
+      btn.disabled = true; btn.textContent = "Signing in…";
       try {
         const res = await signInWithIdentifier(identifier, password);
         if (res?.user) {
@@ -486,7 +486,7 @@
         window.location.href = "./core.html";
       } catch (err) {
         showErr(err?.message || "Invalid credentials.");
-      } finally { btn.disabled = false; btn.textContent = "Unlock Trakex →"; }
+      } finally { btn.disabled = false; btn.textContent = "Let’s Go →"; }
     });
 
     document.getElementById("f-up").addEventListener("submit", async (e) => {
@@ -501,7 +501,7 @@
       const pErr = validatePassword(password); if (pErr) return showErr(pErr);
       if (password !== confirm) return showErr("Passwords do not match.");
       const btn = document.getElementById("btn-signup");
-      btn.disabled = true; btn.textContent = "Creating…";
+      btn.disabled = true; btn.textContent = "Creating account…";
       try {
         const res = await signUpWithUsername({ username, email, password });
         setRememberedUser({ email, username, displayName: username });
@@ -509,7 +509,7 @@
         else { showErr("Account created! Verify your email to sign in."); setAuth("in"); }
       } catch (err) {
         showErr(err?.message || "Could not create account.");
-      } finally { btn.disabled = false; btn.textContent = "Create Vault →"; }
+      } finally { btn.disabled = false; btn.textContent = "Join Trakex →"; }
     });
 
     // Already signed in? Go straight to Daily Spends

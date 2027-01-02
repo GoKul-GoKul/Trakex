@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://qsjuvcykrieufainibbc.supabase.co" crossorigin />
   <link rel="modulepreload" href="https://esm.sh/@supabase/supabase-js@2" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=13" />
+  <link rel="stylesheet" href="./styles.css?v=14" />
   <style>
     /* Period Scrubber (matches Revolution Daily Spends) */
     .scrubber {
@@ -375,6 +375,8 @@
       buildDonutSvg,
       buildTreemapHtml,
       escapeHtml,
+      attachSearchableSelect,
+      filterCategoriesForType,
       getCardGradient,
       getCardLimit,
       getCategoryVisual,
@@ -383,7 +385,7 @@
       requireAuth,
       setNotice,
       showToast
-    } from "./shared.js?v=77";
+    } from "./shared.js?v=84";
 
     let cards = [];
     let cardCyclesMap = new Map();
@@ -671,8 +673,10 @@
       document.getElementById("cctx-date").value = tx?.spent_date || toISODate(new Date());
       document.getElementById("cctx-card").innerHTML = cards.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.card_name)} (${escapeHtml(c.bank_name)})</option>`).join("");
       document.getElementById("cctx-card").value = tx?.card_id || activeCardId || cards[0].id;
-      document.getElementById("cctx-cat").innerHTML = categories.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("");
-      if (tx?.category_id) document.getElementById("cctx-cat").value = tx.category_id;
+      const expCats = filterCategoriesForType(categories, "expense");
+      document.getElementById("cctx-cat").innerHTML = expCats.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("");
+      if (tx?.category_id && expCats.some((c) => c.id === tx.category_id)) document.getElementById("cctx-cat").value = tx.category_id;
+      attachSearchableSelect(document.getElementById("cctx-cat")).refresh();
       openSheet("cc-tx");
     }
 
@@ -810,11 +814,11 @@
         const client = await getClient();
         const [cList, catRes] = await Promise.all([
           fetchUserCards().catch(() => []),
-          client.from("categories").select("id,name,color").order("name")
+          client.rpc("list_categories_by_type", { p_transaction_type: "expense" })
         ]);
         cards = (Array.isArray(cList) ? cList : []).filter((c) => c.card_type === "credit");
         activeCardId = cards[0]?.id || null;
-        categories = catRes.data || [];
+        if (!catRes.error && Array.isArray(catRes.data)) { categories = catRes.data; } else { const fb = await client.from("categories").select("id,name,color,sort_order").order("sort_order").order("name"); categories = fb.data || []; }
         await loadAllCardCycles();
       } catch (err) { setNotice(document.getElementById("cc-notice"), err?.message || "Failed to load credit cards.", "error"); }
     })();

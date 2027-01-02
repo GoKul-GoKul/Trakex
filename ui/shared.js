@@ -373,36 +373,234 @@ export function bindMultiCatBar(container, selectedSet, onChange) {
   });
 }
 
+const INCOME_NAME_HINTS = new Set([
+  "salary", "bonus", "income", "freelance", "business",
+  "investments", "investment", "dividends", "dividend",
+  "interest", "refunds", "refund", "cashback",
+  "rental income", "gifts received", "allowance", "tripex settlement",
+  "commission & tips", "reimbursement", "asset sale / resell",
+  "pension / stipend", "money repaid", "lottery & rewards"
+]);
+
+export function inferCategoryType(cat) {
+  const explicit = String(cat?.transaction_type || "").toLowerCase();
+  if (explicit === "income" || explicit === "expense") return explicit;
+  return INCOME_NAME_HINTS.has(String(cat?.name || "").trim().toLowerCase()) ? "income" : "expense";
+}
+
+export function filterCategoriesForType(categories, type = "expense") {
+  const want = type === "credit" || type === "income" ? "income" : "expense";
+  const hasExplicit = (categories || []).some((c) => c?.transaction_type === "income" || c?.transaction_type === "expense");
+  const filtered = (categories || []).filter((c) => {
+    const nm = String(c?.name || "").trim().toLowerCase();
+    if (!hasExplicit && (nm === "misc" || nm === "miscellaneous")) return true;
+    return inferCategoryType(c) === want;
+  });
+  // Deduplicate by lower(name) so duplicate Misc rows (income vs expense) never both appear
+  const seen = new Set();
+  const deduped = filtered.filter((c) => {
+    const key = String(c?.name || "").trim().toLowerCase();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return deduped.sort((a, b) => {
+    const aMisc = ["misc", "miscellaneous"].includes(String(a?.name || "").trim().toLowerCase()) ? 1 : 0;
+    const bMisc = ["misc", "miscellaneous"].includes(String(b?.name || "").trim().toLowerCase()) ? 1 : 0;
+    if (aMisc !== bMisc) return aMisc - bMisc;
+    const so = Number(a?.sort_order ?? 50) - Number(b?.sort_order ?? 50);
+    if (so !== 0) return so;
+    return String(a?.name || "").localeCompare(String(b?.name || ""));
+  });
+}
+
+export function attachSearchableSelect(selectEl, { placeholder = "Search category…" } = {}) {
+  if (!selectEl) return { refresh: () => {} };
+  if (selectEl.__catCombo) return selectEl.__catCombo;
+
+  const wrap = document.createElement("div");
+  wrap.className = "cat-combo";
+  const inp = document.createElement("input");
+  inp.type = "text";
+  inp.className = "cat-combo-inp";
+  inp.placeholder = placeholder;
+  inp.autocomplete = "off";
+  inp.setAttribute("role", "combobox");
+  inp.setAttribute("aria-autocomplete", "list");
+  inp.setAttribute("aria-expanded", "false");
+
+  const listEl = document.createElement("div");
+  listEl.className = "cat-combo-list hidden";
+  listEl.setAttribute("role", "listbox");
+
+  selectEl.style.display = "none";
+  selectEl.parentNode.insertBefore(wrap, selectEl);
+  wrap.appendChild(inp);
+  wrap.appendChild(listEl);
+  wrap.appendChild(selectEl);
+
+  const getSelectedText = () => {
+    const opt = selectEl.options[selectEl.selectedIndex];
+    return opt ? opt.textContent : "";
+  };
+
+  function renderOptions(query = "") {
+    const q = String(query || "").trim().toLowerCase();
+    const opts = Array.from(selectEl.options).filter((o) => !q || o.textContent.toLowerCase().includes(q));
+    if (!opts.length) {
+      listEl.innerHTML = `<div class="cat-combo-empty">No matching categories</div>`;
+      return;
+    }
+    listEl.innerHTML = opts.map((o) => {
+      const isAct = o.value === selectEl.value;
+      const vis = getCategoryVisual(o.textContent);
+      return `<button type="button" class="cat-combo-opt ${isAct ? "active" : ""}" data-val="${escapeHtml(o.value)}" role="option" aria-selected="${isAct}"><span class="cat-combo-ico" style="background:${vis.bg}">${vis.ico}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(o.textContent)}</span>${isAct ? `<span class="cat-combo-chk">✓</span>` : ""}</button>`;
+    }).join("");
+  }
+
+  function openList(query = "") {
+    renderOptions(query);
+    listEl.classList.remove("hidden");
+    inp.setAttribute("aria-expanded", "true");
+    // Measure against enclosing .sheet (if any) so overflow-y:auto never clips top or bottom
+    const rect = wrap.getBoundingClientRect();
+    const sheetEl = wrap.closest(".sheet");
+    const bound = sheetEl
+      ? sheetEl.getBoundingClientRect()
+      : { top: 0, bottom: window.innerHeight };
+    const topLimit = Math.max(0, bound.top) + 12;
+    const bottomLimit = Math.min(window.innerHeight, bound.bottom) - 12;
+    const spaceBelow = bottomLimit - rect.bottom;
+    const spaceAbove = rect.top - topLimit;
+    const openUp = spaceBelow < 180 && spaceAbove > spaceBelow;
+    listEl.classList.toggle("open-up", openUp);
+    const maxH = Math.max(112, Math.min(220, (openUp ? spaceAbove : spaceBelow) - 10));
+    listEl.style.maxHeight = `${Math.round(maxH)}px`;
+  }
+
+  function closeList() {
+    listEl.classList.add("hidden");
+    inp.setAttribute("aria-expanded", "false");
+    inp.value = getSelectedText();
+  }
+
+  inp.addEventListener("focus", () => {
+    inp.select();
+    openList("");
+  });
+  inp.addEventListener("input", () => openList(inp.value));
+  inp.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeList();
+      inp.blur();
+    } else if (e.key === "Enter" && !listEl.classList.contains("hidden")) {
+      const first = listEl.querySelector(".cat-combo-opt");
+      if (first) {
+        e.preventDefault();
+        selectEl.value = first.dataset.val;
+        selectEl.dispatchEvent(new Event("change", { bubbles: true }));
+        closeList();
+        inp.blur();
+      }
+    }
+  });
+  listEl.addEventListener("mousedown", (e) => {
+    const btn = e.target.closest(".cat-combo-opt");
+    if (!btn) return;
+    e.preventDefault();
+    selectEl.value = btn.dataset.val;
+    selectEl.dispatchEvent(new Event("change", { bubbles: true }));
+    closeList();
+    inp.blur();
+  });
+  inp.addEventListener("blur", () => {
+    setTimeout(() => {
+      if (!wrap.contains(document.activeElement)) closeList();
+    }, 120);
+  });
+
+  const api = {
+    refresh() {
+      inp.value = getSelectedText();
+      if (!listEl.classList.contains("hidden")) renderOptions("");
+    }
+  };
+  selectEl.__catCombo = api;
+  api.refresh();
+  return api;
+}
+
 export function getCategoryVisual(catName = "", color = "") {
-  const lower = String(catName || "").toLowerCase();
-  if (lower.includes("food") || lower.includes("dining") || lower.includes("lunch") || lower.includes("tea")) {
-    return { ico: "🍽️", bg: "#FFF3EE", col: color || "#FF5C38" };
-  }
-  if (lower.includes("fuel") || lower.includes("petrol") || lower.includes("diesel")) {
-    return { ico: "⛽", bg: "#EFF6FF", col: color || "#0EA5E9" };
-  }
-  if (lower.includes("hotel") || lower.includes("stay") || lower.includes("rent")) {
-    return { ico: "🏨", bg: "#EFEAFF", col: color || "#7C3AED" };
-  }
-  if (lower.includes("travel") || lower.includes("transport") || lower.includes("cab") || lower.includes("flight")) {
-    return { ico: "🚗", bg: "#FDF2F8", col: color || "#EC4899" };
-  }
-  if (lower.includes("shop") || lower.includes("grocer")) {
-    return { ico: "🛍️", bg: "#FEF3C7", col: color || "#D97706" };
-  }
-  if (lower.includes("salary") || lower.includes("income") || lower.includes("bonus")) {
-    return { ico: "💰", bg: "#ECFDF5", col: color || "#059669" };
-  }
-  if (lower.includes("bill") || lower.includes("credit")) {
-    return { ico: "💳", bg: "#FEF3C7", col: color || "#B45309" };
-  }
-  if (lower.includes("tripex") || lower.includes("trip")) {
-    return { ico: "🧳", bg: "#EFEAFF", col: color || "#7C3AED" };
-  }
-  if (lower.includes("entertain") || lower.includes("movie")) {
-    return { ico: "🎬", bg: "#F3E8FF", col: color || "#8B5CF6" };
-  }
-  return { ico: "🧾", bg: "#EFECE5", col: color || "#64748B" };
+  const lower = String(catName || "").trim().toLowerCase();
+  const c = (fallback) => color || fallback;
+
+  // Expense categories
+  if (lower.includes("tea") || lower.includes("coffee") || lower.includes("snack")) return { ico: "☕", bg: "#FEF3C7", col: c("#CA8A04") };
+  if (lower.includes("food") || lower.includes("dining") || lower.includes("lunch") || lower.includes("dinner")) return { ico: "🍽️", bg: "#FFF3EE", col: c("#FF5C38") };
+  if (lower.includes("grocer")) return { ico: "🛒", bg: "#ECFCCB", col: c("#65A30D") };
+  if (lower.includes("fastag") || lower.includes("toll")) return { ico: "🛣️", bg: "#E0F2FE", col: c("#0369A1") };
+  if (lower.includes("parking")) return { ico: "🅿️", bg: "#F1F5F9", col: c("#475569") };
+  if (lower.includes("vehicle service") || lower.includes("repair")) return { ico: "🔧", bg: "#FEE2E2", col: c("#7F1D1D") };
+  if (lower.includes("fuel") || lower.includes("petrol") || lower.includes("diesel")) return { ico: "⛽", bg: "#FFE4E6", col: c("#BE123C") };
+  if (lower.includes("flight") || lower.includes("train")) return { ico: "✈️", bg: "#DBEAFE", col: c("#1E40AF") };
+  if (lower.includes("public transport") || lower.includes("bus") || lower.includes("metro")) return { ico: "🚌", bg: "#CCFBF1", col: c("#0F5C63") };
+  if (lower.includes("cab") || lower.includes("auto")) return { ico: "🚕", bg: "#CFFAFE", col: c("#0891B2") };
+  if (lower.includes("activities") || lower.includes("sightsee")) return { ico: "🎟️", bg: "#F3E8FF", col: c("#7E22CE") };
+  if (lower.includes("hotel")) return { ico: "🏨", bg: "#F3E8FF", col: c("#9333EA") };
+  if (lower.includes("travel") || lower.includes("stay")) return { ico: "🧳", bg: "#EFEAFF", col: c("#6D28D9") };
+  if (lower.includes("rent") && !lower.includes("rental")) return { ico: "🏠", bg: "#EFEAFF", col: c("#7C3AED") };
+  if (lower.includes("clothing") || lower.includes("accessor")) return { ico: "👕", bg: "#FCE7F3", col: c("#BE185D") };
+  if (lower.includes("shopping")) return { ico: "🛍️", bg: "#E0F2FE", col: c("#0284C7") };
+  if (lower.includes("mobile") || lower.includes("internet") || lower.includes("wifi")) return { ico: "📶", bg: "#E0F2FE", col: c("#0284C7") };
+  if (lower.includes("electricity") || lower.includes("water")) return { ico: "💡", bg: "#CCFBF1", col: c("#0F766E") };
+  if (lower.includes("credit card")) return { ico: "💳", bg: "#FEF3C7", col: c("#B45309") };
+  if (lower.includes("bill") || lower.includes("utilit")) return { ico: "🧾", bg: "#F1F5F9", col: c("#475569") };
+  if (lower.includes("subscription")) return { ico: "🔁", bg: "#FCE7F3", col: c("#EC4899") };
+  if (lower.includes("alcohol") || lower.includes("nightlife")) return { ico: "🍸", bg: "#F3E8FF", col: c("#6B21A8") };
+  if (lower.includes("entertain") || lower.includes("movie")) return { ico: "🎬", bg: "#FCE7F3", col: c("#DB2777") };
+  if (lower.includes("pharmacy") || lower.includes("medicine")) return { ico: "💊", bg: "#FFE4E6", col: c("#E11D48") };
+  if (lower.includes("health") || lower.includes("medical")) return { ico: "🏥", bg: "#FEE2E2", col: c("#DC2626") };
+  if (lower.includes("fitness") || lower.includes("sport") || lower.includes("gym")) return { ico: "🏋️", bg: "#FFEDD5", col: c("#EA580C") };
+  if (lower.includes("education") || lower.includes("course") || lower.includes("book")) return { ico: "📚", bg: "#DBEAFE", col: c("#2563EB") };
+  if (lower.includes("personal care") || lower.includes("salon")) return { ico: "🧴", bg: "#FAE8FF", col: c("#C026D3") };
+  if (lower.includes("electronic") || lower.includes("gadget")) return { ico: "💻", bg: "#DBEAFE", col: c("#1D4ED8") };
+  if (lower.includes("laundry") || lower.includes("dry clean")) return { ico: "🧺", bg: "#CFFAFE", col: c("#0891B2") };
+  if (lower.includes("domestic") || lower.includes("maid")) return { ico: "🧹", bg: "#ECFCCB", col: c("#65A30D") };
+  if (lower.includes("home") || lower.includes("maintenance")) return { ico: "🏡", bg: "#FEF3C7", col: c("#B45309") };
+  if (lower.includes("family") || lower.includes("kid")) return { ico: "👨‍👩‍👧", bg: "#FAE8FF", col: c("#D946EF") };
+  if (lower.includes("insurance")) return { ico: "🛡️", bg: "#E2E8F0", col: c("#334155") };
+  if (lower.includes("emi") || lower.includes("loan")) return { ico: "🏦", bg: "#FEE2E2", col: c("#991B1B") };
+  if (lower.includes("gifts received")) return { ico: "🎀", bg: "#FCE7F3", col: c("#DB2777") };
+  if (lower.includes("gift") || lower.includes("donat")) return { ico: "🎁", bg: "#FFE4E6", col: c("#E11D48") };
+  if (lower.includes("pet")) return { ico: "🐾", bg: "#FEF3C7", col: c("#D97706") };
+  if (lower.includes("stationery") || lower.includes("office")) return { ico: "📎", bg: "#E2E8F0", col: c("#334155") };
+  if (lower.includes("bank charge") || lower.includes("fee")) return { ico: "🏧", bg: "#F4F4F5", col: c("#71717A") };
+  if (lower.includes("tax")) return { ico: "🏛️", bg: "#F4F4F5", col: c("#52525B") };
+  if (lower.includes("lending") || lower.includes("given")) return { ico: "🤝", bg: "#FEE2E2", col: c("#B91C1C") };
+  if (lower.includes("sip")) return { ico: "📊", bg: "#DCFCE7", col: c("#15803D") };
+
+  // Income categories
+  if (lower.includes("tripex")) return { ico: "🤝", bg: "#EEF2FF", col: c("#4F46E5") };
+  if (lower.includes("salary")) return { ico: "💼", bg: "#ECFDF5", col: c("#059669") };
+  if (lower.includes("bonus")) return { ico: "🎉", bg: "#D1FAE5", col: c("#10B981") };
+  if (lower.includes("freelance")) return { ico: "🧑‍💻", bg: "#CCFBF1", col: c("#0D9488") };
+  if (lower.includes("business")) return { ico: "🏢", bg: "#E0F2FE", col: c("#0284C7") };
+  if (lower.includes("dividend")) return { ico: "🪙", bg: "#DCFCE7", col: c("#15803D") };
+  if (lower.includes("investment")) return { ico: "📈", bg: "#DCFCE7", col: c("#16A34A") };
+  if (lower.includes("interest")) return { ico: "💹", bg: "#CCFBF1", col: c("#0F766E") };
+  if (lower.includes("rental income")) return { ico: "🏘️", bg: "#CFFAFE", col: c("#0891B2") };
+  if (lower.includes("refund")) return { ico: "↩️", bg: "#DBEAFE", col: c("#2563EB") };
+  if (lower.includes("reimburse")) return { ico: "🧾", bg: "#E0F2FE", col: c("#0284C7") };
+  if (lower.includes("cashback")) return { ico: "✨", bg: "#F3E8FF", col: c("#7C3AED") };
+  if (lower.includes("commission") || lower.includes("tip")) return { ico: "💵", bg: "#ECFDF5", col: c("#059669") };
+  if (lower.includes("asset sale") || lower.includes("resell")) return { ico: "🏷️", bg: "#CCFBF1", col: c("#0D9488") };
+  if (lower.includes("pension") || lower.includes("stipend")) return { ico: "🎓", bg: "#DCFCE7", col: c("#16A34A") };
+  if (lower.includes("money repaid")) return { ico: "💰", bg: "#CCFBF1", col: c("#0F766E") };
+  if (lower.includes("lottery") || lower.includes("reward")) return { ico: "🏆", bg: "#F3E8FF", col: c("#7C3AED") };
+  if (lower.includes("allowance")) return { ico: "👛", bg: "#ECFCCB", col: c("#65A30D") };
+  if (lower.includes("income")) return { ico: "💰", bg: "#ECFDF5", col: c("#059669") };
+
+  return { ico: "📦", bg: "#EFECE5", col: c("#64748B") };
 }
 
 export function setupPasswordAutoHide() {

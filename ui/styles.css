@@ -1051,3 +1051,135 @@ button {
   .fab-left, .fab-add { width: 42px !important; height: 42px !important; bottom: calc(70px + env(safe-area-inset-bottom)) !important; }
   #view-charts { padding-bottom: 112px !important; }
 }
+
+/* Searchable Category Combobox (shared across core, credit-cards, trip-detail) */
+.cat-combo {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.cat-combo-inp {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 6px 28px 6px 0 !important;
+  cursor: text;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%234A5158' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 4px center !important;
+  background-size: 15px 15px !important;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cat-combo-list {
+  position: absolute;
+  left: auto;
+  right: -10px;
+  top: calc(100% + 8px);
+  width: min(278px, calc(100vw - 40px));
+  max-height: 224px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  padding: 6px;
+  box-shadow: 0 18px 40px rgba(11, 13, 16, 0.18), 0 2px 8px rgba(11, 13, 16, 0.06);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  -webkit-overflow-scrolling: touch;
+  animation: fadeUp 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cat-combo-list.hidden { display: none !important; }
+.cat-combo-list.open-up {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+@media (max-width: 340px) {
+  .type-tgl button {
+    white-space: nowrap !important;
+    padding: 4px 8px !important;
+    font-size: 10px !important;
+  }
+}
+.cat-combo-opt {
+  width: 100%;
+  min-height: 38px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 9px;
+  border-radius: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.cat-combo-opt:hover,
+.cat-combo-opt:focus {
+  background: var(--bg);
+  outline: none;
+}
+.cat-combo-opt.active {
+  background: rgba(124, 58, 237, 0.11);
+  color: var(--violet);
+  font-weight: 800;
+}
+.cat-combo-ico {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 13.5px;
+  flex-shrink: 0;
+}
+.cat-combo-chk {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--violet);
+  flex-shrink: 0;
+}
+@media (max-width: 330px) {
+  .cat-combo-list {
+    left: -12px;
+    right: -10px;
+    width: auto;
+    max-height: 196px;
+  }
+}
+.cat-combo-empty {
+  padding: 10px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-3);
+  font-weight: 600;
+}
+.u-row:has(.cat-combo) {
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  padding: 2px 10px 2px 12px;
+}
+.u-row:has(.cat-combo):focus-within {
+  border-color: var(--violet);
+  background: var(--paper);
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12);
+}

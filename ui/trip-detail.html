@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://qsjuvcykrieufainibbc.supabase.co" crossorigin />
   <link rel="modulepreload" href="https://esm.sh/@supabase/supabase-js@2" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=13" />
+  <link rel="stylesheet" href="./styles.css?v=14" />
   <style>
     .trip-banner {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -472,7 +472,7 @@
     import { addFriend, buildTripUpiPayLink, searchUserForFriend } from "../js/accounts.js?v=32";
     import { getClient } from "../js/auth.js?v=58";
     import { formatDisplayDate, formatINR, formatINRCompact, renderCategoryPie, renderDailyBars, toISODate } from "../js/trakex.js?v=65";
-    import { bindFilterBar, buildDonutSvg, buildTreemapHtml, escapeHtml, getCategoryVisual, hydrateTopbar, readCache, renderFilterBar, requireAuth, setNotice, showToast, writeCache } from "./shared.js?v=77";
+    import { bindFilterBar, buildDonutSvg, buildTreemapHtml, escapeHtml, attachSearchableSelect, filterCategoriesForType, getCategoryVisual, hydrateTopbar, readCache, renderFilterBar, requireAuth, setNotice, showToast, writeCache } from "./shared.js?v=84";
 
     const tripId = new URLSearchParams(location.search).get("trip");
     if (!tripId) location.replace("./tripex.html");
@@ -586,6 +586,12 @@
         }
 
         customSplitsMap = new Map(Object.entries(splitsObj));
+        if (snap && Array.isArray(snap.categories) && !snap.categories.some((c) => c?.transaction_type)) {
+          try {
+            const catRes = await client.rpc("list_categories_by_type", { p_transaction_type: "expense" });
+            if (!catRes.error && Array.isArray(catRes.data) && catRes.data.length) snap.categories = catRes.data;
+          } catch {}
+        }
         if (isFullRange) {
           writeCache(cacheKey, { snap, settleRows, splitsObj });
         }
@@ -1067,8 +1073,10 @@
       if (t.start_date && def < t.start_date) def = t.start_date;
       if (t.end_date && def > t.end_date) def = t.end_date;
       dtEl.value = tx?.spent_date || def;
-      document.getElementById("tx-cat").innerHTML = (snap?.categories || []).map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("");
-      if (tx?.category_id) document.getElementById("tx-cat").value = tx.category_id;
+      const expCats = filterCategoriesForType(snap?.categories || [], "expense");
+      document.getElementById("tx-cat").innerHTML = expCats.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("");
+      if (tx?.category_id && expCats.some((c) => c.id === tx.category_id)) document.getElementById("tx-cat").value = tx.category_id;
+      attachSearchableSelect(document.getElementById("tx-cat")).refresh();
       document.getElementById("tx-by").innerHTML = (snap?.members || []).map((m) => `<option value="${escapeHtml(m.member_id)}">${escapeHtml(m.username)}</option>`).join("");
       const me = (snap?.members || []).find((m) => m.id === userId);
       document.getElementById("tx-by").value = tx?.paid_by_member_id || me?.member_id || "";
