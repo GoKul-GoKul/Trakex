@@ -528,25 +528,40 @@ function openIosInstallGuide() {
 export function setupInstallButton(buttonEl) {
   if (!buttonEl) return;
   buttonEl.setAttribute("data-install-btn", "1");
-  // Strictly hide unless the browser provides a native 1-tap install consent prompt
-  if (__isStandaloneApp() || !__deferredInstallPrompt) {
+  const isIOS = __isIOSDevice();
+  if (__isStandaloneApp()) {
     buttonEl.classList.add("hidden");
-  } else {
+    return;
+  }
+  // Show when the browser supports native install prompt OR on iOS Safari
+  if (__deferredInstallPrompt || isIOS) {
     buttonEl.classList.remove("hidden");
+    if (isIOS) {
+      const lbl = buttonEl.querySelector("[data-install-lbl]");
+      if (lbl) lbl.textContent = "Add to Home Screen";
+    }
+  } else {
+    buttonEl.classList.add("hidden");
   }
   buttonEl.addEventListener("click", async () => {
-    if (__isStandaloneApp() || !__deferredInstallPrompt) {
+    if (__isStandaloneApp()) {
       buttonEl.classList.add("hidden");
       return;
     }
-    try {
-      __deferredInstallPrompt.prompt();
-      const choice = await __deferredInstallPrompt.userChoice;
-      if (choice?.outcome === "accepted") {
-        buttonEl.classList.add("hidden");
-      }
-    } catch {}
-    __deferredInstallPrompt = null;
+    if (__deferredInstallPrompt) {
+      try {
+        __deferredInstallPrompt.prompt();
+        const choice = await __deferredInstallPrompt.userChoice;
+        if (choice?.outcome === "accepted") {
+          buttonEl.classList.add("hidden");
+        }
+      } catch {}
+      __deferredInstallPrompt = null;
+      return;
+    }
+    if (isIOS) {
+      openIosInstallGuide();
+    }
   });
 }
 
