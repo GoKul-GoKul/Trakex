@@ -137,6 +137,9 @@ export async function hydrateTopbar(session) {
       e.preventDefault();
       clearUserCache();
       try {
+        navigator.serviceWorker?.controller?.postMessage({ type: "CLEAR_CACHE" });
+      } catch {}
+      try {
         await signOutUser();
       } catch {
         // Proceed to login screen even if network fails
@@ -446,6 +449,105 @@ export function setupPasswordAutoHide() {
   });
   document.addEventListener("submit", hideAll);
   return hideAll;
+}
+
+// Shared PWA Install helper (Android beforeinstallprompt + iOS Add to Home Screen guide)
+let __deferredInstallPrompt = null;
+const __isStandaloneApp = () =>
+  window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true;
+const __isIOSDevice = () =>
+  /iP(hone|ad|od)/i.test(navigator.userAgent || "") ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    __deferredInstallPrompt = e;
+    document.querySelectorAll("[data-install-btn]").forEach((btn) => {
+      if (!__isStandaloneApp()) btn.classList.remove("hidden");
+    });
+  });
+  window.addEventListener("appinstalled", () => {
+    __deferredInstallPrompt = null;
+    document.querySelectorAll("[data-install-btn]").forEach((btn) => btn.classList.add("hidden"));
+    showToast("Trakex installed ✓");
+  });
+}
+
+function openIosInstallGuide() {
+  let modal = document.getElementById("ios-install-sheet");
+  let scrim = document.getElementById("ios-install-scrim");
+  if (!modal) {
+    scrim = document.createElement("div");
+    scrim.id = "ios-install-scrim";
+    scrim.className = "scrim";
+    modal = document.createElement("section");
+    modal.id = "ios-install-sheet";
+    modal.className = "sheet";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-label", "Add Trakex to Home Screen");
+    modal.innerHTML = `
+      <div class="grabber"></div>
+      <div class="sh-head">
+        <h2>Save to Home Screen</h2>
+        <button class="sh-close" type="button" id="ios-install-close" aria-label="Close">&times;</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--ink-2);line-height:1.45">Install <b>Trakex</b> on your iPhone or iPad for full-screen app experience:</p>
+      <div style="display:flex;flex-direction:column;gap:9px;font-size:13px;color:var(--ink)">
+        <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--bg)">
+          <span style="width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:800;flex-shrink:0">1</span>
+          <span>Tap the <b>Share</b> button in Safari's toolbar</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--bg)">
+          <span style="width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:800;flex-shrink:0">2</span>
+          <span>Scroll down and tap <b>Add to Home Screen</b></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--bg)">
+          <span style="width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:800;flex-shrink:0">3</span>
+          <span>Tap <b>Add</b> in the top right corner</span>
+        </div>
+      </div>
+      <button type="button" class="btn-primary" id="ios-install-ok">Got it</button>
+    `;
+    const host = document.querySelector(".device") || document.body;
+    host.appendChild(scrim);
+    host.appendChild(modal);
+    const close = () => {
+      scrim.classList.remove("open");
+      modal.classList.remove("open");
+    };
+    scrim.addEventListener("click", close);
+    modal.querySelector("#ios-install-close").addEventListener("click", close);
+    modal.querySelector("#ios-install-ok").addEventListener("click", close);
+  }
+  scrim.classList.add("open");
+  modal.classList.add("open");
+}
+
+export function setupInstallButton(buttonEl) {
+  if (!buttonEl) return;
+  buttonEl.setAttribute("data-install-btn", "1");
+  // Strictly hide unless the browser provides a native 1-tap install consent prompt
+  if (__isStandaloneApp() || !__deferredInstallPrompt) {
+    buttonEl.classList.add("hidden");
+  } else {
+    buttonEl.classList.remove("hidden");
+  }
+  buttonEl.addEventListener("click", async () => {
+    if (__isStandaloneApp() || !__deferredInstallPrompt) {
+      buttonEl.classList.add("hidden");
+      return;
+    }
+    try {
+      __deferredInstallPrompt.prompt();
+      const choice = await __deferredInstallPrompt.userChoice;
+      if (choice?.outcome === "accepted") {
+        buttonEl.classList.add("hidden");
+      }
+    } catch {}
+    __deferredInstallPrompt = null;
+  });
 }
 
 export function buildTreemapHtml(entries, sum) {

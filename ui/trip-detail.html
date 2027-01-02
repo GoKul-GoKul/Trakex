@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#F6F5F1" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://esm.sh https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://esm.sh https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Trakex — Trip Details</title>
   <link rel="icon" type="image/svg+xml" href="../assets/icon.svg?v=8" />
   <link rel="manifest" href="../manifest.webmanifest?v=9" />
@@ -469,7 +472,7 @@
     import { addFriend, buildTripUpiPayLink, searchUserForFriend } from "../js/accounts.js?v=32";
     import { getClient } from "../js/auth.js?v=58";
     import { formatDisplayDate, formatINR, formatINRCompact, renderCategoryPie, renderDailyBars, toISODate } from "../js/trakex.js?v=65";
-    import { bindFilterBar, buildDonutSvg, buildTreemapHtml, escapeHtml, getCategoryVisual, hydrateTopbar, readCache, renderFilterBar, requireAuth, setNotice, showToast, writeCache } from "./shared.js?v=74";
+    import { bindFilterBar, buildDonutSvg, buildTreemapHtml, escapeHtml, getCategoryVisual, hydrateTopbar, readCache, renderFilterBar, requireAuth, setNotice, showToast, writeCache } from "./shared.js?v=76";
 
     const tripId = new URLSearchParams(location.search).get("trip");
     if (!tripId) location.replace("./tripex.html");

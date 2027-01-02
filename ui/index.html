@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="app-version" content="2.0.0" />
   <meta name="theme-color" content="#F6F5F1" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://esm.sh https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://esm.sh https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Trakex" />
   <title>Trakex — Login &amp; Sign Up</title>
@@ -118,6 +121,7 @@
 <body>
   <div class="device">
     <div class="wash"></div>
+    <div class="toast" id="toast"></div>
 
     <header class="topbar">
       <a class="brand" href="./index.html">
@@ -191,6 +195,10 @@
       <button class="btn-quick" type="button" id="btn-unlock-quick">
         <span class="mini-av" id="quick-av">T</span>
         <span id="quick-lbl">Sign in to Trakex</span>
+      </button>
+      <button class="chip" type="button" id="btn-install-app" style="align-self:center;display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:var(--paper)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        <span data-install-lbl>Install App</span>
       </button>
     </div>
 
@@ -293,7 +301,9 @@
       validateUsername
     } from "../js/auth.js?v=58";
 
+    import { setupInstallButton } from "./shared.js?v=76";
     window.__TRAKEX_VERSION__ = "2.0.0";
+    setupInstallButton(document.getElementById("btn-install-app"));
 
     const vWrap = document.getElementById("v-wrap");
     document.getElementById("v-btn").addEventListener("click", () => vWrap.classList.toggle("open"));
